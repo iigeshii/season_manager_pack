@@ -1538,6 +1538,14 @@ phase:
   sent home ("The rescue party has reached the Librarian's Cell, and it's
   too late to join.").
 
+Someone who has just come through a portal they aren't allowed through
+(closed, or the finale) is left to the
+[bounce-back](#dimension-bounce-back) for 3 seconds, which returns them
+to the portal they came through. Sending them home is only the failsafe
+if that hasn't happened. Anyone sent home or bounced back is put back in
+survival once they've landed (the Nether's adventure mode doesn't
+follow them).
+
 **Dropped items.** Every 5 seconds, items lying on the floor in any
 room or airlock the party isn't in right now are removed (mob drops and
 other junk players throw down). That's everything behind the party once

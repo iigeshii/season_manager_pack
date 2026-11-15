@@ -1,5 +1,5 @@
 import { world, system, EquipmentSlot } from "@minecraft/server";
-import { isOperator, DUNGEON_MOB_TAG } from "./dungeon/nether_rules.js";
+import { isOperator, DUNGEON_MOB_TAG, enforceGameModeSoon } from "./dungeon/nether_rules.js";
 import { isAllowedInNether, joinLate } from "./dungeon/mending_rescue.js";
 import { netherPortalsOpen } from "./nether_portals.js";
 import "./dungeon/airlocks.js";
@@ -245,12 +245,14 @@ world.afterEvents.playerDimensionChange.subscribe((event) => {
       const spawn = world.getDefaultSpawnLocation();
       player.teleport(findSurfaceNear(overworld, Math.floor(spawn.x), Math.floor(spawn.z)), { dimension: overworld });
       player.sendMessage(`${currentlyDisabled("dimension")} That portal isn't safe to return through — sent you to spawn instead.`);
+      enforceGameModeSoon(player); // out of the Nether's adventure mode
       return;
     }
 
     const nudged = { x: fromLocation.x + bounceCount, y: fromLocation.y, z: fromLocation.z };
     player.teleport(nudged, { dimension: fromDimension });
     player.sendMessage(currentlyDisabled("dimension"));
+    enforceGameModeSoon(player); // out of the Nether's adventure mode
   });
 });
 

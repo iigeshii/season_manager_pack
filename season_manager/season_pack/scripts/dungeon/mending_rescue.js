@@ -1,5 +1,5 @@
 import { world, system } from "@minecraft/server";
-import { isOperator } from "./nether_rules.js";
+import { isOperator, enforceGameModeSoon } from "./nether_rules.js";
 import { setPortalStatus, describePortals } from "../nether_portals.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, getJson, setJson, origin, isEventOn, isTestMode, setTestMode, extraCommands, onRunEnded, runEnded, restartRoom } from "./run_state.js";
@@ -277,17 +277,31 @@ function inStageZone(location, stage = currentStage()) {
 
 const TOO_LATE = "§7The rescue party has reached the Librarian's Cell, and it's too late to join. You've been sent home.";
 
+// Someone who just came through a portal and isn't allowed in is the
+// bounce-back's job (main.js): it returns them to the portal they came
+// through. Containment only steps in if that hasn't happened after a few
+// seconds, sending them home (bed, else spawn) as the failsafe.
+const BOUNCE_GRACE_TICKS = 60;
+const arrivedAt = new Map(); // player id -> tick they last came into the Nether
+world.afterEvents.playerDimensionChange.subscribe(({ player, toDimension }) => {
+  if (toDimension.id === NETHER_ID) arrivedAt.set(player.id, system.currentTick);
+});
+function justArrived(player) {
+  const tick = arrivedAt.get(player.id);
+  return tick !== undefined && system.currentTick - tick < BOUNCE_GRACE_TICKS;
+}
+
 system.runInterval(() => {
   if (!origin()) return;
   const now = phase();
   for (const player of world.getDimension(NETHER_ID).getPlayers()) {
     if (isOperator(player)) continue;
     if (now === "closed") {
-      sendHome(player, "§7The Nether is closed. You've been sent home.");
+      if (!justArrived(player)) sendHome(player, "§7The Nether is closed. You've been sent home.");
       continue;
     }
     if (now !== "gathering" && !isMember(player) && !joinLate(player)) {
-      sendHome(player, TOO_LATE);
+      if (!justArrived(player)) sendHome(player, TOO_LATE);
       continue;
     }
     const stage = now === "gathering" ? 1 : currentStage();
@@ -352,6 +366,7 @@ export function sendHome(player, message) {
     player.teleport(surfaceNear(overworld, Math.floor(spawn.x), Math.floor(spawn.z)), { dimension: overworld });
   }
   player.sendMessage(message);
+  enforceGameModeSoon(player); // out of adventure once they've landed
 }
 
 // Back to closed, whatever phase it's in: run over, Room 1 gate and every

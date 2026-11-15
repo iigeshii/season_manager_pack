@@ -45,7 +45,10 @@ export function isOperator(player) {
 
 // ── Game mode ───────────────────────────────
 
-function enforceGameMode(player) {
+// Also called a few ticks after the pack teleports someone between
+// dimensions (sent home, bounced back), so they never arrive stuck in the
+// wrong mode.
+export function enforceGameMode(player) {
   if (!player.isValid() || isOperator(player)) return;
   const wanted = player.dimension.id === NETHER_ID ? GameMode.adventure : GameMode.survival;
   if (player.getGameMode() !== wanted) player.setGameMode(wanted);
@@ -57,6 +60,13 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
   if (event.player.dimension.id !== NETHER_ID || isOperator(event.player)) return;
   event.cancel = true;
 });
+
+// Fixes the game mode once a teleport has settled (the player's dimension
+// can read stale for a few ticks after a cross-dimension teleport).
+const SETTLE_TICKS = 10;
+export function enforceGameModeSoon(player) {
+  system.runTimeout(() => enforceGameMode(player), SETTLE_TICKS);
+}
 
 // Deferred a tick: the player's dimension and game mode can still be
 // settling at the moment these events fire.
