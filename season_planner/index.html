@@ -160,6 +160,10 @@
   .ml-table td:first-child { color: var(--ink); font-weight: 600; }
   .ml-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ml-table td b { color: var(--emerald-ink); }
+
+  /* Hidden: Alt+click (Option+click on Mac) a storyline card to copy it as an image. */
+  .copy-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 20; font-family: var(--font-mono); font-size: .75rem; letter-spacing: .04em; background: var(--ink); color: var(--bg); padding: .55rem 1rem; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .copy-toast.show { opacity: 1; }
 </style>
 
 <nav class="site-nav" aria-label="Page sections">
@@ -223,7 +227,7 @@
   </div>
 
   <div class="masthead" id="tree">
-    <h2>Preliminary Progression Tree</h2>
+    <h2>Progression Tree</h2>
   </div>
 
   <div class="diagram-wrap">
@@ -236,12 +240,13 @@ graph TD
   archery["The Archery Contest"]
   forge["The Forge Reopens"]
   shipwreck["Shipwreck &amp;<br/>Treasure"]
+  monument["The Drowned Monument"]
   subgraph villages["Village Milestones: Breaking Bread plus one village of each other kind"]
     feathered["Feathered Roads<br/><i>Savanna</i>"]
     woolfrost["Wool and Frost<br/><i>Snowy</i>"]
     pelts["Pelts and Pines<br/><i>Taiga</i>"]
     masons["Masons of the Dunes<br/><i>Desert</i>"]
-    tally["<b>Village tally</b><br/>1 · cleric, cartographer, fletcher<br/>2 · butcher, farmer, fisherman, <i>tool books</i><br/>3 · shepherd, leatherworker, mason<br/>4 · armorer, toolsmith, weaponsmith, <i>armor + melee books</i>"]
+    tally["<b>Village tally</b><br/>1 · cleric, cartographer, fletcher<br/>2 · butcher, farmer, <i>tool books</i><br/>3 · shepherd, leatherworker, mason<br/>4 · armorer, toolsmith, weaponsmith, <i>armor + melee books</i>"]
   end
   trial["The Unclaimed Trial"]
   mending["Rescue the Librarian"]
@@ -265,6 +270,7 @@ graph TD
   mystic -->|enchanted books| archery
   hall -->|legacy tracking| shipwreck
   shipwreck -->|monument map &amp; conduit| atlantis
+  hall -->|legacy tracking| monument
   bread -->|village maps| feathered & woolfrost & pelts & masons
   feathered & woolfrost & pelts & masons --> tally
   bread -->|first village| tally
@@ -299,6 +305,7 @@ graph TD
   click masons "#node-masons"
   click tally "#village-milestones"
   click shipwreck "#node-shipwreck"
+  click monument "#node-monument"
   click trial "#node-trial"
   click mending "#node-mending"
   click mechanisms "#node-mechanisms"
@@ -383,7 +390,7 @@ graph TD
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: <a href="#node-bread">Breaking Bread</a>, <a href="#node-shipwreck">Shipwreck &amp; Treasure</a></p>
+      <p class="leads-to">Leads to: <a href="#node-bread">Breaking Bread</a>, <a href="#node-shipwreck">Shipwreck &amp; Treasure</a>, <a href="#node-monument">The Drowned Monument</a></p>
     </section>
 
     <section class="chapter is-current" id="node-bread">
@@ -537,6 +544,30 @@ graph TD
       <p class="leads-to">Leads to: <a href="#node-atlantis">Atlantis Ahoy</a></p>
     </section>
 
+    <section class="chapter" id="node-monument">
+      <div class="chapter-kicker kicker">Requires: <a href="#node-hall">Hall of Heroes</a></div>
+      <h3 class="chapter-title">The Drowned Monument</h3>
+      <p class="chapter-story">It was sitting out there the whole time. A fishing boat drifting past the shallows off New Haven caught a glint of prismarine under the waves, and when the water cleared, the shape below was unmistakable: a great stone monument, older than the village and far older than New Haven, close enough to base that nobody can believe they missed it. The lights inside are still burning, and something in there is still keeping watch. The village fisherman has gone quiet about it. He won't trade, and he won't say why, only that his family fished those waters long before the monument "woke up", and that nobody who went down to it ever came back with anything worth showing. A brave group has decided to go and look anyway. If they come back with proof the monument can be walked into and walked out of, the old man might finally have a reason to open his stall again.</p>
+      <div class="chapter-grid">
+        <div class="chapter-block chapter-criteria">
+          <h4>Pass Criteria</h4>
+          <ul>
+            <li>The monument near base is investigated by at least 4 people together — see the Commonhold Ethos</li>
+            <li>Sponges are found inside the monument</li>
+            <li>A sponge from the monument is brought back and shown to the village fisherman</li>
+            <li>The expedition is recorded in the <a href="#node-hall">Hall of Heroes</a>, noting when it happened and who took part</li>
+          </ul>
+        </div>
+        <div class="chapter-block chapter-progress">
+          <h4>Unlocks</h4>
+          <ul>
+            <li>Fisherman trades restored, no longer tied to the <a href="#village-milestones">Village Milestones</a></li>
+            <li>Sponges added to the fisherman's trade list</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="chapter" id="village-milestones">
       <div class="chapter-kicker kicker">Every village is fortified, raided, and recorded in the <a href="#node-hall">Hall of Heroes</a></div>
       <h3 class="chapter-title">Village Milestones</h3>
@@ -556,7 +587,7 @@ graph TD
           <h4>Unlocks</h4>
           <ul>
             <li><strong>1 village:</strong> Cleric, Cartographer, Fletcher</li>
-            <li><strong>2 villages:</strong> Butcher, Farmer, Fisherman. Farmer specials: Golden Carrots and Glistering Melon Slices. Tools books open in the <a href="#mystic-library">Mystic Library</a>.</li>
+            <li><strong>2 villages:</strong> Butcher, Farmer. The Fisherman comes back through <a href="#node-monument">The Drowned Monument</a> instead. Farmer specials: Golden Carrots and Glistering Melon Slices. Tools books open in the <a href="#mystic-library">Mystic Library</a>.</li>
             <li><strong>3 villages:</strong> Shepherd, Leatherworker, Stone Mason</li>
             <li><strong>4 villages:</strong> Armorer, Toolsmith, Weaponsmith, with diamond gear sales restricted. Armor and Melee books open in the <a href="#mystic-library">Mystic Library</a>.</li>
             <li><strong>All 5 kinds:</strong> one of the two requirements for <a href="#node-ancient">Ancient City</a>, alongside <a href="#node-mansion">Woodland Mansion</a></li>
@@ -1086,6 +1117,153 @@ graph TD
     if (!current || !link) return;
     link.href = '#' + current.id;
     link.textContent = 'Current: ' + Array.prototype.map.call(all, function (c) { return c.querySelector('.chapter-title').textContent; }).join(' + ');
+  })();
+
+  // Hidden: Alt+click (Option+click on Mac) any storyline card to copy it to the clipboard as a PNG,
+  // for pasting into Discord. Falls back to downloading the PNG if the browser blocks clipboard images.
+  // The card is redrawn inside an SVG image using this page's own stylesheet, so it lays itself out
+  // exactly as the page does, then painted onto a canvas at 2x.
+  (function () {
+    function blobToDataURL(blob) {
+      return new Promise(function (resolve, reject) {
+        var r = new FileReader();
+        r.onload = function () { resolve(r.result); };
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    // An SVG image can't load anything from the network, so the web fonts are fetched once and inlined.
+    // Only the latin subsets are kept, which covers everything the cards are written in.
+    var fontCSSPromise = null;
+    function fontCSS() {
+      if (!fontCSSPromise) {
+        var link = document.querySelector('link[href*="fonts.googleapis.com"]');
+        fontCSSPromise = (link ? fetch(link.href).then(function (r) { return r.text(); }) : Promise.resolve(''))
+          .then(function (css) {
+            var blocks = css.split(/(?=\/\*)/).filter(function (b) { return /^\/\* latin(-ext)? \*\//.test(b); });
+            return Promise.all(blocks.map(function (b) {
+              var m = b.match(/url\((https:[^)]+)\)/);
+              if (!m) return b;
+              return fetch(m[1]).then(function (r) { return r.blob(); }).then(blobToDataURL)
+                .then(function (data) { return b.replace(m[1], data); });
+            }));
+          })
+          .then(function (blocks) { return blocks.join('\n'); })
+          .catch(function (err) { fontCSSPromise = null; throw err; });
+      }
+      return fontCSSPromise;
+    }
+
+    function loadImage(src) {
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { reject(new Error('Could not draw the card')); };
+        img.src = src;
+      });
+    }
+
+    function render(card) {
+      return fontCSS().then(function (fonts) {
+        var pageCSS = document.querySelector('style').textContent;
+        // Resolve the theme colours here, so the image matches whichever theme the page is showing.
+        var rootStyle = getComputedStyle(document.documentElement);
+        var seen = {};
+        var vars = (pageCSS.match(/--[\w-]+(?=\s*:)/g) || []).filter(function (n) {
+          return seen[n] ? false : (seen[n] = true);
+        }).map(function (n) { return n + ':' + rootStyle.getPropertyValue(n).trim(); }).join(';');
+
+        var scale = 2;
+        var w = Math.ceil(card.getBoundingClientRect().width);
+        // Extra height in case text wraps a little differently in the image; trimmed off below.
+        var h = Math.ceil(card.getBoundingClientRect().height) + 400;
+
+        var wrap = document.createElement('div');
+        wrap.setAttribute('style', vars + ';width:' + w + 'px;font-family:var(--font-body);color:var(--ink)');
+        var style = document.createElement('style');
+        style.textContent = pageCSS + '\n' + fonts;
+        wrap.appendChild(style);
+        wrap.appendChild(card.cloneNode(true));
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+          '<foreignObject width="100%" height="100%">' + new XMLSerializer().serializeToString(wrap) +
+          '</foreignObject></svg>';
+
+        return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)).then(function (img) {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * scale;
+          canvas.height = h * scale;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // Trim the transparent space below the card's bottom border.
+          var px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          var rowLen = canvas.width * 4;
+          var bottom = canvas.height;
+          scan: for (; bottom > 0; bottom--) {
+            for (var i = (bottom - 1) * rowLen + 3, end = bottom * rowLen; i < end; i += 4) {
+              if (px[i]) break scan;
+            }
+          }
+          var out = document.createElement('canvas');
+          out.width = canvas.width;
+          out.height = Math.max(bottom, 1);
+          out.getContext('2d').drawImage(canvas, 0, 0);
+          return new Promise(function (resolve, reject) {
+            out.toBlob(function (b) { b ? resolve(b) : reject(new Error('Could not encode the image')); }, 'image/png');
+          });
+        });
+      });
+    }
+
+    var toast = document.createElement('div');
+    toast.className = 'copy-toast';
+    toast.setAttribute('role', 'status');
+    document.body.appendChild(toast);
+    var toastTimer;
+    function say(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+    }
+
+    function download(blob, card) {
+      var title = (card.querySelector('.chapter-title') || {}).textContent || card.id;
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = title.trim().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.png';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    }
+
+    var busy = false;
+    document.addEventListener('click', function (e) {
+      if (!e.altKey) return;
+      var card = e.target.closest('.chapter');
+      if (!card || busy) return;
+      e.preventDefault();
+      busy = true;
+      say('Copying card…');
+      var blobPromise = render(card);
+      var copied;
+      // The ClipboardItem is built synchronously, inside the click, with the image still rendering:
+      // Safari only allows clipboard writes started directly from the user's click.
+      if (navigator.clipboard && window.ClipboardItem) {
+        copied = navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
+          .then(function () { say('Card copied — paste it into Discord'); });
+      } else {
+        copied = Promise.reject(new Error('Clipboard images not supported'));
+      }
+      copied.catch(function () {
+        return blobPromise.then(function (blob) {
+          download(blob, card);
+          say('Clipboard blocked — downloaded the PNG instead');
+        });
+      }).catch(function (err) {
+        say('Copy failed: ' + (err && err.message ? err.message : 'unknown error'));
+      }).finally(function () { busy = false; });
+    });
   })();
 </script>
 

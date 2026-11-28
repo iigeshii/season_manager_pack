@@ -24,6 +24,11 @@ under the [MIT License](LICENSE).
   Rescue dungeon and its Overworld portal) and the importer `.mcpack`s
   used to get them onto the realm, with where and how each was placed
   in [structures/README.md](structures/README.md)
+- `season_planner/index.html` — the Commonhold Rise storyline planner
+  (progression tree and storyline cards). Alt+click (Option+click on
+  Mac) any storyline card to copy it to the clipboard as a PNG for
+  pasting into Discord; if the browser blocks clipboard images, it
+  downloads the PNG instead
 - `tps/` — third-party source material kept for license verification
   (e.g. the Armed and Varied mod jar); see `CREDITS.md`
 - `CREDITS.md` — third-party asset attribution, also embedded inside the
@@ -197,6 +202,33 @@ This is data, not script — none of it is gated by `enabled` or affected
 by `scriptevent season:toggle`. To restore trading for a profession,
 look up that file's git history for the unmodified vanilla version
 committed just before it was emptied.
+
+#### Trade guard
+
+An empty table only affects villagers that haven't rolled trades yet.
+Every profession has `persist_trades: true`, so a villager that got its
+job while the pack wasn't loaded keeps its vanilla trades. The script
+can't read a villager's trades, so it doesn't search for these
+villagers. It acts when someone tries to trade instead:
+
+- Right-clicking a villager of a blocked profession cancels the trade
+  screen and tells the player trading is currently disabled.
+- The first time, that villager is swapped for a fresh one of the same
+  profession, with the same name tag and facing. The swap uses the same
+  method as `reset_cartographer`. The new villager rolls from the
+  current, empty table and is tagged `season:trades_reset`, so it isn't
+  swapped again.
+- Each swap is logged. `/function season/trade_log` shows the last 20
+  (profession, location, who tried to trade), and
+  `/function season/clear_logs` clears them with the other logs.
+
+Blocked professions are listed in `BLOCKED_PROFESSIONS` in
+[`scripts/main.js`](season_manager/season_pack/scripts/main.js).
+Cartographers aren't on the list because they have trades now. When a
+profession's table gets trades again, remove it from the list too.
+Holding a name tag lets the click through, so villagers can still be
+named. The Rescue Villagers and the Mystic Library librarians are skipped
+by tag. Like the tables, the guard isn't gated by `enabled`.
 
 **Don't restore these straight from vanilla.** Some professions come
 back with planned changes:

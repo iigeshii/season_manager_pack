@@ -32,7 +32,8 @@ Nether portals have no switch of their own: they follow the [Mending Rescue phas
 | `/function season/login_log` | Shows you the last 20 logins and logouts. |
 | `/function season/death_log` | Shows you the last 20 deaths, with causes. |
 | `/function season/grief_log` | Shows you the last 20 uses of flint and steel, lava buckets and water buckets (who, what, where). |
-| `/function season/clear_logs` | Wipes the login, death and grief logs. No undo. |
+| `/function season/trade_log` | Shows you the last 20 villagers the trade guard replaced (profession, where, who tried to trade). |
+| `/function season/clear_logs` | Wipes the login, death, grief and trade logs. No undo. |
 
 ## Villagers and encounters
 
@@ -149,6 +150,7 @@ Book names can be typed in any case, with or without spaces, or as the start of 
 ## Always on (no command)
 
 - Banned mobs (iron golems, piglins, brutes, zombified piglins) removed on spawn.
+- Villager trade guard: trading with a villager whose profession has no trades this season is blocked. The first time, that villager is swapped for a fresh one to clear any old trades. Rescue villagers and library librarians are left alone.
 - Farm animal cap: 160 pigs, chickens, cows and sheep combined in the Overworld.
 - Nether: non-operators in adventure there (and can't break anything) and survival elsewhere; any mob the pack didn't spawn is removed.
 - Login message shows the pack version.

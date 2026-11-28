@@ -1313,6 +1313,145 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   }
 });
 
+// ─────────────────────────────────────────────
+//  VILLAGER TRADE GUARD
+//  Emptying a profession's trade table (see trading/economy_trades/)
+//  only affects villagers that haven't rolled trades yet. Every
+//  profession has persist_trades: true, so a villager that took its job
+//  while the pack wasn't loaded (or before the table was emptied) keeps
+//  its vanilla trades forever. There's no scripting API that can read
+//  a villager's offers, so this can't search for them. It catches
+//  the moment someone tries to trade instead: the trade screen is
+//  cancelled, and the villager is swapped for a fresh one of the same
+//  profession (same approach as Reset Cartographer below), which rolls
+//  from the current, empty table. The fresh one is tagged so it's only
+//  swapped once; after that it's just cancelled. Each swap is logged
+//  (/function season/trade_log).
+//  Keep BLOCKED_PROFESSIONS in step with the trade tables: when a
+//  profession's table gets trades again, remove it here.
+//  Rescue villagers and the library librarians are skipped by tag. They
+//  share the cleric/librarian families but have their own tables or
+//  shops.
+//  Holding a name tag lets the click through so villagers can still be
+//  named.
+//  Not gated by `enabled`, same as the trade tables themselves.
+// ─────────────────────────────────────────────
+
+const BLOCKED_PROFESSIONS = new Map([
+  // type_family → the event that gives a fresh villager that profession
+  ["armorer", "minecraft:become_armorer"],
+  ["butcher", "minecraft:become_butcher"],
+  ["cleric", "minecraft:become_cleric"],
+  ["farmer", "minecraft:become_farmer"],
+  ["fisherman", "minecraft:become_fisherman"],
+  ["fletcher", "minecraft:become_fletcher"],
+  ["leatherworker", "minecraft:become_leatherworker"],
+  ["librarian", "minecraft:become_librarian"],
+  ["shepherd", "minecraft:become_sheperd"], // vanilla's spelling
+  ["stone_mason", "minecraft:become_mason"],
+  ["toolsmith", "minecraft:become_toolsmith"],
+  ["weaponsmith", "minecraft:become_weaponsmith"],
+]);
+
+const TRADE_GUARD_EXEMPT_TAGS = [...RESCUE_VILLAGERS.map((r) => r.tag), "season:library_librarian"];
+const TRADES_RESET_TAG = "season:trades_reset";
+
+const tradeLog = createRotatingLog("trade", 2, 300);
+const tradeResetsPending = new Set();
+
+function blockedProfessionOf(villager) {
+  for (const family of BLOCKED_PROFESSIONS.keys()) {
+    if (villager.matches({ families: [family] })) return family;
+  }
+  return undefined;
+}
+
+// Despawns the villager (remove(), so no death animation or drops) and
+// spawns a fresh one in its spot with the same name tag and facing,
+// then triggers the given profession event on it. Returns the new one.
+function replaceVillager(villager, becomeEvent) {
+  const { location, dimension } = villager;
+  const rotation = villager.getRotation();
+  const nameTag = villager.nameTag;
+
+  villager.remove();
+
+  const replacement = dimension.spawnEntity("minecraft:villager_v2", location);
+  replacement.setRotation(rotation);
+  if (nameTag) replacement.nameTag = nameTag;
+  replacement.triggerEvent(becomeEvent);
+  return replacement;
+}
+
+world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
+  const { target, player, itemStack } = event;
+  if (target?.typeId !== "minecraft:villager_v2") return;
+  if (itemStack?.typeId === "minecraft:name_tag") return;
+  if (TRADE_GUARD_EXEMPT_TAGS.some((tag) => target.hasTag(tag))) return;
+
+  const profession = blockedProfessionOf(target);
+  if (!profession) return;
+
+  event.cancel = true;
+
+  const alreadyReset = target.hasTag(TRADES_RESET_TAG);
+  const villagerId = target.id;
+  if (!alreadyReset && tradeResetsPending.has(villagerId)) return; // a second click before the swap lands
+
+  if (!alreadyReset) tradeResetsPending.add(villagerId);
+
+  system.run(() => {
+    if (player.isValid()) player.sendMessage(currentlyDisabled("villager's trading"));
+    if (alreadyReset) return;
+
+    tradeResetsPending.delete(villagerId);
+    if (!target.isValid()) return;
+
+    const { x, y, z } = target.location;
+    const nameTag = target.nameTag;
+    const replacement = replaceVillager(target, BLOCKED_PROFESSIONS.get(profession));
+    replacement.addTag(TRADES_RESET_TAG);
+
+    tradeLog.append({
+      name: player.name,
+      profession,
+      villager: nameTag || undefined,
+      x: Math.floor(x),
+      y: Math.floor(y),
+      z: Math.floor(z),
+      time: new Date().toISOString(),
+    });
+    console.warn(`[Trade guard] Reset ${profession}${nameTag ? ` "${nameTag}"` : ""} at ${Math.floor(x)} ${Math.floor(y)} ${Math.floor(z)} (opened by ${player.name})`);
+  });
+});
+
+// /function season/trade_log prints the most recent resets to the
+// caller — same tag-then-scriptevent workaround as everywhere else.
+const TRADE_LOG_DISPLAY_COUNT = 20;
+
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id !== "season:trade_log") return;
+
+  for (const player of world.getPlayers({ tags: ["season:trade_log_pending"] })) {
+    player.removeTag("season:trade_log_pending");
+
+    const { active, count, max } = tradeLog.status();
+    player.sendMessage(`§7[buffer ${active}: ${count}/${max}]`);
+
+    const log = tradeLog.readAll();
+    if (log.length === 0) {
+      player.sendMessage("§6No villager trade resets recorded yet.");
+      continue;
+    }
+
+    player.sendMessage(`§6Last ${Math.min(TRADE_LOG_DISPLAY_COUNT, log.length)} villager trade resets:`);
+    for (const entry of log.slice(-TRADE_LOG_DISPLAY_COUNT)) {
+      const who = entry.villager ? `${entry.profession} "${entry.villager}"` : entry.profession;
+      player.sendMessage(`§7${entry.time} — ${who} at ${entry.x} ${entry.y} ${entry.z}, opened by ${entry.name}`);
+    }
+  }
+});
+
 // Chat logging was attempted here and deferred — world.beforeEvents.chatSend
 // (and afterEvents.chatSend) don't exist at the @minecraft/server module
 // version this pack currently targets (1.x); they require the 2.x
@@ -1324,7 +1463,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
 // is worth doing.
 
 // /function season/clear_logs wipes every buffer (and the active marker)
-// for all four logs — same tag-then-scriptevent workaround as everywhere
+// for every log — same tag-then-scriptevent workaround as everywhere
 // else. Irreversible: there's no undo once these are cleared.
 system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (event.id !== "season:clear_logs") return;
@@ -1335,8 +1474,9 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     loginLog.clear();
     griefLog.clear();
     deathLog.clear();
+    tradeLog.clear();
 
-    player.sendMessage("§6All logs cleared (login, grief, death).");
+    player.sendMessage("§6All logs cleared (login, grief, death, trade).");
   }
 });
 
@@ -1369,17 +1509,8 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
       continue;
     }
 
-    const villager = hit.entity;
-    const { location, dimension } = villager;
-    const rotation = villager.getRotation();
-    const nameTag = villager.nameTag;
-
-    villager.remove();
-
-    const replacement = dimension.spawnEntity("minecraft:villager_v2", location);
-    replacement.setRotation(rotation);
-    if (nameTag) replacement.nameTag = nameTag;
-    replacement.triggerEvent("minecraft:become_cartographer");
+    const nameTag = hit.entity.nameTag;
+    replaceVillager(hit.entity, "minecraft:become_cartographer");
 
     player.sendMessage(`§aReset ${nameTag || "the villager"}. Give her a Cartography Table to roll fresh trades.`);
   }
