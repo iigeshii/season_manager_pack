@@ -212,7 +212,13 @@ can't read a villager's trades, so it doesn't search for these
 villagers. It acts when someone tries to trade instead:
 
 - Right-clicking a villager of a blocked profession cancels the trade
-  screen and tells the player trading is currently disabled.
+  screen, and the villager answers with a refusal instead (labelled
+  with its name tag, or its profession if it has none). Half the time
+  it's a line for its profession that hints at the storyline bringing
+  that profession back, and otherwise a random line from a general pool.
+  The lines are in `TRADE_REFUSALS_BY_PROFESSION` and
+  `TRADE_REFUSALS_GENERIC` in `main.js`. Keep the profession hints in
+  step with the planner when an unlock moves.
 - The first time, that villager is swapped for a fresh one of the same
   profession, with the same name tag and facing. The swap uses the same
   method as `reset_cartographer`. The new villager rolls from the

@@ -1353,6 +1353,60 @@ const BLOCKED_PROFESSIONS = new Map([
   ["weaponsmith", "minecraft:become_weaponsmith"],
 ]);
 
+// What the villager says instead of trading. Half the time it's a line
+// for its profession that hints at the storyline bringing that profession
+// back (see season_planner/index.html); otherwise a random line from the
+// general pool. A line containing {who} is narration ("{who} sighs.");
+// any other line is speech, shown as `Name: "line"`.
+// Keep the hints in step with the planner when a profession's unlock moves.
+const TWO_VILLAGE_REFUSALS = ["One village vouching for you isn't enough. Get another to say so."];
+const THREE_VILLAGE_REFUSALS = ["Word travels slow out here. Make it travel further."];
+const FOUR_VILLAGE_REFUSALS = ["Arm you? I've barely met you."];
+
+const TRADE_REFUSALS_BY_PROFESSION = {
+  armorer: FOUR_VILLAGE_REFUSALS,
+  butcher: TWO_VILLAGE_REFUSALS,
+  cleric: ["I'll bless your coin when this village is safe at night."],
+  farmer: TWO_VILLAGE_REFUSALS,
+  fisherman: ["Not till someone's been down to that monument and come back breathing."],
+  fletcher: ["Arrows are for people the village trusts. Ask me again after the raids."],
+  leatherworker: THREE_VILLAGE_REFUSALS,
+  librarian: ["Books? Out here? Build us somewhere fit to read them first."],
+  shepherd: THREE_VILLAGE_REFUSALS,
+  stone_mason: THREE_VILLAGE_REFUSALS,
+  toolsmith: FOUR_VILLAGE_REFUSALS,
+  weaponsmith: FOUR_VILLAGE_REFUSALS,
+};
+
+const TRADE_REFUSALS_GENERIC = [
+  "Hrmm. New Haven, is it? Come back when you're not new.",
+  "{who} looks you up and down, then very slowly closes the stall.",
+  "Last group through here 'borrowed' my emeralds. Also my door.",
+  "My mother warned me about people like you. Wandering. Armed. Hungry.",
+  "Trade? With you? Hrrm. Hrrm hrrm. No.",
+  "Prove yourselves, then we'll talk prices.",
+  "{who} pretends very hard not to see you.",
+  "I don't do business with strangers. You're strange.",
+  "Ask the Hall of Heroes what you've done for this village. Go on, I'll wait.",
+  "Emeralds? Hmph. Anyone can dig up a rock.",
+];
+
+const PROFESSION_NAMES = { stone_mason: "mason" }; // everything else reads fine as its family name
+
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function tradeRefusal(profession, nameTag) {
+  const own = TRADE_REFUSALS_BY_PROFESSION[profession];
+  const line = own && Math.random() < 0.5 ? pickRandom(own) : pickRandom(TRADE_REFUSALS_GENERIC);
+  const job = PROFESSION_NAMES[profession] ?? profession;
+
+  if (line.includes("{who}")) return `§7§o${line.replace("{who}", nameTag || `The ${job}`)}`;
+  const label = nameTag || job.charAt(0).toUpperCase() + job.slice(1);
+  return `§7${label}: §o"${line}"`;
+}
+
 const TRADE_GUARD_EXEMPT_TAGS = [...RESCUE_VILLAGERS.map((r) => r.tag), "season:library_librarian"];
 const TRADES_RESET_TAG = "season:trades_reset";
 
@@ -1401,7 +1455,7 @@ world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
   if (!alreadyReset) tradeResetsPending.add(villagerId);
 
   system.run(() => {
-    if (player.isValid()) player.sendMessage(currentlyDisabled("villager's trading"));
+    if (player.isValid()) player.sendMessage(tradeRefusal(profession, target.isValid() ? target.nameTag : ""));
     if (alreadyReset) return;
 
     tradeResetsPending.delete(villagerId);
