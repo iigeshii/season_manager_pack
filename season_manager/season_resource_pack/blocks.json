@@ -20,5 +20,8 @@
   },
   "newhaven:bubblepearl_pillar": {
     "sound": "glass"
+  },
+  "newhaven:wakestone": {
+    "sound": "stone"
   }
 }

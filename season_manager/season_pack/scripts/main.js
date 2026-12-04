@@ -2,6 +2,7 @@ import { world, system, EquipmentSlot } from "@minecraft/server";
 import { isOperator, DUNGEON_MOB_TAG, enforceGameModeSoon } from "./dungeon/nether_rules.js";
 import { isAllowedInNether, joinLate } from "./dungeon/mending_rescue.js";
 import { netherPortalsOpen } from "./nether_portals.js";
+import "./wakestones.js";
 import "./dungeon/airlocks.js";
 import "./dungeon/leave.js";
 import "./dungeon/no_explosives.js";

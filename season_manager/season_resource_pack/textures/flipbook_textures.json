@@ -22,5 +22,11 @@
     "atlas_tile": "bubblepearl_pillar_side",
     "ticks_per_frame": 8,
     "frames": 8
+  },
+  {
+    "flipbook_texture": "textures/blocks/wakestone",
+    "atlas_tile": "wakestone",
+    "ticks_per_frame": 8,
+    "frames": 8
   }
 ]

@@ -18,6 +18,9 @@
     },
     "bubblepearl_pillar_side": {
       "textures": "textures/blocks/bubblepearl_pillar_side"
+    },
+    "wakestone": {
+      "textures": "textures/blocks/wakestone"
     }
   }
 }

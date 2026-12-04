@@ -1904,6 +1904,39 @@ come straight from the pack's costs. Every unlocked
 level of a book costs the same: 32 emeralds, or less once the book has
 been discounted. Each purchase is noted in the content log.
 
+### Wakestones (chunk loaders)
+
+The Wakestone (`newhaven:wakestone`) is a chunk loader. It keeps the
+chunks around it running while nobody is nearby. Redstone, furnaces,
+hoppers, crop growth and entities that are already there keep going.
+Natural mob spawning still needs a player close by, so spawner-less mob
+farms won't run.
+
+Admins hand them out; the block isn't in the creative menu:
+
+```
+/give <player> newhaven:wakestone
+```
+
+- **Placing** one adds a ticking area centred on it with radius 4: the
+  9×9 chunks around it, the largest `/tickingarea` allows.
+- **Mining** one removes its ticking area and drops the block, like any
+  other block. Anyone can pick one up and place it somewhere else.
+- **Explosions** can't destroy it.
+- **No cap of its own.** Bedrock allows **10 ticking areas per world**,
+  counting any made by hand. A Wakestone placed when none are free is taken
+  back and returned to the player with a message.
+- A Wakestone removed without being mined (`/fill`, `/setblock`) has its
+  ticking area removed within 30 seconds, freeing its slot.
+
+Ticking areas are saved with the world, so Wakestones keep running across
+restarts. `/scriptevent season:wakestones` lists the Wakestones running
+now (where, which dimension, and who placed each), then the Wakestones
+picked up and not placed again: who mined each, where from, and when
+(UTC). A pickup is cleared when that player places a Wakestone again; one
+handed to someone else stays under the player who mined it. The last 20
+pickups are kept.
+
 ### Pausing/resuming
 
 The cleanup sweep and banned-mob despawning can be toggled off without
