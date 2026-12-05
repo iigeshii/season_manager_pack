@@ -38,10 +38,18 @@ const STORE = "season:wakestones";
 const PICKUPS = "season:wakestones_picked";
 const MAX_PICKUPS = 20;
 
-const OUTLINE_PARTICLE = "minecraft:villager_happy";
-const OUTLINE_TICKS = 10; // redraw every half second
-const OUTLINE_RANGE = 48; // blocks of edge drawn either side of the player
-const OUTLINE_ROWS = [0.5, 2]; // heights above the player's feet
+// The outline is a see-through cyan wall along each edge, tiled from
+// 8×8-block panels: custom particles in the resource pack (particles/),
+// one flat in the YZ plane for edges at a fixed x, one in the XY plane for
+// edges at a fixed z. A panel lives 1.1 s, so redrawing every second
+// keeps the wall up.
+const WALL_PARTICLE = { x: "newhaven:wakestone_wall_x", z: "newhaven:wakestone_wall_z" };
+const OUTLINE_TICKS = 20; // redraw every second
+const PANEL = 8; // blocks; matches the particles' size (4 = half of it)
+const WALL_ROWS = [-1, 0, 1, 2]; // panel rows, counted from the one at the player's feet
+// The edges are at least 64 blocks from the Wakestone, so the range has
+// to reach well past that.
+const OUTLINE_RANGE = 96; // blocks from the player to the edge drawn
 const MINUTE_TICKS = 1200;
 const OUTLINE_MINUTES = [1, 2, 3, 4, 5]; // menu choices
 const PLACED_OUTLINE_MINUTES = 1;
@@ -189,33 +197,58 @@ function showOutlineFor(player, count) {
 const minutes = (n) => `${n} minute${n === 1 ? "" : "s"}`;
 
 // One edge of a square: `fixed` is the edge's coordinate on one axis,
-// [from, to] its span on the other. Only the stretch near the player.
-// Positions go into `points` (key → location), so two players near the
-// same edge don't draw it twice.
-function drawEdge(points, player, axis, fixed, from, to) {
+// [from, to] its span on the other (144 blocks, 18 panels). Only the
+// panels within OUTLINE_RANGE of the player, a few rows around their
+// height. Panels sit on a fixed grid (by edge and by multiples of 8 in y)
+// and go into `panels` by key, so two players near the same edge don't
+// draw it twice.
+function drawEdge(panels, player, axis, fixed, from, to) {
   const p = player.location;
-  const across = axis === "x" ? p.x : p.z; // distance to the edge
+  const across = Math.abs((axis === "x" ? p.x : p.z) - fixed); // to the edge
   const along = axis === "x" ? p.z : p.x;
-  if (Math.abs(across - fixed) > OUTLINE_RANGE) return;
-  const start = Math.max(from, Math.floor(along - OUTLINE_RANGE));
-  const end = Math.min(to, Math.ceil(along + OUTLINE_RANGE));
-  for (const dy of OUTLINE_ROWS) {
-    const y = p.y + dy;
-    for (let t = start; t <= end; t++) {
-      const location = axis === "x" ? { x: fixed, y, z: t } : { x: t, y, z: fixed };
-      points.set(`${location.x} ${Math.round(y)} ${location.z}`, location);
+  if (across > OUTLINE_RANGE) return;
+  const reach = Math.sqrt(OUTLINE_RANGE ** 2 - across ** 2) + PANEL / 2;
+  const feetRow = Math.floor(p.y / PANEL);
+  for (let centre = from + PANEL / 2; centre < to; centre += PANEL) {
+    if (Math.abs(centre - along) > reach) continue;
+    for (const row of WALL_ROWS) {
+      const y = (feetRow + row) * PANEL + PANEL / 2;
+      const location = axis === "x" ? { x: fixed, y, z: centre } : { x: centre, y, z: fixed };
+      panels.set(`${axis} ${location.x} ${y} ${location.z}`, { id: WALL_PARTICLE[axis], location });
     }
   }
 }
 
-function collectOutlines(points, player, list) {
+// "67 blocks E": the closest edge of a Wakestone's area from where the
+// player stands.
+function nearestEdge(entry, player) {
+  if (player.dimension.id !== entry.dim) return undefined;
+  const b = bounds(entry);
+  const { x, z } = player.location;
+  const inside = x >= b.minX && x < b.maxX && z >= b.minZ && z < b.maxZ;
+  if (!inside) {
+    const distance = Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
+    return `you're outside it, ${Math.round(distance)} blocks away`;
+  }
+  const [distance, direction] = [
+    [x - b.minX, "W"],
+    [b.maxX - x, "E"],
+    [z - b.minZ, "N"],
+    [b.maxZ - z, "S"],
+  ].sort((a, c) => a[0] - c[0])[0];
+  return `${Math.round(distance)} blocks ${direction}`;
+}
+
+let warnedParticle = false;
+
+function collectOutlines(panels, player, list) {
   for (const entry of list) {
     if (entry.dim !== player.dimension.id) continue;
     const b = bounds(entry);
-    drawEdge(points, player, "x", b.minX, b.minZ, b.maxZ);
-    drawEdge(points, player, "x", b.maxX, b.minZ, b.maxZ);
-    drawEdge(points, player, "z", b.minZ, b.minX, b.maxX);
-    drawEdge(points, player, "z", b.maxZ, b.minX, b.maxX);
+    drawEdge(panels, player, "x", b.minX, b.minZ, b.maxZ);
+    drawEdge(panels, player, "x", b.maxX, b.minZ, b.maxZ);
+    drawEdge(panels, player, "z", b.minZ, b.minX, b.maxX);
+    drawEdge(panels, player, "z", b.maxZ, b.minX, b.maxX);
   }
 }
 
@@ -227,7 +260,7 @@ system.runInterval(() => {
   if (outlineUntil.size === 0) return;
 
   const list = wakestones();
-  const byDimension = new Map(); // dimension id → (key → location)
+  const byDimension = new Map(); // dimension id → (key → { id, location })
   for (const player of world.getPlayers()) {
     if (!outlineUntil.has(player.id)) continue;
     const dim = player.dimension.id;
@@ -235,13 +268,16 @@ system.runInterval(() => {
     collectOutlines(byDimension.get(dim), player, list);
   }
 
-  for (const [dim, points] of byDimension) {
+  for (const [dim, panels] of byDimension) {
     const dimension = world.getDimension(dim);
-    for (const location of points.values()) {
+    for (const { id, location } of panels.values()) {
       try {
-        dimension.spawnParticle(OUTLINE_PARTICLE, location);
-      } catch {
-        // unloaded or out of the world: skip it
+        dimension.spawnParticle(id, location);
+      } catch (error) {
+        // Usually unloaded or out of the world: skip it. Logged once, in
+        // case it's something else (a bad particle id).
+        if (!warnedParticle) console.warn(`[Wakestones] outline particle failed: ${error}`);
+        warnedParticle = true;
       }
     }
   }
@@ -336,8 +372,8 @@ async function outlineMenu(player) {
   const form = new ActionFormData()
     .title("Coverage outlines")
     .body(
-      "Green sparkles along the edges of every Wakestone's area within " +
-        `${OUTLINE_RANGE} blocks of you, at your height. Everyone nearby sees them.` +
+      "See-through cyan walls along the edges of every Wakestone's area within " +
+        `${OUTLINE_RANGE} blocks of you, around your height. Everyone nearby sees them.` +
         (left ? `
 
 On now, ${minutes(left)} left.` : "")
@@ -367,7 +403,7 @@ async function runMenu(player, dim, location) {
   for (;;) {
     const entry = wakestones().find((e) => samePlace(e, dim, location));
     const about = entry
-      ? `This Wakestone keeps the 9×9 chunks around it running while nobody is nearby.\n\nCovers ${coverage(entry)}.\nPlaced by ${entry.by}.`
+      ? `This Wakestone keeps the 9×9 chunks around it running while nobody is nearby.\n\nCovers ${coverage(entry)}.\nNearest edge: ${nearestEdge(entry, player)}.\nPlaced by ${entry.by}.`
       : "§cThis Wakestone isn't loading anything.§r Pick it up and place it again.";
     const left = outlineMinutesLeft(player);
 

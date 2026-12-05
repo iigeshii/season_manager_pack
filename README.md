@@ -1929,11 +1929,19 @@ Admins hand them out; the block isn't in the creative menu:
   counting any made by hand. A Wakestone placed when none are free is taken
   back and returned to the player with a message.
 - **Right-clicking** one (not crouching; crouch to place a block against
-  it) opens its menu: the x/z range it covers and who placed it, plus
+  it) opens its menu: the x/z range it covers, its nearest edge from you
+  (distance and direction) and who placed it, plus
   - **Coverage outlines**: show them for 1 to 5 minutes, or turn them
-    off early. Green particles along the edges of every Wakestone's area
-    within 48 blocks of you, at your height. Everyone nearby sees them.
-    They stop when you log out.
+    off early. See-through cyan walls mark the edges of every
+    Wakestone's area within 96 blocks of you, 32 blocks tall around your
+    height, like the preview Bedrock shows while you type a
+    `/tickingarea` command. The edges are always at least 64 blocks from
+    the Wakestone, so from the Wakestone itself the walls are in the
+    distance. Everyone nearby sees them. They stop when you log out.
+    The walls are custom particles: 8×8-block panels from
+    [`particles/`](season_manager/season_resource_pack/particles/) in the
+    resource pack (colour and see-through-ness are the `color` tint in
+    those two files).
   - **Locate Wakestones**: the same list as the admin command below,
     with how far and which way each one is from you.
 - A Wakestone removed without being mined (`/fill`, `/setblock`) has its
