@@ -1918,14 +1918,24 @@ Admins hand them out; the block isn't in the creative menu:
 /give <player> newhaven:wakestone
 ```
 
-- **Placing** one adds a ticking area centred on it with radius 4: the
-  9×9 chunks around it, the largest `/tickingarea` allows.
+- **Placing** one adds a ticking area with radius 4: the Wakestone's own
+  chunk and 4 chunks out on every side, a 9×9 square (the radius counts
+  diagonals too), the largest `/tickingarea` allows. The placer is told
+  the exact x/z range it covers, and its edges show for 1 minute.
 - **Mining** one removes its ticking area and drops the block, like any
   other block. Anyone can pick one up and place it somewhere else.
 - **Explosions** can't destroy it.
 - **No cap of its own.** Bedrock allows **10 ticking areas per world**,
   counting any made by hand. A Wakestone placed when none are free is taken
   back and returned to the player with a message.
+- **Right-clicking** one (not crouching; crouch to place a block against
+  it) opens its menu: the x/z range it covers and who placed it, plus
+  - **Coverage outlines**: show them for 1 to 5 minutes, or turn them
+    off early. Green particles along the edges of every Wakestone's area
+    within 48 blocks of you, at your height. Everyone nearby sees them.
+    They stop when you log out.
+  - **Locate Wakestones**: the same list as the admin command below,
+    with how far and which way each one is from you.
 - A Wakestone removed without being mined (`/fill`, `/setblock`) has its
   ticking area removed within 30 seconds, freeing its slot.
 
