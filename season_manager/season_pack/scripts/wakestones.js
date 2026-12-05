@@ -109,7 +109,7 @@ function bounds({ x, z }) {
 
 function coverage(entry) {
   const b = bounds(entry);
-  return `x ${b.minX} to ${b.maxX - 1}, z ${b.minZ} to ${b.maxZ - 1}`;
+  return `${b.minX}, ${b.minZ} to ${b.maxX - 1}, ${b.maxZ - 1} (x, z)`;
 }
 
 const COMPASS = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"];
