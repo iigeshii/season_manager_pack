@@ -248,3 +248,26 @@ regardless of when each piece was actually added:
 - **New recipe: Bell.** 2 Stone and a Stick across the top, a Gold
   Ingot in the middle, and Gold Ingot, Redstone Dust, Gold Ingot along
   the bottom.
+
+## Season Manager v2.0.151–v2.0.161 — The Wakestone Update
+
+- **New block: the Wakestone.** It keeps the land around it running
+  while nobody is nearby: farms keep growing, furnaces keep smelting,
+  redstone keeps going. Each one covers the 9×9 chunks around it (its
+  own chunk plus 4 out on every side). Mob farms still need a player
+  close by, because mobs only spawn near players. Wakestones are handed
+  out by the admins, and there can be up to 10 running in the world.
+- **Place it, move it.** Anyone can mine a Wakestone and set it down
+  somewhere else, like any block. Explosions can't destroy it.
+- **See what it covers.** Placing one tells you the exact area it
+  covers and shows its edges as see-through cyan walls for a minute.
+  Right-click a Wakestone (not crouching) for its menu: show the walls
+  for 1 to 5 minutes, or find every Wakestone in the world, with how far
+  away it is, which way, and who placed it.
+- **Villagers with nothing to trade say so.** Villagers whose trades
+  are still locked now turn you down in chat instead of opening an empty
+  trade screen, and some of them hint at what might bring their trade
+  back. Name tags still work on them.
+- **Closed portals send you back the way you came.** If you get through
+  a Nether portal that's closed, you're returned through the portal you
+  came in by, back in survival mode.
