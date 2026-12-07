@@ -249,7 +249,7 @@ regardless of when each piece was actually added:
   Ingot in the middle, and Gold Ingot, Redstone Dust, Gold Ingot along
   the bottom.
 
-## Season Manager v2.0.151–v2.0.161 — The Wakestone Update
+## Season Manager v2.0.151–v2.0.163 — The Wakestone Update
 
 - **New block: the Wakestone.** It keeps the land around it running
   while nobody is nearby: farms keep growing, furnaces keep smelting,
