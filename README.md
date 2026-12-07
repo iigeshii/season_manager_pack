@@ -181,7 +181,10 @@ To ban more mobs, add their type IDs to the `BANNED_MOBS` set.
 
 ### Villager trades
 
-All 13 villager professions have their trades disabled entirely. Trade
+Villager trades are disabled until a storyline brings a profession back.
+Restored so far: the Cartographer (village maps, from The Unclaimed
+Trial) and the Fisherman (vanilla trades plus sponges, from The Drowned
+Monument; see [Restored professions](#restored-professions)). Trade
 tables in
 [`trading/economy_trades/`](season_manager/season_pack/trading/economy_trades/)
 override the vanilla files at those same paths — same filenames, same
@@ -230,11 +233,36 @@ villagers. It acts when someone tries to trade instead:
 
 Blocked professions are listed in `BLOCKED_PROFESSIONS` in
 [`scripts/main.js`](season_manager/season_pack/scripts/main.js).
-Cartographers aren't on the list because they have trades now. When a
-profession's table gets trades again, remove it from the list too.
+Cartographers and fishermen aren't on the list because they have trades
+now. When a profession's table gets trades again, remove it from the list
+too, and add it to `RESTORED_PROFESSIONS` (below).
 Holding a name tag lets the click through, so villagers can still be
 named. The Rescue Villagers and the Mystic Library librarians are skipped
 by tag. Like the tables, the guard isn't gated by `enabled`.
+
+#### Restored professions
+
+A villager keeps the trades it first rolled, so one that rolled while its
+profession's table was empty stays empty after the table comes back. That
+includes every villager the trade guard swapped. Professions listed in
+`RESTORED_PROFESSIONS` in
+[`scripts/main.js`](season_manager/season_pack/scripts/main.js) fix
+themselves: the first time anyone right-clicks one after the unlock
+(name tags aside), it's swapped for a fresh one with the same name tag
+and facing, which rolls from the restored table. The player is told the
+stall is open again and right-clicks again to trade. The fresh villager
+is tagged (for the fisherman, `season:fisherman_restored`) so this
+happens only once, and the swap is logged in `/function season/trade_log`
+as `fisherman (restored)`. A swapped villager needs its job site nearby
+(a barrel, for the fisherman), as with any villager.
+
+- **Fisherman** (The Drowned Monument):
+  [`fisherman_trades.json`](season_manager/season_pack/trading/economy_trades/fisherman_trades.json)
+  is the vanilla table plus one extra trade at Journeyman: 6 emeralds for
+  1 Sponge (dry), 4 per restock.
+
+The Cartographer came back before this existed; use
+`/function season/reset_cartographer` on one that's still empty.
 
 **Don't restore these straight from vanilla.** Some professions come
 back with planned changes:

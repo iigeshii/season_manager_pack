@@ -264,6 +264,11 @@ regardless of when each piece was actually added:
   Right-click a Wakestone (not crouching) for its menu: show the walls
   for 1 to 5 minutes, or find every Wakestone in the world, with how far
   away it is, which way, and who placed it.
+- **The fisherman is open for business.** The Drowned Monument has been
+  explored, so the village fisherman trades again: all his usual trades,
+  plus Sponges once he reaches Journeyman (6 emeralds each, 4 per
+  restock). The first time you right-click a fisherman, he reopens his
+  stall; right-click again to trade.
 - **Villagers with nothing to trade say so.** Villagers whose trades
   are still locked now turn you down in chat instead of opening an empty
   trade screen, and some of them hint at what might bring their trade

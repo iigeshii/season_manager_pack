@@ -323,14 +323,17 @@ graph TD
 
   classDef tentative fill:#f5e8c8,stroke:#a3760f,stroke-width:2px,stroke-dasharray: 4 3,color:#3a2c05;
   classDef complete fill:#d9f0e3,stroke:#1f9d63,stroke-width:2px,color:#0d6b40;
+  classDef inprogress fill:#ffffff,stroke:#1f9d63,stroke-width:3px,color:#0d6b40;
   style villages fill:none,stroke:#8b9080,stroke-width:1px,stroke-dasharray: 6 4
-  class mystic,archery,forge,mansionhook,mansion,mechanisms,ancient,nether,porko,gibliria,endm,twisty,lorre,finale tentative
-  class camp,trial,hall complete
+  class archery,forge,mansionhook,mansion,mechanisms,ancient,nether,porko,gibliria,endm,twisty,lorre,finale tentative
+  class camp,trial,hall,monument,mending complete
+  class bread,mystic inprogress
     </pre>
   </div>
   <div class="diagram-legend">
     <span><span class="legend-swatch"></span> required prerequisite, labeled with the short version of what the node you're leaving just unlocked</span>
     <span><span class="legend-swatch-box" style="border:2px solid var(--emerald);background:var(--emerald-bg)"></span> Complete</span>
+    <span><span class="legend-swatch-box" style="border:3px solid var(--emerald);background:var(--surface)"></span> In progress</span>
     <span><span class="legend-swatch-box"></span> Story &amp; Unlocks still being planned — Woodland Mansion onward, and Gibliria onward</span>
     <span>click any box to jump to its write-up below</span>
   </div>
@@ -450,8 +453,8 @@ graph TD
       <p class="leads-to">Leads to: the other village storylines,<a href="#village-milestones">Village Milestones</a>, <a href="#node-mansionhook">??? — Story TBD</a></p>
     </section>
 
-    <section class="chapter is-tentative" id="node-mystic">
-      <div class="chapter-kicker kicker">Requires: <a href="#node-mending">Rescue the Librarian</a> <span class="tentative-badge">Story &amp; Criteria TBD</span></div>
+    <section class="chapter is-current" id="node-mystic">
+      <div class="chapter-kicker kicker">Requires: <a href="#node-mending">Rescue the Librarian</a> <span class="current-badge">In Progress</span></div>
       <h3 class="chapter-title">The Mystic Library</h3>
       <p class="chapter-story">There are no enchanting tables in New Haven. Whatever the old world knew about enchanting didn't survive the crossing intact. With the Mending Librarian home from the Nether, the village's librarians admit they've kept what's left of that knowledge, but have nowhere fit to study it, and he has nowhere to teach. Building them a proper library, a place to learn and focus, is how enchanted books become something New Haven can count on instead of a lucky find: not from a table, but from people. From then on, the community decides together which books the librarians learn next.</p>
       <div class="chapter-grid">
@@ -544,18 +547,18 @@ graph TD
       <p class="leads-to">Leads to: <a href="#node-atlantis">Atlantis Ahoy</a></p>
     </section>
 
-    <section class="chapter" id="node-monument">
-      <div class="chapter-kicker kicker">Requires: <a href="#node-hall">Hall of Heroes</a></div>
+    <section class="chapter is-complete" id="node-monument">
+      <div class="chapter-kicker kicker">Requires: <a href="#node-hall">Hall of Heroes</a> <span class="complete-badge">Complete</span></div>
       <h3 class="chapter-title">The Drowned Monument</h3>
       <p class="chapter-story">It was sitting out there the whole time. A fishing boat drifting past the shallows off New Haven caught a glint of prismarine under the waves, and when the water cleared, the shape below was unmistakable: a great stone monument, older than the village and far older than New Haven, close enough to base that nobody can believe they missed it. The lights inside are still burning, and something in there is still keeping watch. The village fisherman has gone quiet about it. He won't trade, and he won't say why, only that his family fished those waters long before the monument "woke up", and that nobody who went down to it ever came back with anything worth showing. A brave group has decided to go and look anyway. If they come back with proof the monument can be walked into and walked out of, the old man might finally have a reason to open his stall again.</p>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
           <ul>
-            <li>The monument near base is investigated by at least 4 people together — see the Commonhold Ethos</li>
-            <li>Sponges are found inside the monument</li>
-            <li>A sponge from the monument is brought back and shown to the village fisherman</li>
-            <li>The expedition is recorded in the <a href="#node-hall">Hall of Heroes</a>, noting when it happened and who took part</li>
+            <li class="met">The monument near base is investigated by at least 4 people together — see the Commonhold Ethos<span class="outcome">Done.</span></li>
+            <li class="met">Sponges are found inside the monument<span class="outcome">Done.</span></li>
+            <li class="met">A sponge from the monument is brought back and shown to the village fisherman<span class="outcome">Done.</span></li>
+            <li class="met">The expedition is recorded in the <a href="#node-hall">Hall of Heroes</a>, noting when it happened and who took part<span class="outcome">Done.</span></li>
           </ul>
         </div>
         <div class="chapter-block chapter-progress">
@@ -721,8 +724,8 @@ graph TD
       <p class="leads-to">Leads to: <a href="#node-mending">Rescue the Librarian</a>, <a href="#node-mechanisms">The Age of Mechanisms</a></p>
     </section>
 
-    <section class="chapter" id="node-mending">
-      <div class="chapter-kicker kicker">Requires: <a href="#node-trial">The Unclaimed Trial</a> <span class="tentative-badge">Coming Soon</span></div>
+    <section class="chapter is-complete" id="node-mending">
+      <div class="chapter-kicker kicker">Requires: <a href="#node-trial">The Unclaimed Trial</a> <span class="complete-badge">Complete</span></div>
       <h3 class="chapter-title">Rescue the Librarian</h3>
       <p class="chapter-story">After our glorious run of the <a href="#node-trial">Trial Chamber</a>, Walda let us in on an old tale of their people. Many years ago, a knowledgeable villager studied magic and discovered the Mending enchantment. When the Illagers found out, they had him imprisoned deep in the Nether, and he hasn't been seen since.</p>
       <p class="chapter-story">Now the villagers have spotted a Piglin patrol opening up a ruined portal nearby. It won't stay open for long, but it gives us a shot at rescuing him. If we can help rescue him, maybe he'll share the secret of Mending with us.</p>
@@ -730,12 +733,12 @@ graph TD
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
           <ul>
-            <li>Locate the ancient portal the Piglin patrol opened</li>
-            <li>Restore it</li>
-            <li>Enter the Nether, at least 4 people together</li>
-            <li>Storm the Illager prison</li>
-            <li>Rescue the librarian and bring him home</li>
-            <li>The rescue is recorded in the <a href="#node-hall">Hall of Heroes</a>, noting when it happened and who took part</li>
+            <li class="met">Locate the ancient portal the Piglin patrol opened<span class="outcome">Done.</span></li>
+            <li class="met">Restore it<span class="outcome">Done.</span></li>
+            <li class="met">Enter the Nether, at least 4 people together<span class="outcome">Done.</span></li>
+            <li class="met">Storm the Illager prison<span class="outcome">Done.</span></li>
+            <li class="met">Rescue the librarian and bring him home<span class="outcome">Done.</span></li>
+            <li class="met">The rescue is recorded in the <a href="#node-hall">Hall of Heroes</a>, noting when it happened and who took part<span class="outcome">Done.</span></li>
           </ul>
         </div>
         <div class="chapter-block chapter-progress">

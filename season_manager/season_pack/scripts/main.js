@@ -1344,7 +1344,6 @@ const BLOCKED_PROFESSIONS = new Map([
   ["butcher", "minecraft:become_butcher"],
   ["cleric", "minecraft:become_cleric"],
   ["farmer", "minecraft:become_farmer"],
-  ["fisherman", "minecraft:become_fisherman"],
   ["fletcher", "minecraft:become_fletcher"],
   ["leatherworker", "minecraft:become_leatherworker"],
   ["librarian", "minecraft:become_librarian"],
@@ -1369,7 +1368,6 @@ const TRADE_REFUSALS_BY_PROFESSION = {
   butcher: TWO_VILLAGE_REFUSALS,
   cleric: ["I'll bless your coin when this village is safe at night."],
   farmer: TWO_VILLAGE_REFUSALS,
-  fisherman: ["Not till someone's been down to that monument and come back breathing."],
   fletcher: ["Arrows are for people the village trusts. Ask me again after the raids."],
   leatherworker: THREE_VILLAGE_REFUSALS,
   librarian: ["Books? Out here? Build us somewhere fit to read them first."],
@@ -1411,8 +1409,34 @@ function tradeRefusal(profession, nameTag) {
 const TRADE_GUARD_EXEMPT_TAGS = [...RESCUE_VILLAGERS.map((r) => r.tag), "season:library_librarian"];
 const TRADES_RESET_TAG = "season:trades_reset";
 
+// Professions whose trades have come back. A villager keeps the trades it
+// first rolled, so one that rolled while its table was empty stays empty.
+// The first time anyone right-clicks one of these after the unlock, it's
+// swapped for a fresh one (same as the guard below) that rolls from the
+// restored table, and tagged so that happens only once. That click
+// doesn't open the trade screen; the next one does.
+//   type_family → { event that gives the profession, tag, what the player is told }
+const RESTORED_PROFESSIONS = new Map([
+  [
+    "fisherman",
+    {
+      event: "minecraft:become_fisherman",
+      tag: "season:fisherman_restored",
+      // The Drowned Monument (season_planner/index.html)
+      message: "{who} looks at you for a long moment, then opens the stall again. Right-click again to trade.",
+    },
+  ],
+]);
+
 const tradeLog = createRotatingLog("trade", 2, 300);
 const tradeResetsPending = new Set();
+
+function restoredProfessionOf(villager) {
+  for (const family of RESTORED_PROFESSIONS.keys()) {
+    if (villager.matches({ families: [family] })) return family;
+  }
+  return undefined;
+}
 
 function blockedProfessionOf(villager) {
   for (const family of BLOCKED_PROFESSIONS.keys()) {
@@ -1438,11 +1462,52 @@ function replaceVillager(villager, becomeEvent) {
   return replacement;
 }
 
+// The one-time swap for a RESTORED_PROFESSIONS villager (see above).
+function refreshRestored(event, profession) {
+  const { target, player } = event;
+  const restore = RESTORED_PROFESSIONS.get(profession);
+  if (target.hasTag(restore.tag)) return; // already fresh: trade as normal
+
+  event.cancel = true;
+  const villagerId = target.id;
+  if (tradeResetsPending.has(villagerId)) return; // a second click before the swap lands
+  tradeResetsPending.add(villagerId);
+
+  system.run(() => {
+    tradeResetsPending.delete(villagerId);
+    if (!target.isValid()) return;
+
+    const { x, y, z } = target.location;
+    const nameTag = target.nameTag;
+    const replacement = replaceVillager(target, restore.event);
+    replacement.addTag(restore.tag);
+    replacement.addTag(TRADES_RESET_TAG);
+
+    if (player.isValid()) player.sendMessage(`§a§o${restore.message.replace("{who}", nameTag || `The ${profession}`)}`);
+    tradeLog.append({
+      name: player.name,
+      profession: `${profession} (restored)`,
+      villager: nameTag || undefined,
+      x: Math.floor(x),
+      y: Math.floor(y),
+      z: Math.floor(z),
+      time: new Date().toISOString(),
+    });
+    console.warn(`[Trade guard] Restored ${profession}${nameTag ? ` "${nameTag}"` : ""} at ${Math.floor(x)} ${Math.floor(y)} ${Math.floor(z)} (opened by ${player.name})`);
+  });
+}
+
 world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
   const { target, player, itemStack } = event;
   if (target?.typeId !== "minecraft:villager_v2") return;
   if (itemStack?.typeId === "minecraft:name_tag") return;
   if (TRADE_GUARD_EXEMPT_TAGS.some((tag) => target.hasTag(tag))) return;
+
+  const restored = restoredProfessionOf(target);
+  if (restored) {
+    refreshRestored(event, restored);
+    return;
+  }
 
   const profession = blockedProfessionOf(target);
   if (!profession) return;
