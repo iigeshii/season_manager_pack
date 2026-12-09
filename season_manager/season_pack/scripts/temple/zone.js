@@ -1,12 +1,28 @@
 // ─────────────────────────────────────────────
-//  TEMPLE OF THE OVERSEER: ZONE
-//  The box the temple rules apply to, in world blocks (inclusive), in the
-//  Overworld. From the placement notes (minecraft_fabricator,
-//  designs/overseer-temple/placement.md):
+//  TEMPLE OF THE OVERSEER: ZONES
+//  Two zones, both in the Overworld, from the build's own files
+//  (minecraft_fabricator, designs/overseer-temple: placement.md,
+//  complete/complete15-hooks.json, buildings/overseer_temple.py hall()).
+//
+//  GROUNDS: the whole site, a box (world blocks, inclusive):
 //    X 481-608, Z 458-584: the four pieces' footprint.
 //    Y -29 to 102: the pieces' bottom (-29, or -28 if the top structure
-//    block sits at Y 50; not confirmed) up to their top, so the game rooms
-//    under the floor and the grotto over it are both inside.
+//    block sits at Y 50; not confirmed) up to their top.
+//  Plaza, stairs, gardens, colonnades, roofs and the cave around them.
+//
+//  INSIDE: the temple building itself, a set of boxes:
+//    the Hall of Gates (the cross under the dome: entrance arm, crossing,
+//    west, east and back arms), the drum and dome over the crossing, the
+//    seven gate alcoves, and everything under the main floor's
+//    foundation (where the game rooms go, reached through the gates).
+//  The front door's threshold counts as outside.
+//
+//  Boxes are written in the build's frame (x east 0-126, y up from the
+//  pieces' bottom, z south 0-127) and turned into world blocks with
+//  placement.md: world X = 608 - z, world Z = 458 + x, world Y = -29 + y.
+//  Each hall box reaches one block into the floor and the roof, so a
+//  bottom of -28 instead of -29 still fits.
+//
 //  No imports, so the Nether rules can use it without an import cycle.
 // ─────────────────────────────────────────────
 
@@ -14,17 +30,61 @@ export const TEMPLE_DIMENSION = "minecraft:overworld";
 export const TEMPLE_MIN = { x: 481, y: -29, z: 458 };
 export const TEMPLE_MAX = { x: 608, y: 102, z: 584 };
 
-export function isInTempleBox(location) {
-  const x = Math.floor(location.x);
-  const y = Math.floor(location.y);
-  const z = Math.floor(location.z);
-  return (
-    x >= TEMPLE_MIN.x && x <= TEMPLE_MAX.x &&
-    y >= TEMPLE_MIN.y && y <= TEMPLE_MAX.y &&
-    z >= TEMPLE_MIN.z && z <= TEMPLE_MAX.z
-  );
+const BOTTOM_Y = -29;
+const FRAME_X0 = 608; // world X of design z 0
+const FRAME_Z0 = 458; // world Z of design x 0
+
+// [x0, x1, y0, y1, z0, z1] in the build's frame.
+const HALL_FLOOR = 65; // floor block under the hall (feet at 66)
+const HALL_ROOF = 82; // the arms' roof (interior 66-81)
+const INSIDE_FRAME = [
+  [53, 73, HALL_FLOOR, HALL_ROOF, 37, 61], // entrance arm
+  [49, 77, HALL_FLOOR, HALL_ROOF, 62, 90], // crossing
+  [20, 48, HALL_FLOOR, HALL_ROOF, 66, 86], // west arm
+  [78, 106, HALL_FLOOR, HALL_ROOF, 66, 86], // east arm
+  [53, 73, HALL_FLOOR, HALL_ROOF, 91, 118], // back arm
+  [52, 74, HALL_ROOF, 113, 65, 87], // drum and dome over the crossing (radius 11.5 around 63, 76)
+  // Gate alcoves: each gate's trigger zone (where the pack teleports you),
+  // up to the alcove's top. They touch the arm they open off.
+  [61, 65, HALL_FLOOR, 72, 119, 121], // Watching Eye
+  [17, 19, HALL_FLOOR, 72, 74, 78], // Overseer's Lock
+  [32, 36, HALL_FLOOR, 72, 63, 65], // Gallery
+  [32, 36, HALL_FLOOR, 72, 87, 89], // Unseen Path
+  [107, 109, HALL_FLOOR, 72, 74, 78], // Proving Ground
+  [90, 94, HALL_FLOOR, 72, 63, 65], // Fading Floor
+  [90, 94, HALL_FLOOR, 72, 87, 89], // Long Climb
+  [0, 126, 0, 54, 0, 127], // under the foundation: the game rooms
+];
+
+function toWorld([x0, x1, y0, y1, z0, z1]) {
+  return {
+    min: { x: FRAME_X0 - z1, y: BOTTOM_Y + y0, z: FRAME_Z0 + x0 },
+    max: { x: FRAME_X0 - z0, y: BOTTOM_Y + y1, z: FRAME_Z0 + x1 },
+  };
 }
 
-export function isInTemple(entity) {
+export const INSIDE_BOXES = INSIDE_FRAME.map(toWorld);
+
+function blockOf(location) {
+  return { x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z) };
+}
+
+function inBox(b, min, max) {
+  return b.x >= min.x && b.x <= max.x && b.y >= min.y && b.y <= max.y && b.z >= min.z && b.z <= max.z;
+}
+
+export function isInTempleBox(location) {
+  return inBox(blockOf(location), TEMPLE_MIN, TEMPLE_MAX);
+}
+
+// On the grounds: adventure mode, no mobs.
+export function isOnTempleGrounds(entity) {
   return entity.dimension.id === TEMPLE_DIMENSION && isInTempleBox(entity.location);
+}
+
+// Inside the building: gear held.
+export function isInsideTemple(entity) {
+  if (entity.dimension.id !== TEMPLE_DIMENSION) return false;
+  const b = blockOf(entity.location);
+  return INSIDE_BOXES.some(({ min, max }) => inBox(b, min, max));
 }

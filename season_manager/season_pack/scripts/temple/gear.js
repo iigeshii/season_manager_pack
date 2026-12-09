@@ -1,20 +1,23 @@
 import { world, system, EquipmentSlot } from "@minecraft/server";
 import { runTicking } from "../ticking.js";
 import { isOperator, enforceGameMode } from "../dungeon/nether_rules.js";
-import { isInTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE_MAX } from "./zone.js";
+import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE_MAX } from "./zone.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: GEAR CHECK
-//  Anyone who steps into the temple (zone.js) is put in adventure mode
-//  and everything they carry is taken into safekeeping: all 36 inventory
-//  slots, the four armor slots and the offhand. When they are outside
-//  again (walked out, died and respawned elsewhere, logged in outside)
-//  it all goes back into the same slots and they are in survival.
-//  Operators (season:operator) are left alone, as in the Nether.
+//  Two zones (zone.js). On the temple grounds a player is in adventure
+//  mode and keeps their gear. Inside the temple building (the Hall of
+//  Gates, its gate alcoves and the game rooms underneath) everything they
+//  carry is taken into safekeeping: all 36 inventory slots, the four
+//  armor slots and the offhand. When they are out of the building again
+//  (walked out the door, died and respawned elsewhere, logged in outside)
+//  it all goes back into the same slots. Off the grounds they are in
+//  survival again. Operators (season:operator) are left alone, as in the
+//  Nether.
 //
 //  The game mode itself is the Nether rules' job (enforceGameMode treats
-//  the temple like the Nether); this sweep calls it so the switch happens
-//  at once rather than on the next 1-second game-mode sweep.
+//  the grounds like the Nether); this sweep calls it so the switch
+//  happens at once rather than on the next 1-second game-mode sweep.
 //
 //  Safekeeping: one season:gear_vault entity per player (entities/
 //  gear_vault.json), 41 slots, parked in the rock under the temple. Items
@@ -118,7 +121,7 @@ function store(player) {
   });
 
   player.setDynamicProperty(STORED, true);
-  player.sendMessage("§5The Overseer keeps your gear while you are in the Temple. It comes back when you leave.");
+  player.sendMessage("§5The Overseer keeps your gear while you are inside the Temple. It comes back when you step out.");
 }
 
 function giveBack(player) {
@@ -178,7 +181,7 @@ runTicking(() => {
   for (const player of world.getAllPlayers()) {
     if (!player.isValid()) continue;
     try {
-      const inside = isInTemple(player);
+      const inside = isInsideTemple(player);
       if (inside && !isStored(player) && !isOperator(player)) store(player);
       else if (!inside && isStored(player)) giveBack(player);
       enforceGameMode(player);
@@ -190,7 +193,7 @@ runTicking(() => {
 
 // ── Status ──────────────────────────────────
 //   /scriptevent season:temple
-// Says whether you are inside the temple zone and what the Overseer is
+// Says whether you are on the grounds or inside, and what the Overseer is
 // holding for you. Handy for checking the zone's edges in game.
 
 system.afterEvents.scriptEventReceive.subscribe((event) => {
@@ -199,8 +202,8 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (player?.typeId !== "minecraft:player") return;
   const { x, y, z } = player.location;
   const lines = [
-    `§6Temple zone: X ${TEMPLE_MIN.x}-${TEMPLE_MAX.x}, Y ${TEMPLE_MIN.y}-${TEMPLE_MAX.y}, Z ${TEMPLE_MIN.z}-${TEMPLE_MAX.z} (Overworld).`,
-    `§7You are at ${Math.floor(x)} ${Math.floor(y)} ${Math.floor(z)}: ${isInTemple(player) ? "§ainside" : "§coutside"}§7.`,
+    `§6Temple grounds: X ${TEMPLE_MIN.x}-${TEMPLE_MAX.x}, Y ${TEMPLE_MIN.y}-${TEMPLE_MAX.y}, Z ${TEMPLE_MIN.z}-${TEMPLE_MAX.z} (Overworld).`,
+    `§7You are at ${Math.floor(x)} ${Math.floor(y)} ${Math.floor(z)}: ${isOnTempleGrounds(player) ? "§aon the grounds" : "§coff the grounds"}§7, ${isInsideTemple(player) ? "§ainside the temple" : "§cnot inside the temple"}§7.`,
   ];
   if (isOperator(player)) lines.push("§7You're an operator: the temple leaves your gear and game mode alone.");
   if (!vaultLoaded()) {

@@ -1,11 +1,12 @@
 import { world } from "@minecraft/server";
 import { runTicking } from "../ticking.js";
-import { isInTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE_MAX } from "./zone.js";
+import { isOnTempleGrounds, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE_MAX } from "./zone.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: NO MOBS
-//  The only mobs in the temple zone are ones the pack puts there through
-//  spawnTempleMob(), which tags them TEMPLE_MOB_TAG. Any other mob, from
+//  The only mobs on the temple grounds (zone.js) are ones the pack puts
+//  there through spawnTempleMob(), which tags them TEMPLE_MOB_TAG. Any
+//  other mob, from
 //  any pack, is removed outright (no death, no drops) when it spawns, when
 //  it loads with a chunk, and by a sweep every 3 seconds (which also
 //  catches mobs that wander in). Same approach as the Nether rule.
@@ -38,7 +39,7 @@ function isUnwantedMob(entity) {
 }
 
 function removeIfUnwanted(entity) {
-  if (!entity.isValid() || !isInTemple(entity)) return;
+  if (!entity.isValid() || !isOnTempleGrounds(entity)) return;
   if (isUnwantedMob(entity)) entity.remove();
 }
 

@@ -1,15 +1,15 @@
 import { world, system, GameMode } from "@minecraft/server";
 import { runTicking } from "../ticking.js";
-import { isInTemple } from "../temple/zone.js";
+import { isOnTempleGrounds } from "../temple/zone.js";
 
 // ─────────────────────────────────────────────
 //  NETHER RULES (Mending Librarian Rescue)
 //  The Nether only exists for the dungeon event. Two standing rules:
 //
 //  1. Game mode. Anyone tagged OPERATOR_TAG is left alone, in any mode,
-//     anywhere. Everyone else is in adventure while in the Nether (or the
-//     Temple of the Overseer, temple/zone.js) and in survival everywhere
-//     else — no creative or spectator for non-operators.
+//     anywhere. Everyone else is in adventure while in the Nether (or on
+//     the Temple of the Overseer's grounds, temple/zone.js) and in survival
+//     everywhere else — no creative or spectator for non-operators.
 //     Applied on dimension change, on spawn (login and respawn — dying in
 //     the Nether respawns you in the Overworld), and by a sweep as a
 //     backstop. Non-operators can't break blocks in the Nether either, as a
@@ -53,15 +53,15 @@ export function isOperator(player) {
 // wrong mode.
 export function enforceGameMode(player) {
   if (!player.isValid() || isOperator(player)) return;
-  const wanted = player.dimension.id === NETHER_ID || isInTemple(player) ? GameMode.adventure : GameMode.survival;
+  const wanted = player.dimension.id === NETHER_ID || isOnTempleGrounds(player) ? GameMode.adventure : GameMode.survival;
   if (player.getGameMode() !== wanted) player.setGameMode(wanted);
 }
 
-// In the Nether and the temple, non-operators can't break anything (covers
+// In the Nether and on the temple grounds, non-operators can't break anything (covers
 // the moment after arriving, before adventure mode is applied).
 world.beforeEvents.playerBreakBlock.subscribe((event) => {
   if (isOperator(event.player)) return;
-  if (event.player.dimension.id !== NETHER_ID && !isInTemple(event.player)) return;
+  if (event.player.dimension.id !== NETHER_ID && !isOnTempleGrounds(event.player)) return;
   event.cancel = true;
 });
 

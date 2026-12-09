@@ -4,4 +4,4 @@
 
 | Command | What it does |
 |---|---|
-| `/scriptevent season:temple` | Says whether you're inside the temple zone (and its bounds), and how many stacks the Overseer is holding for you. |
+| `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks the Overseer is holding for you. |

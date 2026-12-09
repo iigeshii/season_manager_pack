@@ -1207,8 +1207,8 @@ in only while the [Mending Rescue](#mending-rescue-event) is gathering
 or running (see [Nether portals](#nether-portals)).
 
 **Game mode.** Operators keep whatever mode they're in. Everyone else is
-put in adventure while in the Nether (or the
-[Temple of the Overseer](#temple-of-the-overseer)) and survival
+put in adventure while in the Nether (or on the
+[Temple of the Overseer](#temple-of-the-overseer)'s grounds) and survival
 everywhere else — no creative or spectator. Applied on dimension change, on login/respawn,
 and by a sweep every second. In the Nether, non-operators can't break
 any block either, which covers the moment after arriving before
@@ -2094,16 +2094,30 @@ pickups are kept.
 ### Temple of the Overseer
 
 The temple in the lush cave (build from `minecraft_fabricator`, placed
-per its `placement.md`). The zone is the Overworld box **X 481–608,
-Y -29 to 102, Z 458–584**: the four pieces' footprint, from their
-bottom (the future game rooms) to the top of the grotto.
+per its `placement.md`). Two zones, both in the Overworld:
 
-**Gear and game mode.** Anyone who enters is put in adventure mode, and
-everything they carry is taken into safekeeping at once: all 36
-inventory slots, armor and offhand. When they're outside the zone again
-— walked out, died and respawned elsewhere, or logged in outside — it
-all goes back into the same slots and they're put in survival. Checked
-4 times a second. Chat says when the Overseer takes and returns gear.
+- **Grounds:** the box **X 481–608, Y -29 to 102, Z 458–584**, the four
+  pieces' footprint from their bottom to the top of the grotto: plaza,
+  stairs, gardens, colonnades, roofs and the cave around them.
+- **Inside:** the temple building itself: the Hall of Gates (the cross
+  under the dome: entrance arm, crossing and the west, east and back
+  arms, X 490–571, Y 36–53), the drum and dome over the crossing, the
+  seven gate alcoves, and everything under the main floor's foundation
+  (Y -29 to 25, where the game rooms go). The front door's threshold
+  counts as outside. The boxes come from the fabricator's build
+  (`overseer_temple.py`, `complete15-hooks.json`) turned into world
+  coordinates with `placement.md`, so they move if the placement does.
+
+**Game mode.** Anyone on the grounds is put in adventure mode, and back
+in survival once they're off them.
+
+**Gear.** Stepping inside the temple takes everything a player carries
+into safekeeping at once: all 36 inventory slots, armor and offhand.
+When they're out of the building again — walked out the door, died and
+respawned elsewhere, or logged in outside — it all goes back into the
+same slots. On the grounds outside the building they keep their gear
+(in adventure). Checked 4 times a second. Chat says when the Overseer
+takes and returns gear.
 
 - Items are moved whole, so enchantments, names, durability and
   shulker/bundle contents are kept.
@@ -2120,10 +2134,10 @@ all goes back into the same slots and they're put in survival. Checked
   player's feet if the inventory is full.
 - Operators (`season:operator`) are left alone: no gear taken, any game
   mode. Remove the tag to test it.
-- Non-operators can't break blocks inside, as a second line behind
-  adventure mode.
+- Non-operators can't break blocks on the grounds, as a second line
+  behind adventure mode.
 
-**No mobs.** The only mobs in the zone are ones the pack spawns there
+**No mobs.** The only mobs on the grounds are ones the pack spawns there
 (tagged `season:temple_mob`). Any other mob is removed outright (no
 death, no drops) when it spawns, when its chunk loads, and by a sweep
 every 3 seconds that also catches mobs walking in. Players, items,
@@ -2136,8 +2150,9 @@ following their owner) are left alone.
 /scriptevent season:temple
 ```
 
-Tells you your position, whether you're inside, the zone's bounds, and
-how many stacks are stored for you.
+Tells you your position, whether you're on the grounds and whether
+you're inside, the grounds' bounds, and how many stacks are stored for
+you.
 
 ### Village seals
 
@@ -2629,8 +2644,8 @@ are running or paused. While paused:
   are, so don't pause during a Mending Rescue run.
 - The Mystic Library board and librarian checks stop.
 - The Temple of the Overseer's gear check stops: nobody's gear is taken
-  or given back until the timers are on again, and someone who leaves
-  meanwhile stays in adventure until then. Its mob sweep stops too
+  or given back until the timers are on again, and someone who walks off
+  the grounds meanwhile stays in adventure until then. Its mob sweep stops too
   (mobs are still removed the moment they spawn).
 - Wakestone outlines stop drawing, and the check that frees the slot of a
   Wakestone removed with `/fill` or `/setblock` stops.
