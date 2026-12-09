@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation, ItemStack, EnchantmentTypes, EquipmentSlot } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { GROUPS, BOOKS, ROMAN } from "./books.js";
 import { isOpen, bookStatus, addTokens, emeralds, onLedgerChange, isFound, markFound, isAvailable } from "./ledger.js";
 
@@ -945,7 +946,7 @@ function bookInView(player) {
   return cell?.kind === "frame" || cell?.kind === "status" ? cell.book : undefined;
 }
 
-system.runInterval(() => {
+runTicking(() => {
   loadBoard();
   if (!board?.filling) return;
   for (const player of world.getPlayers()) {
@@ -1102,7 +1103,7 @@ world.beforeEvents.explosion.subscribe((event) => {
 
 onLedgerChange(() => system.run(refreshSigns));
 
-system.runInterval(() => {
+runTicking(() => {
   try {
     repairBoard();
   } catch (error) {
@@ -1134,7 +1135,7 @@ function guardFire() {
   );
 }
 
-system.runInterval(() => {
+runTicking(() => {
   try {
     guardFire();
   } catch (error) {

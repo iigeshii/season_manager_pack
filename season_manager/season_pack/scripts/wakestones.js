@@ -1,4 +1,5 @@
 import { world, system, ItemStack, GameMode } from "@minecraft/server";
+import { runTicking } from "./ticking.js";
 import { ActionFormData } from "@minecraft/server-ui";
 
 // ─────────────────────────────────────────────
@@ -252,7 +253,7 @@ function collectOutlines(panels, player, list) {
   }
 }
 
-system.runInterval(() => {
+runTicking(() => {
   if (outlineUntil.size === 0) return;
   for (const [id, until] of outlineUntil) {
     if (until <= system.currentTick) outlineUntil.delete(id);
@@ -334,7 +335,7 @@ world.afterEvents.playerBreakBlock.subscribe(({ block, brokenBlockPermutation, p
 // A Wakestone removed some other way (/fill, /setblock) gives its slot back.
 // Its chunks are kept loaded by its own area, so getBlock only comes back
 // undefined if that area is already gone too.
-system.runInterval(() => {
+runTicking(() => {
   const list = wakestones();
   const kept = list.filter((entry) => {
     const dimension = world.getDimension(entry.dim);

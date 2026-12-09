@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin, isEventOn, isTestMode } from "./run_state.js";
 
@@ -173,7 +174,7 @@ function setCrown(lit) {
 
 // ── Main loop ───────────────────────────────
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   const players = world.getDimension(NETHER_ID).getPlayers();
   if (players.length === 0) return; // nobody near: chunks likely unloaded

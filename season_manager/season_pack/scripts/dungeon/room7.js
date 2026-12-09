@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { isOperator, spawnDungeonMob } from "./nether_rules.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin, isEventOn, isTestMode, onRoomRestart } from "./run_state.js";
@@ -315,7 +316,7 @@ function resetRoom() {
 
 let litCheck = 0;
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   const nether = world.getDimension(NETHER_ID);
   const players = nether.getPlayers();

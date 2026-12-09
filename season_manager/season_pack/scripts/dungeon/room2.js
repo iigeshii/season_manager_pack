@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { isOperator } from "./nether_rules.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin, isEventOn, isTestMode, onRoomRestart } from "./run_state.js";
@@ -158,7 +159,7 @@ function clearRoom() {
   world.setDynamicProperty(WARNED, undefined);
 }
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   if (world.getDimension(NETHER_ID).getPlayers().length === 0) return; // chunks likely unloaded
   ensureWall();

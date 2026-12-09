@@ -1207,8 +1207,9 @@ in only while the [Mending Rescue](#mending-rescue-event) is gathering
 or running (see [Nether portals](#nether-portals)).
 
 **Game mode.** Operators keep whatever mode they're in. Everyone else is
-put in adventure while in the Nether and survival everywhere else — no
-creative or spectator. Applied on dimension change, on login/respawn,
+put in adventure while in the Nether (or the
+[Temple of the Overseer](#temple-of-the-overseer)) and survival
+everywhere else — no creative or spectator. Applied on dimension change, on login/respawn,
 and by a sweep every second. In the Nether, non-operators can't break
 any block either, which covers the moment after arriving before
 adventure is applied. There's no exception for Gravestone add-on graves
@@ -2090,6 +2091,54 @@ picked up and not placed again: who mined each, where from, and when
 handed to someone else stays under the player who mined it. The last 20
 pickups are kept.
 
+### Temple of the Overseer
+
+The temple in the lush cave (build from `minecraft_fabricator`, placed
+per its `placement.md`). The zone is the Overworld box **X 481–608,
+Y -29 to 102, Z 458–584**: the four pieces' footprint, from their
+bottom (the future game rooms) to the top of the grotto.
+
+**Gear and game mode.** Anyone who enters is put in adventure mode, and
+everything they carry is taken into safekeeping at once: all 36
+inventory slots, armor and offhand. When they're outside the zone again
+— walked out, died and respawned elsewhere, or logged in outside — it
+all goes back into the same slots and they're put in survival. Checked
+4 times a second. Chat says when the Overseer takes and returns gear.
+
+- Items are moved whole, so enchantments, names, durability and
+  shulker/bundle contents are kept.
+- The gear is held in a hidden storage entity per player
+  (`season:gear_vault`) in the rock under the temple (X 545, Y -50,
+  Z 521). It can't be damaged; if it were ever killed, its contents drop
+  there rather than vanish.
+- A one-chunk ticking area, `season_temple_vault`, keeps the vault
+  loaded so gear comes back even when someone respawns far away. It's
+  re-made on every world load and takes one of the world's 10 ticking
+  area slots (shared with [Wakestones](#wakestones-chunk-loaders)).
+- Anything picked up inside the temple is kept on the way out: it moves
+  to a free slot if returning gear needs its place, and drops at the
+  player's feet if the inventory is full.
+- Operators (`season:operator`) are left alone: no gear taken, any game
+  mode. Remove the tag to test it.
+- Non-operators can't break blocks inside, as a second line behind
+  adventure mode.
+
+**No mobs.** The only mobs in the zone are ones the pack spawns there
+(tagged `season:temple_mob`). Any other mob is removed outright (no
+death, no drops) when it spawns, when its chunk loads, and by a sweep
+every 3 seconds that also catches mobs walking in. Players, items,
+arrows, boats, minecarts, armor stands and tamed animals (pets
+following their owner) are left alone.
+
+**Checking the zone:**
+
+```
+/scriptevent season:temple
+```
+
+Tells you your position, whether you're inside, the zone's bounds, and
+how many stacks are stored for you.
+
 ### Village seals
 
 The five seals from the storyline, one per village, as placeable blocks
@@ -2555,3 +2604,38 @@ or from chat/a command block via the bundled function:
 Each call flips the state and announces it to everyone in chat (`Season
 Manager paused.` / `Season Manager resumed.`). It starts enabled on world
 load. This requires cheats to be enabled in the world settings.
+### Timers switch (lag testing)
+
+Every repeating job in the pack can be paused at once, to see whether the
+pack is behind server lag. Run from chat:
+
+```
+/scriptevent season:timers off
+/scriptevent season:timers on
+/scriptevent season:timers
+```
+
+`off` pauses every timer and `on` brings them back; both announce it to
+everyone in chat. With no word after it, it tells you whether the timers
+are running or paused. While paused:
+
+- The armor bonuses (leather, chainmail, copper, iron, rose gold, cave
+  combo) stop being reapplied and wear off within 30 seconds.
+- Elite mobs lose their effects, stop enraging and stop calling
+  reinforcements.
+- The banned-item cleanup, the farm animal cap and the Rescue Villager
+  check stop.
+- The dungeon rooms, airlocks and Nether rules sweeps freeze where they
+  are, so don't pause during a Mending Rescue run.
+- The Mystic Library board and librarian checks stop.
+- The Temple of the Overseer's gear check stops: nobody's gear is taken
+  or given back until the timers are on again, and someone who leaves
+  meanwhile stays in adventure until then. Its mob sweep stops too
+  (mobs are still removed the moment they spawn).
+- Wakestone outlines stop drawing, and the check that frees the slot of a
+  Wakestone removed with `/fill` or `/setblock` stops.
+
+Things that react to players stay on: block-break and portal rules,
+trades, villager and mob checks when something spawns, and the Wakestone
+menu. The switch isn't saved: the timers come back on when the world
+reloads.

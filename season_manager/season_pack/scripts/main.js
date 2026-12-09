@@ -1,4 +1,5 @@
 import { world, system, EquipmentSlot } from "@minecraft/server";
+import { runTicking } from "./ticking.js";
 import { isOperator, DUNGEON_MOB_TAG, enforceGameModeSoon } from "./dungeon/nether_rules.js";
 import { isAllowedInNether, joinLate } from "./dungeon/mending_rescue.js";
 import { netherPortalsOpen } from "./nether_portals.js";
@@ -18,6 +19,8 @@ import "./library/librarians.js";
 import "./walda.js";
 import { MOB_TAG as SIEGE_MOB_TAG } from "./sieges.js";
 import "./starter_chest.js";
+import "./temple/gear.js";
+import "./temple/mobs.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES
@@ -124,7 +127,7 @@ function runCleanup() {
   }
 }
 
-system.runInterval(runCleanup, CLEANUP_INTERVAL_TICKS);
+runTicking(runCleanup, CLEANUP_INTERVAL_TICKS);
 
 // Manual trigger, still handy for testing:
 //   scriptevent season:cleanup
@@ -285,7 +288,7 @@ const RESCUE_VILLAGERS = [
 
 const RESCUE_ENFORCE_INTERVAL_TICKS = 100; // 5 seconds
 
-system.runInterval(() => {
+runTicking(() => {
   const overworld = world.getDimension("overworld");
   for (const { tag, event } of RESCUE_VILLAGERS) {
     for (const villager of overworld.getEntities({ type: "minecraft:villager_v2", tags: [tag] })) {
@@ -322,7 +325,7 @@ const ELITE_MOBS = [
 const ELITE_MOB_INTERVAL_TICKS = 100; // 5 seconds
 const ELITE_MOB_EFFECT_DURATION_TICKS = 600; // 30 seconds — wide margin over the interval so a server lag spike (e.g. a busy mob farm slowing tick processing) can't let this lapse before the next re-application fires
 
-system.runInterval(() => {
+runTicking(() => {
   const overworld = world.getDimension("overworld");
   for (const { tag, type, effects } of ELITE_MOBS) {
     for (const mob of overworld.getEntities({ type, tags: [tag] })) {
@@ -496,7 +499,7 @@ function spawnReinforcementWave(overworld, eliteZombie) {
 const ELITE_ZOMBIE_ENRAGE_TAG = "season:elite_zombie_enraged";
 const ELITE_ZOMBIE_ENRAGE_HEALTH_FRACTION = 0.5;
 
-system.runInterval(() => {
+runTicking(() => {
   const overworld = world.getDimension("overworld");
   for (const mob of overworld.getEntities({ type: "minecraft:zombie", tags: ["season:elite_zombie"] })) {
     if (mob.hasTag(ELITE_ZOMBIE_ENRAGE_TAG)) continue;
@@ -517,7 +520,7 @@ system.runInterval(() => {
   }
 }, ELITE_MOB_INTERVAL_TICKS);
 
-system.runInterval(() => {
+runTicking(() => {
   const overworld = world.getDimension("overworld");
   for (const mob of overworld.getEntities({ type: "minecraft:zombie", tags: ["season:elite_zombie"] })) {
     const lastTick = mob.getDynamicProperty(ELITE_ZOMBIE_LAST_REINFORCEMENT_TICK_PROPERTY);
@@ -554,7 +557,7 @@ const LEATHER_ARMOR_SLOTS = [
 const LEATHER_SPEED_INTERVAL_TICKS = 100; // 5 seconds
 const LEATHER_SPEED_EFFECT_DURATION_TICKS = 600; // 30 seconds — wide margin over the interval so a server lag spike (e.g. a busy mob farm slowing tick processing) can't let this lapse before the next re-application fires
 
-system.runInterval(() => {
+runTicking(() => {
   for (const player of world.getPlayers()) {
     const equippable = player.getComponent("minecraft:equippable");
     if (!equippable) continue;
@@ -590,7 +593,7 @@ const CHAINMAIL_ARMOR_SLOTS = [
 const CHAINMAIL_HASTE_INTERVAL_TICKS = 100; // 5 seconds
 const CHAINMAIL_HASTE_EFFECT_DURATION_TICKS = 600; // 30 seconds — wide margin over the interval so a server lag spike (e.g. a busy mob farm slowing tick processing) can't let this lapse before the next re-application fires
 
-system.runInterval(() => {
+runTicking(() => {
   for (const player of world.getPlayers()) {
     const equippable = player.getComponent("minecraft:equippable");
     if (!equippable) continue;
@@ -640,7 +643,7 @@ const COPPER_ARMOR_SLOTS = [
 const COPPER_REGEN_INTERVAL_TICKS = 100; // 5 seconds
 const COPPER_REGEN_EFFECT_DURATION_TICKS = 600; // 30 seconds — see header comment for why this margin doesn't fight the healing cycle
 
-system.runInterval(() => {
+runTicking(() => {
   for (const player of world.getPlayers()) {
     const equippable = player.getComponent("minecraft:equippable");
     if (!equippable) continue;
@@ -675,7 +678,7 @@ const IRON_ARMOR_SLOTS = [
 const IRON_RESISTANCE_INTERVAL_TICKS = 100; // 5 seconds
 const IRON_RESISTANCE_EFFECT_DURATION_TICKS = 600; // 30 seconds — wide margin over the interval so a server lag spike (e.g. a busy mob farm slowing tick processing) can't let this lapse before the next re-application fires
 
-system.runInterval(() => {
+runTicking(() => {
   for (const player of world.getPlayers()) {
     const equippable = player.getComponent("minecraft:equippable");
     if (!equippable) continue;
@@ -714,7 +717,7 @@ const ROSE_GOLD_ARMOR_SLOTS = [
 const ROSE_GOLD_STRENGTH_INTERVAL_TICKS = 100; // 5 seconds
 const ROSE_GOLD_STRENGTH_EFFECT_DURATION_TICKS = 600; // 30 seconds — wide margin over the interval so a server lag spike (e.g. a busy mob farm slowing tick processing) can't let this lapse before the next re-application fires
 
-system.runInterval(() => {
+runTicking(() => {
   for (const player of world.getPlayers()) {
     const equippable = player.getComponent("minecraft:equippable");
     if (!equippable) continue;
@@ -844,7 +847,7 @@ function hasWaxedCopperLanternInHotbar(player) {
   return false;
 }
 
-system.runInterval(() => {
+runTicking(() => {
   for (const player of world.getPlayers()) {
     const equippable = player.getComponent("minecraft:equippable");
     if (!equippable) continue;
@@ -968,7 +971,7 @@ function pickCullTarget(cullableByType) {
   return { type: largestType, target: pickWeighted(candidates) };
 }
 
-system.runInterval(() => {
+runTicking(() => {
   const overworld = world.getDimension("overworld");
   const animalsByType = new Map(FARM_ANIMAL_TYPES.map((type) => [type, overworld.getEntities({ type })]));
 

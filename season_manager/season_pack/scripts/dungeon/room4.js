@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { isOperator } from "./nether_rules.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin, isEventOn, onRoomRestart } from "./run_state.js";
@@ -343,7 +344,7 @@ function stepRound(members) {
 
 // ── Main loop ───────────────────────────────
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   const nether = world.getDimension(NETHER_ID);
   if (nether.getPlayers().length === 0) return; // chunks likely unloaded

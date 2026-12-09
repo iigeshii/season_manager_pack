@@ -1,4 +1,5 @@
 import { world, system } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { isOperator } from "./nether_rules.js";
 import { NETHER_ID, origin, isEventOn, isTestMode } from "./run_state.js";
 import { sealParty, setStage, currentStage, isMember, spacesAt } from "./mending_rescue.js";
@@ -55,7 +56,7 @@ function readyGroup(players) {
   return missing.length === 0 && inside.length > 0 ? inside : undefined;
 }
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   const players = world.getDimension(NETHER_ID).getPlayers();
   const group = players.length > 0 ? readyGroup(players) : undefined;

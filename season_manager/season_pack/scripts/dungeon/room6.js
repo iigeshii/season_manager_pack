@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation, ItemStack, MolangVariableMap } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { spawnDungeonMob } from "./nether_rules.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin, isEventOn, isTestMode, onRunEnded, onRoomRestart, extraCommands } from "./run_state.js";
@@ -362,7 +363,7 @@ function placeMobs() {
 // ── Trail ───────────────────────────────────
 
 // Lights the floor block under each party member walking the maze.
-system.runInterval(() => {
+runTicking(() => {
   if (!origin() || !isEventOn() || currentStage() !== STAGE) return;
   if (world.getDynamicProperty(RUN) !== currentRun()) return; // not set up (and wiped) yet
   const o = origin();
@@ -442,7 +443,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 
 // ── Main loop ───────────────────────────────
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   if (world.getDimension(NETHER_ID).getPlayers().length === 0) return; // chunks likely unloaded
 

@@ -1,4 +1,5 @@
 import { world, system, ItemStack, EnchantmentTypes } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { ActionFormData } from "@minecraft/server-ui";
 import { GROUPS, ROMAN, LEVEL_COSTS, DISCOUNT_COSTS, PRICES } from "./books.js";
 import { isOpen, bookStatus, emeralds, onLedgerChange, stepContributions, isFound, foundBy, isAvailable } from "./ledger.js";
@@ -112,7 +113,7 @@ function safeSync() {
   }
 }
 
-system.runInterval(safeSync, SYNC_INTERVAL);
+runTicking(safeSync, SYNC_INTERVAL);
 onLedgerChange(() => system.run(safeSync));
 onBoardChange(safeSync);
 

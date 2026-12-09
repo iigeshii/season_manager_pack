@@ -1,4 +1,5 @@
 import { world, system } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { isOperator, enforceGameModeSoon } from "./nether_rules.js";
 import { setPortalStatus, describePortals } from "../nether_portals.js";
 import { LAYOUT } from "./layout.js";
@@ -291,7 +292,7 @@ function justArrived(player) {
   return tick !== undefined && system.currentTick - tick < BOUNCE_GRACE_TICKS;
 }
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   const now = phase();
   for (const player of world.getDimension(NETHER_ID).getPlayers()) {
@@ -321,7 +322,7 @@ system.runInterval(() => {
 
 const ITEM_SWEEP_TICKS = 100; // 5 seconds
 
-system.runInterval(() => {
+runTicking(() => {
   const o = origin();
   if (!o) return;
   const nether = world.getDimension(NETHER_ID);

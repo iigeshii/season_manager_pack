@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { isOperator, spawnDungeonMob } from "./nether_rules.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin, isEventOn, onRoomRestart } from "./run_state.js";
@@ -259,7 +260,7 @@ function endFinale() {
 
 // ── Main loop ───────────────────────────────
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   const nether = world.getDimension(NETHER_ID);
   // The last one to pick their rewards is sent home, which usually empties

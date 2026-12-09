@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin } from "./run_state.js";
 import { closeInnerPortcullis } from "./room1_gate.js";
@@ -120,7 +121,7 @@ function soundAt(gate) {
   }
 }
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   if (world.getDimension(NETHER_ID).getPlayers().length === 0) return; // chunks likely unloaded
   for (let n = 2; n <= LAYOUT.airlocks.length; n++) {

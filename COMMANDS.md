@@ -14,6 +14,7 @@ All commands need cheats enabled; `/scriptevent` and `/function` need operator p
 | [Mending Rescue event](docs/commands/mending-rescue.md) | Running the dungeon event. |
 | [Mystic Library tokens](docs/commands/mystic-library.md) | Tokens, book levels, the library board. |
 | [Wakestones (chunk loaders)](docs/commands/wakestones.md) | Wakestone blocks and their ticking areas. |
+| [Temple of the Overseer](docs/commands/temple.md) | The temple zone, gear safekeeping. |
 | [Village seals](docs/commands/village-seals.md) | The five seal blocks. |
 | [Village sieges](docs/commands/village-sieges.md) | Scripted raids to steal a village's seal. |
 | [Village dishes](docs/commands/village-dishes.md) | Foods each marked village teaches when its siege is won. |

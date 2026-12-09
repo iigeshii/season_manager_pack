@@ -1,4 +1,5 @@
 import { world, system, BlockPermutation, ItemStack } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { LAYOUT } from "./layout.js";
 import { P, NETHER_ID, origin, isEventOn, isTestMode, extraCommands, onRunEnded, onRoomRestart } from "./run_state.js";
 import { currentStage } from "./mending_rescue.js";
@@ -380,7 +381,7 @@ world.afterEvents.buttonPush.subscribe(({ block, dimension }) => {
 
 // ── Main loop ───────────────────────────────
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin()) return;
   if (world.getDimension(NETHER_ID).getPlayers().length === 0) return; // chunks likely unloaded
   const setup = getJsonProp(SETUP);

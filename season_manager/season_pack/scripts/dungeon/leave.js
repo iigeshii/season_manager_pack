@@ -1,4 +1,5 @@
 import { world, system } from "@minecraft/server";
+import { runTicking } from "../ticking.js";
 import { ActionFormData } from "@minecraft/server-ui";
 import { LAYOUT } from "./layout.js";
 import { NETHER_ID, origin, isEventOn } from "./run_state.js";
@@ -44,7 +45,7 @@ async function askToLeave(player) {
   if (player.isValid() && isMember(player)) leaveRun(player);
 }
 
-system.runInterval(() => {
+runTicking(() => {
   if (!origin() || !isEventOn()) {
     crouching.clear();
     waitingToStand.clear();
