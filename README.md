@@ -2201,13 +2201,22 @@ which takes the newest build). An archery contest.
 - **Getting in.** Step into the yellow gate in the Hall of Gates to go
   to the Gallery's lock. The lock's own gate takes you back to the hall.
   While a round is on, the hall gate sends nobody.
-- **Gear.** The bow chests are always full: Infinity bows and stacks
-  of 64 arrows in alternate slots. Take what you like; any slot taken is
-  filled again every second. The two chests stand in the lock's front
-  corners, either side of the return gate.
+- **Gear.** The two chests in the lock's front corners (either side of
+  the return gate) are always full, and every player picks their weapon:
+
+  | Weapon | Enchantment | Style |
+  |---|---|---|
+  | Bow | Infinity | steady; never runs out of arrows |
+  | Crossbow | Multishot | 3 arrows in a spread; one shot can take more than one target |
+  | Crossbow | Quick Charge III | fast reload, about 4 shots a second |
+
+  Slots cycle through the three weapons and a stack of 64 arrows. Take
+  what you like; any slot taken is filled again every second. Crossbows
+  use up arrows, so during a round anyone carrying a crossbow is topped
+  up with 64 more whenever they're under 32.
 - **Starting.** Press the button in the lock. Everyone standing in the
   lock plays (at least 2, at most 10); nobody joins after that. Everyone
-  in the lock must carry a bow and arrows, or the round doesn't start
+  in the lock must carry a bow or crossbow and arrows, or the round doesn't start
   and chat names who is still empty-handed. Then the bars of the game
   gate open and the players walk through onto the deck. Once they are
   all through, the bars close behind them; anyone not through within 30

@@ -16,9 +16,11 @@ import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inW
 //
 //  Start. The button in the lock starts a round for everyone standing in
 //  the lock (at least 2; 1 in test mode). Nobody else joins once it has
-//  started. The bow chests are always full (Infinity bows and stacks of
-//  arrows, take what you like; refilled every second), and everyone in the
-//  lock must carry a bow and arrows, or the round doesn't start. Then the
+//  started. The chests are always full (Infinity bows, Multishot crossbows,
+//  Quick Charge III crossbows, stacks of arrows; take what you like;
+//  refilled every second), and everyone in the lock must carry a bow or
+//  crossbow and arrows, or the round doesn't start. During the round,
+//  anyone carrying a crossbow is kept topped up with arrows. Then the
 //  game gate's bars open and the players walk through onto the deck;
 //  once they are all through (or after 30 s, when anyone not through is
 //  out) the bars close behind them and a 3-2-1 count runs. Anyone not in
@@ -396,19 +398,25 @@ function isLoaner(item) {
   return item ? item.getLore().includes(LOANER_LORE) : false;
 }
 
-let infinityWarned = false;
+// The weapons players choose from, all loaners. Multishot is crossbow-only.
+const WEAPONS = [
+  { item: "minecraft:bow", enchantment: "infinity", level: 1 }, // steady, never runs out
+  { item: "minecraft:crossbow", enchantment: "multishot", level: 1 }, // 3 arrows in a spread
+  { item: "minecraft:crossbow", enchantment: "quick_charge", level: 3 }, // fast reload
+];
+const warnedEnchantments = new Set();
 
-function loanerBow() {
-  const bow = new ItemStack("minecraft:bow", 1);
-  bow.setLore([LOANER_LORE]);
+function loanerWeapon({ item, enchantment, level }) {
+  const weapon = new ItemStack(item, 1);
+  weapon.setLore([LOANER_LORE]);
   try {
-    const type = mc.EnchantmentTypes?.get("infinity") ?? mc.EnchantmentTypes?.get("minecraft:infinity");
-    bow.getComponent("minecraft:enchantable").addEnchantment({ type, level: 1 });
+    const type = mc.EnchantmentTypes?.get(enchantment) ?? mc.EnchantmentTypes?.get(`minecraft:${enchantment}`);
+    weapon.getComponent("minecraft:enchantable").addEnchantment({ type, level });
   } catch (e) {
-    if (!infinityWarned) console.warn(`[Gallery] couldn't put Infinity on the loaner bows (the chests still hold arrows): ${e}`);
-    infinityWarned = true;
+    if (!warnedEnchantments.has(enchantment)) console.warn(`[Gallery] couldn't put ${enchantment} on a loaner ${item}: ${e}`);
+    warnedEnchantments.add(enchantment);
   }
-  return bow;
+  return weapon;
 }
 
 function loanerArrows(count) {
@@ -434,8 +442,8 @@ function stripLoaners(player) {
   }
 }
 
-// The bow chests are kept full at all times: bows and stacks of 64 arrows
-// in alternate slots. Players take what they like; any slot found empty is
+// The bow chests are kept full at all times: Infinity bows, Multishot
+// crossbows, Quick Charge III crossbows and stacks of 64 arrows, in turn. Players take what they like; any slot found empty is
 // filled again every second.
 let chestWarned = false;
 
@@ -451,16 +459,41 @@ function refillChests() {
     }
     for (let i = 0; i < container.size; i++) {
       if (container.getItem(i)) continue;
-      container.setItem(i, i % 2 === 0 ? loanerBow() : loanerArrows(64));
+      // Slots cycle bow, Multishot crossbow, Quick Charge crossbow, arrows.
+      const k = i % (WEAPONS.length + 1);
+      container.setItem(i, k < WEAPONS.length ? loanerWeapon(WEAPONS[k]) : loanerArrows(64));
     }
   }
+}
+
+// Crossbows use up arrows and the chests are behind the bars during a
+// round, so a player in the round carrying a crossbow is topped up to at
+// least ARROW_FLOOR arrows every second.
+const ARROW_FLOOR = 32;
+
+function topUpArrows(player) {
+  const container = player.getComponent("minecraft:inventory")?.container;
+  if (!container) return;
+  let crossbow = false;
+  let arrows = 0;
+  for (let i = 0; i < container.size; i++) {
+    const item = container.getItem(i);
+    if (item?.typeId === "minecraft:crossbow") crossbow = true;
+    if (item?.typeId === "minecraft:arrow") arrows += item.amount;
+  }
+  const offhand = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Offhand);
+  if (offhand?.typeId === "minecraft:crossbow") crossbow = true;
+  if (offhand?.typeId === "minecraft:arrow") arrows += offhand.amount;
+  if (!crossbow || arrows >= ARROW_FLOOR) return;
+  const left = container.addItem(loanerArrows(64));
+  if (left) player.dimension.spawnItem(left, player.location);
 }
 
 function hasGear(player) {
   let bow = false;
   let arrow = false;
   const look = (item) => {
-    if (item?.typeId === "minecraft:bow") bow = true;
+    if (item?.typeId === "minecraft:bow" || item?.typeId === "minecraft:crossbow") bow = true;
     if (item?.typeId === "minecraft:arrow") arrow = true;
   };
   const container = player.getComponent("minecraft:inventory")?.container;
@@ -511,7 +544,7 @@ function startRound(starter) {
   }
   const unarmed = inLock.filter((p) => !hasGear(p));
   if (unarmed.length) {
-    tellLock(`§eEveryone needs a bow and arrows from the chests first. Still empty-handed: ${unarmed.map((p) => p.name).join(", ")}.`);
+    tellLock(`§eEveryone needs a bow or crossbow and arrows from the chests first. Still empty-handed: ${unarmed.map((p) => p.name).join(", ")}.`);
     return;
   }
   const chosen = inLock.slice(0, deckArrivals.length);
@@ -738,6 +771,7 @@ runTicking(() => {
     if (++loops % 4 === 0 && roomLoaded()) {
       refillChests();
       rewaxIfDue();
+      if (phase !== "idle") for (const { player } of participants()) topUpArrows(player);
     }
     if (phase === "walk_in") tendWalkIn();
     else if (phase === "countdown" && now() >= phaseEnds) beginShooting();
