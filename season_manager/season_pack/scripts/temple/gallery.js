@@ -16,9 +16,13 @@ import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inW
 //
 //  Start. The button in the lock starts a round for everyone standing in
 //  the lock (at least 2; 1 in test mode). Nobody else joins once it has
-//  started. Both bow chests are filled (Infinity bows and stacks of
-//  arrows, take what you like; refilled every second during the round),
-//  everyone is teleported to the deck, and a 3-2-1 count runs.
+//  started. The bow chests are always full (Infinity bows and stacks of
+//  arrows, take what you like; refilled every second), and everyone in the
+//  lock must carry a bow and arrows, or the round doesn't start. Then the
+//  game gate's bars open and the players walk through onto the deck;
+//  once they are all through (or after 30 s, when anyone not through is
+//  out) the bars close behind them and a 3-2-1 count runs. Anyone not in
+//  the round who wanders through is sent back to the lock.
 //
 //  Round, 90 s. Target blocks appear in random holes in the far wall,
 //  one more than the number of players, each staying 2-6 s before moving
@@ -61,6 +65,8 @@ const SLIVER = "newhaven:wyatt_token_sliver";
 export const LOANER_LORE = "§7Loaned by the Overseer";
 const TEST_MODE = "season:gallery_test";
 const GATE_MESSAGE_TICKS = 60;
+const WALK_IN_SECONDS = 30; // to walk through the open game gate
+const BARS = "minecraft:iron_bars";
 
 // ── Places (world) ──────────────────────────
 
@@ -88,6 +94,11 @@ const room = frameBox([
 
 const spots = G.target_spots.map(frameBlock);
 const chests = G.bow_chests.map(frameBlock);
+const bars = G.game_gate_bars.map(frameBlock);
+const gateway = {
+  min: { x: Math.min(...bars.map((b) => b.x)), y: Math.min(...bars.map((b) => b.y)), z: Math.min(...bars.map((b) => b.z)) },
+  max: { x: Math.max(...bars.map((b) => b.x)), y: Math.max(...bars.map((b) => b.y)), z: Math.max(...bars.map((b) => b.z)) },
+};
 
 // Wall signs: facing given in the build's frame ("east" = +x).
 const SIGN_FACING = { east: 3, west: 2 }; // +x → world south (3), -x → world north (2)
@@ -120,7 +131,7 @@ const sendToHall = (player) => send(player, hallArrival, HALL_GATE.facing_into_r
 
 // ── State ───────────────────────────────────
 
-let phase = "idle"; // idle | countdown | round | results
+let phase = "idle"; // idle | walk_in | countdown | round | results
 let phaseEnds = 0; // tick
 let lastSecondShown = -1;
 const players = new Map(); // id → { name, score, spot }
@@ -322,14 +333,21 @@ function stripLoaners(player) {
   }
 }
 
-// Both chests are kept full: bows and stacks of 64 arrows in alternate
-// slots. Players take what they like; any slot found empty is filled
-// again (every second while a round is on).
+// The bow chests are kept full at all times: bows and stacks of 64 arrows
+// in alternate slots. Players take what they like; any slot found empty is
+// filled again every second.
+let chestWarned = false;
+
 function refillChests() {
   const dimension = overworld();
   for (const c of chests) {
-    const container = dimension.getBlock(c)?.getComponent("minecraft:inventory")?.container;
-    if (!container) continue;
+    const block = dimension.getBlock(c);
+    const container = block?.getComponent("minecraft:inventory")?.container;
+    if (!container) {
+      if (block && !chestWarned) console.warn(`[Gallery] the bow chest at ${c.x} ${c.y} ${c.z} has no inventory (${block.typeId}); can't fill it.`);
+      chestWarned = chestWarned || Boolean(block);
+      continue;
+    }
     for (let i = 0; i < container.size; i++) {
       if (container.getItem(i)) continue;
       container.setItem(i, i % 2 === 0 ? loanerBow() : loanerArrows(64));
@@ -337,9 +355,43 @@ function refillChests() {
   }
 }
 
-function emptyChests() {
+function hasGear(player) {
+  let bow = false;
+  let arrow = false;
+  const look = (item) => {
+    if (item?.typeId === "minecraft:bow") bow = true;
+    if (item?.typeId === "minecraft:arrow") arrow = true;
+  };
+  const container = player.getComponent("minecraft:inventory")?.container;
+  if (container) for (let i = 0; i < container.size; i++) look(container.getItem(i));
+  look(player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Offhand));
+  return bow && arrow;
+}
+
+// ── The game gate ───────────────────────────
+
+function openGate() {
   const dimension = overworld();
-  for (const c of chests) dimension.getBlock(c)?.getComponent("minecraft:inventory")?.container?.clearAll();
+  for (const b of bars) {
+    const block = dimension.getBlock(b);
+    if (block?.typeId === BARS) block.setType("minecraft:air");
+  }
+}
+
+// Nobody is left standing in the gateway when the bars come back:
+// players in the round go to the deck, anyone else back to the lock.
+function closeGate() {
+  for (const player of world.getAllPlayers()) {
+    if (player.dimension.id !== TEMPLE_DIMENSION || !inWorldBox(player.location, gateway)) continue;
+    const entry = players.get(player.id);
+    if (entry) send(player, deckArrivals[entry.spot], "+z");
+    else send(player, lockArrival, G.return_gate.facing_into_room);
+  }
+  const dimension = overworld();
+  for (const b of bars) {
+    const block = dimension.getBlock(b);
+    if (block && block.typeId !== BARS) block.setType(BARS);
+  }
 }
 
 // ── Phases ──────────────────────────────────
@@ -350,29 +402,56 @@ function tell(text) {
 
 function startRound(starter) {
   const inLock = world.getAllPlayers().filter((p) => p.dimension.id === TEMPLE_DIMENSION && inWorldBox(p.location, lock));
+  const tellLock = (text) => inLock.forEach((p) => p.sendMessage(text));
   const needed = testMode() ? 1 : MIN_PLAYERS;
   if (inLock.length < needed) {
     starter?.sendMessage(`§eThe Gallery needs at least ${needed} players in the lock to start.`);
     return;
   }
+  const unarmed = inLock.filter((p) => !hasGear(p));
+  if (unarmed.length) {
+    tellLock(`§eEveryone needs a bow and arrows from the chests first. Still empty-handed: ${unarmed.map((p) => p.name).join(", ")}.`);
+    return;
+  }
   const chosen = inLock.slice(0, deckArrivals.length);
   players.clear();
   chosen.forEach((player, i) => players.set(player.id, { name: player.name, score: 0, spot: i }));
-  for (const player of inLock.slice(deckArrivals.length)) player.sendMessage("§eThe Gallery is full this round (9 players).");
+  for (const player of inLock.slice(deckArrivals.length)) {
+    player.sendMessage(`§eThe Gallery is full this round (${deckArrivals.length} players).`);
+  }
 
   clearTargets();
-  refillChests();
   placeSigns();
   shownStandings = "";
   drawClocks(G.round_seconds);
-  for (const { player, entry } of participants()) {
-    send(player, deckArrivals[entry.spot], "+z");
-    player.sendMessage("§6The Gallery: take bows and arrows from the chests. Hit the targets on the far wall; the first hit takes each one. 90 seconds.");
+  openGate();
+  tell(`§6The gate is open: walk through onto the deck. It closes behind you. Hit the targets on the far wall; the first hit takes each one. ${G.round_seconds} seconds.`);
+  if (testMode()) tell("§7(Test mode: no slivers this round.)");
+  phase = "walk_in";
+  phaseEnds = now() + WALK_IN_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+// Once everyone in the round is through (or time is up, and whoever isn't
+// through is out), the gate closes and the count starts.
+function tendWalkIn() {
+  const through = (p) => inWorldBox(p.location, playArea) && !inWorldBox(p.location, gateway);
+  const list = participants();
+  const allThrough = list.every(({ player }) => through(player));
+  if (!allThrough && now() < phaseEnds) return;
+  for (const { player } of list) {
+    if (through(player)) continue;
+    players.delete(player.id);
+    player.sendMessage("§eYou didn't go through the gate in time, so you're out of this round.");
+  }
+  closeGate();
+  if (players.size === 0) {
+    resetRoom();
+    return;
   }
   phase = "countdown";
   phaseEnds = now() + COUNTDOWN_SECONDS * 20;
   lastSecondShown = -1;
-  if (testMode()) tell("§7(Test mode: no slivers this round.)");
 }
 
 function beginShooting() {
@@ -424,7 +503,8 @@ function closeRoom() {
 function resetRoom() {
   players.clear();
   clearTargets();
-  emptyChests();
+  closeGate();
+  refillChests();
   removeSigns();
   shownStandings = "";
   shownDigits.forEach((d) => d.fill(null));
@@ -488,13 +568,22 @@ function perPlayer(player) {
   player.addEffect("resistance", 30, { amplifier: 4, showParticles: false });
   const entry = players.get(player.id);
   if (inWorldBox(player.location, playArea)) {
-    if (!entry || phase === "idle") sendToHall(player); // logged in here, or not in this round
+    if (phase === "idle") sendToHall(player); // e.g. logged in here after a round
+    else if (!entry) send(player, lockArrival, G.return_gate.facing_into_room); // not in this round
     else if (inWorldBox(player.location, range)) send(player, deckArrivals[entry.spot], "+z");
   }
 }
 
 function everySecond() {
-  if (phase === "countdown") {
+  if (phase === "walk_in") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    for (const { player } of participants()) {
+      const through = inWorldBox(player.location, playArea) && !inWorldBox(player.location, gateway);
+      player.onScreenDisplay.setActionBar(through ? "§eWaiting for everyone to come through..." : `§eWalk through the gate onto the deck §f${left}s`);
+    }
+  } else if (phase === "countdown") {
     const left = Math.ceil((phaseEnds - now()) / 20);
     if (left !== lastSecondShown && left > 0) {
       lastSecondShown = left;
@@ -506,7 +595,6 @@ function everySecond() {
     const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
     if (left === lastSecondShown) return;
     lastSecondShown = left;
-    refillChests();
     drawClocks(left);
     const results = standings();
     writeSigns(results, "Scores");
@@ -516,6 +604,8 @@ function everySecond() {
     }
   }
 }
+
+let loops = 0;
 
 runTicking(() => {
   if (needsReset) {
@@ -544,7 +634,9 @@ runTicking(() => {
       resetRoom();
       return;
     }
-    if (phase === "countdown" && now() >= phaseEnds) beginShooting();
+    if (++loops % 4 === 0 && roomLoaded()) refillChests();
+    if (phase === "walk_in") tendWalkIn();
+    else if (phase === "countdown" && now() >= phaseEnds) beginShooting();
     else if (phase === "round") {
       if (now() >= phaseEnds) endRound();
       else tendTargets();

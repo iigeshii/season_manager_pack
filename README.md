@@ -2193,19 +2193,26 @@ following their owner) are left alone.
 
 #### The Gallery (Precision, the yellow gate)
 
-The temple's first game room, under the south-west quarter (build 21 of
+The temple's first game room, under the south-west quarter (build 23 of
 the fabricator's temple; every place comes from its hooks file, copied
-into `scripts/temple/hooks.js`). An archery contest.
+into `scripts/temple/hooks.js` by `python scripts/copy_temple_hooks.py`,
+which takes the newest build). An archery contest.
 
 - **Getting in.** Step into the yellow gate in the Hall of Gates to go
   to the Gallery's lock. The lock's own gate takes you back to the hall.
   While a round is on, the hall gate sends nobody.
+- **Gear.** The bow chests are always full: Infinity bows and stacks
+  of 64 arrows in alternate slots. Take what you like; any slot taken is
+  filled again every second. The two chests stand in the lock's front
+  corners, either side of the return gate.
 - **Starting.** Press the button in the lock. Everyone standing in the
-  lock plays (at least 2, at most 9); nobody joins after that. Both
-  chests on the deck are filled, Infinity bows and stacks of 64 arrows
-  in alternate slots; take what you like. Any slot taken is filled again
-  every second while the round is on. Everyone is moved to the deck,
-  and a 3-2-1 count runs.
+  lock plays (at least 2, at most 10); nobody joins after that. Everyone
+  in the lock must carry a bow and arrows, or the round doesn't start
+  and chat names who is still empty-handed. Then the bars of the game
+  gate open and the players walk through onto the deck. Once they are
+  all through, the bars close behind them; anyone not through within 30
+  seconds is out of the round. Then a 3-2-1 count runs. Anyone not in
+  the round who walks through the open gate is sent back to the lock.
 - **The round, 90 seconds.** Target blocks appear in random holes in
   the far wall, one more than the number of players, each staying 2–6
   seconds before moving. The first arrow to hit a target scores 1 point
