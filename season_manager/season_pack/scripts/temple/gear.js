@@ -31,9 +31,14 @@ import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE
 //  Anything picked up inside the temple stays with the player on the way
 //  out: it moves to a free slot if a returning item needs its place, and
 //  drops at their feet if the inventory is full.
+//
+//  Food: inside the building hunger and saturation are kept full, with a
+//  short hidden Saturation effect renewed by this sweep. It runs out about
+//  a second after stepping out.
 // ─────────────────────────────────────────────
 
 const SWEEP_TICKS = 5;
+const FED_TICKS = 20; // Saturation length; renewed every sweep while inside
 const STORED = "season:temple_stored";
 const VAULT_TYPE = "season:gear_vault";
 const VAULT_OWNER = "season:vault_owner";
@@ -184,6 +189,7 @@ runTicking(() => {
       const inside = isInsideTemple(player);
       if (inside && !isStored(player) && !isOperator(player)) store(player);
       else if (!inside && isStored(player)) giveBack(player);
+      if (inside) player.addEffect("saturation", FED_TICKS, { amplifier: 0, showParticles: false });
       enforceGameMode(player);
     } catch (e) {
       console.warn(`[Temple] gear check failed for ${player.name}: ${e}`);

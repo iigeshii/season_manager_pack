@@ -2137,6 +2137,38 @@ takes and returns gear.
 - Non-operators can't break blocks on the grounds, as a second line
   behind adventure mode.
 
+**Food.** Inside the temple, hunger and saturation are kept full by a
+short, hidden Saturation effect renewed 4 times a second (everyone
+inside, operators included). With a full bar, natural regeneration
+heals quickly. It runs out about a second after stepping out.
+
+**Respawn.** Anyone who dies on the grounds (inside the building
+included) respawns on the plaza in front of the temple (X 600, Z 521,
+from the build's `plaza_centre`), facing the hall door, instead of at
+their bed or world spawn. Their spawn point isn't changed: the pack
+marks the death and moves them when they respawn, also if they left
+from the death screen and log back in later. The plaza is outside the
+building, so they arrive in adventure with their gear back.
+
+**Graves.** A Gravestone add-on grave can't be broken on the grounds
+(adventure mode), so the pack empties it instead: once the player has
+respawned, the grave's items go back to them (armor back on if that
+slot is free, the rest into the inventory, anything that doesn't fit at
+their feet), the grave is removed, and its finder map is taken back.
+
+- *Not tested yet.* The Gravestone is an encrypted Marketplace add-on,
+  so this assumes the grave is an entity with an ordinary inventory. It
+  spots the grave as any entity from another add-on (not `minecraft:`
+  or `season:`) that appears within 6 blocks of the death within 5
+  seconds.
+- A grave is only removed once every item is out of it. If the pack
+  can't read its inventory, the grave is left and operators are told.
+- Every temple death is reported to operators in chat and in the content
+  log: who died, where, and what appeared next to them (type, and
+  whether it has an inventory and how many stacks). The first test death
+  shows whether emptying works.
+- Items come back in any order, not their original slots.
+
 **No mobs.** The only mobs on the grounds are ones the pack spawns there
 (tagged `season:temple_mob`). Any other mob is removed outright (no
 death, no drops) when it spawns, when its chunk loads, and by a sweep
@@ -2645,7 +2677,8 @@ are running or paused. While paused:
 - The Mystic Library board and librarian checks stop.
 - The Temple of the Overseer's gear check stops: nobody's gear is taken
   or given back until the timers are on again, and someone who walks off
-  the grounds meanwhile stays in adventure until then. Its mob sweep stops too
+  the grounds meanwhile stays in adventure until then. Hunger inside
+  stops being topped up. Its mob sweep stops too
   (mobs are still removed the moment they spawn).
 - Wakestone outlines stop drawing, and the check that frees the slot of a
   Wakestone removed with `/fill` or `/setblock` stops.

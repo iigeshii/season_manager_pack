@@ -21,6 +21,8 @@ import { MOB_TAG as SIEGE_MOB_TAG } from "./sieges.js";
 import "./starter_chest.js";
 import "./temple/gear.js";
 import "./temple/mobs.js";
+import "./temple/respawn.js";
+import "./temple/graves.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES
