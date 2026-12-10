@@ -218,7 +218,7 @@ const ORDINAL = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 ===
 function placeSigns() {
   const dimension = overworld();
   for (const board of boards) {
-    const permutation = BlockPermutation.resolve("minecraft:darkoak_wall_sign", { facing_direction: board.facing });
+    const permutation = BlockPermutation.resolve("minecraft:birch_wall_sign",{ facing_direction: board.facing });
     for (const spot of board.signs) dimension.getBlock(spot)?.setPermutation(permutation);
   }
 }
@@ -239,8 +239,9 @@ function writeSigns(standings, title) {
   const lines = [];
   for (let i = 0; i < 6; i++) {
     const s = standings[i];
-    // Bright colours: the signs are dark oak on a dark oak board.
-    lines.push(s ? `§6§l${ORDINAL(s.place)}§r\n§f${s.name}\n§e${s.score} pts` : i === 0 ? `§6§l${title}` : "");
+    // Dark text on pale birch signs: sign text doesn't glow, so bright text
+    // on dark wood was unreadable in game.
+    lines.push(s ? `§4§l${ORDINAL(s.place)}§r\n§0${s.name}\n§1${s.score} pts` : i === 0 ? `§4§l${title}` : "");
   }
   const signature = `${title}|${lines.join("|")}`;
   if (signature === shownStandings) return;

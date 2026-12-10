@@ -2193,7 +2193,7 @@ following their owner) are left alone.
 
 #### The Gallery (Precision, the yellow gate)
 
-The temple's first game room, under the south-west quarter (build 25 of
+The temple's first game room, under the south-west quarter (build 26 of
 the fabricator's temple; every place comes from its hooks file, copied
 into `scripts/temple/hooks.js` by `python scripts/copy_temple_hooks.py`,
 which takes the newest build). An archery contest.
@@ -2214,7 +2214,7 @@ which takes the newest build). An archery contest.
   seconds is out of the round. Then a 3-2-1 count runs. Anyone not in
   the round who walks through the open gate is sent back to the lock.
 - **The round, 90 seconds.** Target blocks appear anywhere on the far
-  wall's solid face inside its yellow frame (21 × 9 cells, the
+  wall's solid face inside its glowing frame (21 × 9 cells, the
   `target_wall` hook), never touching each
   other: 4 × (players + 1) at once (2 players: 12, 3 players: 16; at
   most 40). A target replaces the wall block under it, which comes back
@@ -2231,7 +2231,8 @@ which takes the newest build). An archery contest.
   (with its own sound, and "+3" or "+5" in the action bar), and that
   target moves on. Both wall clocks count
   down, the action bar shows your score, the leader and the time, and
-  the sign boards beside the deck show the top six. Anyone who climbs
+  the sign boards beside the deck show the top six (birch signs, dark
+  text, so they read in the room's light). Anyone who climbs
   over the fence is put back on the deck. Players in the Gallery can't
   be hurt, so stray arrows between players do nothing.
 - **The end.** Placings by points; ties share the better place. With N
