@@ -37,6 +37,7 @@ const GRAVE_RADIUS = 6;
 const CHECK_TICKS = 10;
 const FINDER_TYPE = "darkosto_gravestone:finder";
 const FINDER_RADIUS = 3;
+const GRAVE_BLOCK_PREFIX = "darkosto_gravestone:";
 
 // Deaths still being watched for a grave: player id → { name, dimension, location, until }.
 const recentDeaths = new Map();
@@ -134,6 +135,25 @@ function removeFinders(player, graveLocation) {
   }
 }
 
+// The add-on may also place a block where the grave stands. After the
+// grave is emptied, any block of the Gravestone add-on's own within a
+// block of that spot is cleared. Reports what it found either way.
+function clearGraveBlocks(dimension, where) {
+  const cleared = [];
+  const base = { x: Math.floor(where.x), y: Math.floor(where.y), z: Math.floor(where.z) };
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const block = dimension.getBlock({ x: base.x + dx, y: base.y + dy, z: base.z + dz });
+        if (!block?.typeId.startsWith(GRAVE_BLOCK_PREFIX)) continue;
+        cleared.push(`${block.typeId} at ${at(block.location)}`);
+        block.setType("minecraft:air");
+      }
+    }
+  }
+  return cleared;
+}
+
 function isAlive(player) {
   return (player.getComponent("minecraft:health")?.currentValue ?? 0) > 0;
 }
@@ -150,6 +170,8 @@ function emptyGrave(player) {
     tellOperators(`${player.name}'s grave (${grave.typeId}) at ${at(grave.location)} has no inventory the pack can read. Left as it is.`);
     return;
   }
+  // The finder map goes first, so its slot is free for the grave's items.
+  removeFinders(player, grave.location);
   let moved = 0;
   for (let i = 0; i < container.size; i++) {
     const item = container.getItem(i);
@@ -162,7 +184,10 @@ function emptyGrave(player) {
   let left = 0;
   for (let i = 0; i < container.size; i++) if (container.getItem(i)) left++;
   if (moved > 0 && left === 0) {
+    const dimension = grave.dimension;
     grave.remove();
+    const cleared = clearGraveBlocks(dimension, where);
+    tellOperators(`${player.name}'s grave at ${at(where)} emptied (${moved} stacks) and removed. Blocks cleared: ${cleared.length ? cleared.join(", ") : "none"}.`);
     removeFinders(player, where);
     // The add-on may hand out the finder map a little after respawn.
     system.runTimeout(() => player.isValid() && removeFinders(player, where), 100);

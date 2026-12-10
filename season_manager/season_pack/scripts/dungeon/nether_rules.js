@@ -195,7 +195,8 @@ runTicking(() => {
 //   /scriptevent season:entities
 // Lists every entity type within 16 blocks of whoever runs it, with
 // counts, marking dungeon-tagged ones — e.g. to find out what a gravestone
-// is. /scriptevent already needs operator permission to run.
+// is. Also names the block you're looking at (within 8 blocks), e.g. a
+// gravestone block. /scriptevent already needs operator permission to run.
 
 const ENTITY_LIST_RADIUS = 16;
 
@@ -203,6 +204,11 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (event.id !== "season:entities") return;
   const source = event.sourceEntity;
   if (!source || source.typeId !== "minecraft:player") return;
+  const looking = source.getBlockFromViewDirection({ maxDistance: 8 })?.block;
+  if (looking) {
+    const { x, y, z } = looking.location;
+    source.sendMessage(`§6Looking at: §f${looking.typeId}§7 at ${x} ${y} ${z}`);
+  }
   const counts = new Map();
   for (const entity of source.dimension.getEntities({ location: source.location, maxDistance: ENTITY_LIST_RADIUS })) {
     if (entity.id === source.id) continue;

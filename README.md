@@ -1282,7 +1282,8 @@ these lines.
 
 **Entity list.** Lists every entity type within 16 blocks of you, with
 counts, marking dungeon-tagged ones and non-mobs — for finding out what
-an add-on's entity is called:
+an add-on's entity is called. It also names the block you're looking at
+(within 8 blocks), e.g. a gravestone block:
 
 ```
 scriptevent season:entities
@@ -2156,11 +2157,18 @@ respawned, the grave's items go back to them (armor back on if that
 slot is free, the rest into the inventory, anything that doesn't fit at
 their feet), the grave is removed, and its finder map is taken back.
 
-- *Not tested yet.* The Gravestone is an encrypted Marketplace add-on,
-  so this assumes the grave is an entity with an ordinary inventory. It
-  spots the grave as any entity from another add-on (not `minecraft:`
-  or `season:`) that appears within 6 blocks of the death within 5
-  seconds.
+- Tested in game (2026-12-09): the grave is a `darkosto_gravestone:gravestone`
+  entity with an ordinary inventory, holding the items as soon as it
+  appears. The pack spots it as any entity from another add-on (not
+  `minecraft:` or `season:`) that appears within 6 blocks of the death
+  within 5 seconds.
+- The finder map is taken back before the items are returned, so its
+  slot is free; with a full inventory everything still fits, and
+  anything that doesn't drops at the player's feet.
+- After the grave entity is removed, any Gravestone add-on block
+  (`darkosto_gravestone:`) within a block of its spot is cleared too, in
+  case the add-on places a block as well. Operators get a line saying
+  what was emptied and which blocks were cleared.
 - A grave is only removed once every item is out of it. If the pack
   can't read its inventory, the grave is left and operators are told.
 - Every temple death is reported to operators in chat and in the content
