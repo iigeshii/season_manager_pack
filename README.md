@@ -2232,7 +2232,11 @@ which takes the newest build). An archery contest.
   target moves on. Both wall clocks count
   down, the action bar shows your score, the leader and the time, and
   the sign boards beside the deck show the top six (birch signs, dark
-  text, so they read in the room's light). Anyone who climbs
+  text). The signs stay up between rounds (the reset only clears their
+  text) and are waxed so players can't edit them. To make them glow,
+  run `/scriptevent season:gallery signs` next to the Gallery: the
+  signs are unwaxed for 60 seconds, so glow ink can go on, then waxed
+  again. The glow lasts, since the signs are never replaced. Anyone who climbs
   over the fence is put back on the deck. Players in the Gallery can't
   be hurt, so stray arrows between players do nothing.
 - **The end.** Placings by points; ties share the better place. With N
@@ -2257,6 +2261,7 @@ Favor (`newhaven:wyatt_token`).
 /scriptevent season:gallery              status: phase, players, scores
 /scriptevent season:gallery test on|off  test mode: 1 player can start; no slivers
 /scriptevent season:gallery reset        stops any round (no slivers) and resets the room
+/scriptevent season:gallery signs        unwaxes the score signs for 60 s, to apply glow ink
 ```
 
 Not built yet: the one-game-per-23-hours limit.

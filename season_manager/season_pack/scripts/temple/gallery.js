@@ -55,6 +55,7 @@ import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inW
 //    /scriptevent season:gallery            status
 //    /scriptevent season:gallery test on|off   test mode: 1 player can start; no slivers
 //    /scriptevent season:gallery reset      ends any round at once (no slivers) and resets the room
+//    /scriptevent season:gallery signs      unwaxes the score signs for 60 s, to apply glow ink
 // ─────────────────────────────────────────────
 
 const G = HOOKS.rooms.gallery;
@@ -215,22 +216,57 @@ function drawClocks(seconds) {
 
 const ORDINAL = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
 
+// The signs stay up for good, so glow ink an operator puts on them lasts:
+// a sign is only placed where one is missing, and the reset clears the
+// text instead of removing the sign. They are waxed so players can't edit
+// them; /scriptevent season:gallery signs unwaxes them for a minute so an
+// operator can apply glow ink.
+const UNWAX_TICKS = 1200; // 60 s
+let unwaxedUntil = 0;
+const unwaxed = () => now() < unwaxedUntil;
+
 function placeSigns() {
   const dimension = overworld();
   for (const board of boards) {
-    const permutation = BlockPermutation.resolve("minecraft:birch_wall_sign",{ facing_direction: board.facing });
-    for (const spot of board.signs) dimension.getBlock(spot)?.setPermutation(permutation);
+    const permutation = BlockPermutation.resolve("minecraft:birch_wall_sign", { facing_direction: board.facing });
+    for (const spot of board.signs) {
+      const block = dimension.getBlock(spot);
+      if (block && !block.typeId.includes("sign")) block.setPermutation(permutation);
+    }
   }
 }
 
-function removeSigns() {
+function forEachSign(action) {
   const dimension = overworld();
   for (const board of boards) {
-    for (const spot of board.signs) {
-      const block = dimension.getBlock(spot);
-      if (block?.typeId.includes("sign")) block.setType("minecraft:air");
-    }
+    board.signs.forEach((spot, i) => {
+      const sign = dimension.getBlock(spot)?.getComponent("minecraft:sign");
+      if (sign) action(sign, i);
+    });
   }
+}
+
+function clearSigns() {
+  placeSigns();
+  forEachSign((sign) => {
+    sign.setText("");
+    sign.setWaxed(!unwaxed());
+  });
+}
+
+let rewaxPending = false;
+
+function unwaxSigns() {
+  placeSigns();
+  unwaxedUntil = now() + UNWAX_TICKS;
+  rewaxPending = true;
+  forEachSign((sign) => sign.setWaxed(false));
+}
+
+function rewaxIfDue() {
+  if (!rewaxPending || unwaxed()) return;
+  rewaxPending = false;
+  forEachSign((sign) => sign.setWaxed(true));
 }
 
 let shownStandings = "";
@@ -252,7 +288,7 @@ function writeSigns(standings, title) {
       const sign = dimension.getBlock(spot)?.getComponent("minecraft:sign");
       if (!sign) return;
       sign.setText(lines[i]);
-      sign.setWaxed(true);
+      sign.setWaxed(!unwaxed());
     });
   }
 }
@@ -568,7 +604,7 @@ function resetRoom() {
   clearTargets();
   closeGate();
   refillChests();
-  removeSigns();
+  clearSigns();
   shownStandings = "";
   shownDigits.forEach((d) => d.fill(null));
   drawClocks(G.round_seconds);
@@ -697,7 +733,10 @@ runTicking(() => {
       resetRoom();
       return;
     }
-    if (++loops % 4 === 0 && roomLoaded()) refillChests();
+    if (++loops % 4 === 0 && roomLoaded()) {
+      refillChests();
+      rewaxIfDue();
+    }
     if (phase === "walk_in") tendWalkIn();
     else if (phase === "countdown" && now() >= phaseEnds) beginShooting();
     else if (phase === "round") {
@@ -723,6 +762,15 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     reply(`§6Gallery test mode: ${testMode() ? "on (1 player can start; no slivers)" : "off"}.`);
     return;
   }
+  if (word === "signs") {
+    if (!roomLoaded()) {
+      reply("§eThe Gallery's chunks aren't loaded; stand near it and try again.");
+      return;
+    }
+    unwaxSigns();
+    reply(`§6The Gallery's score signs are unwaxed for ${UNWAX_TICKS / 20} seconds: apply glow ink now. They wax again after that.`);
+    return;
+  }
   if (word === "reset") {
     if (!roomLoaded()) {
       needsReset = true;
@@ -735,7 +783,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   if (word && word !== "") {
-    reply("§cUse: /scriptevent season:gallery [test on|off | reset]");
+    reply("§cUse: /scriptevent season:gallery [test on|off | signs | reset]");
     return;
   }
   const lines = [`§6The Gallery: ${phase}${needsReset ? " (waiting to reset)" : ""}. Test mode ${testMode() ? "on" : "off"}.`];
