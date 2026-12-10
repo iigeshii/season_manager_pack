@@ -269,15 +269,17 @@ function rewaxIfDue() {
   forEachSign((sign) => sign.setWaxed(true));
 }
 
+const points = (n) => `${n} pt${n === 1 ? "" : "s"}`;
+
 let shownStandings = "";
 
 function writeSigns(standings, title) {
   const lines = [];
   for (let i = 0; i < 6; i++) {
     const s = standings[i];
-    // Dark text on pale birch signs: sign text doesn't glow, so bright text
-    // on dark wood was unreadable in game.
-    lines.push(s ? `§4§l${ORDINAL(s.place)}§r\n§0${s.name}\n§1${s.score} pts` : i === 0 ? `§4§l${title}` : "");
+    // Dark red / dark purple / dark blue on pale birch: readable plain, and
+    // still readable with glow ink (glowing black text was a blur in game).
+    lines.push(s ? `§4§l${ORDINAL(s.place)}§r\n§5${s.name}\n§1${points(s.score)}` : i === 0 ? `§4§l${title}` : "");
   }
   const signature = `${title}|${lines.join("|")}`;
   if (signature === shownStandings) return;
@@ -579,7 +581,7 @@ function endRound() {
     });
   }
   writeSigns(results, "Final");
-  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${s.score} pts${pay ? `, ${n - s.place + 1} slivers` : ""}`);
+  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}${pay ? `, ${n - s.place + 1} sliver${n - s.place + 1 === 1 ? "" : "s"}` : ""}`);
   tell(`§6The Gallery, final standings:\n${lines.join("\n")}`);
   phase = "results";
   phaseEnds = now() + G.results_seconds * 20;
@@ -787,7 +789,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   const lines = [`§6The Gallery: ${phase}${needsReset ? " (waiting to reset)" : ""}. Test mode ${testMode() ? "on" : "off"}.`];
-  for (const { entry } of participants()) lines.push(`§7 ${entry.name}: ${entry.score} pts`);
+  for (const { entry } of participants()) lines.push(`§7 ${entry.name}: ${points(entry.score)}`);
   if (live.size) lines.push(`§7 ${live.size} targets up.`);
   reply(lines.join("\n"));
 });
