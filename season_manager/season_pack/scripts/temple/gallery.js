@@ -24,10 +24,13 @@ import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inW
 //  out) the bars close behind them and a 3-2-1 count runs. Anyone not in
 //  the round who wanders through is sent back to the lock.
 //
-//  Round, 90 s. Target blocks appear in random holes in the far wall,
-//  one more than the number of players, each staying 2-6 s before moving
-//  on. The first arrow to hit a live target scores 1 for its shooter and
-//  the target moves on. Both wall clocks count down; the action bar shows
+//  Round, 90 s. Target blocks appear anywhere on the far wall (inside
+//  its frame, never touching each other),
+//  4 x (players + 1) at once (2 players: 12), each staying 2-6 s before moving
+//  on. Most targets are target blocks worth 1; about 1 in 6 is a gold
+//  block worth 3 (up 1.5-3 s), about 1 in 15 a pearlescent froglight worth
+//  5 (up 1-2 s). The first arrow to hit a live target scores its points for
+//  its shooter and the target moves on. Both wall clocks count down; the action bar shows
 //  each player's score, the leader and the time; the sign boards on the
 //  deck's side walls show the top six. Anyone who gets downrange is put
 //  back on the deck. Players in the Gallery can't be hurt (Resistance V),
@@ -59,7 +62,24 @@ const HALL_GATE = HOOKS.hall.gates.gallery;
 
 const LOOP_TICKS = 5;
 const COUNTDOWN_SECONDS = 3;
-const TARGET_LIFE = [40, 120]; // ticks, 2-6 s
+// Target kinds: block, points, share of targets, how long one stays up
+// (ticks), and the sound its shooter hears on a hit.
+const TIERS = [
+  { block: G.target_block, points: 1, share: 1, life: [40, 120], sound: "random.orb" }, // 2-6 s
+  { block: "minecraft:gold_block", points: 3, share: 1 / 6, life: [30, 60], sound: "random.levelup" }, // 1.5-3 s
+  { block: "minecraft:pearlescent_froglight", points: 5, share: 1 / 15, life: [20, 40], sound: "random.totem" }, // 1-2 s
+];
+const TIER_BLOCKS = new Set(TIERS.map((t) => t.block));
+
+function pickTier() {
+  const r = Math.random();
+  if (r < TIERS[2].share) return TIERS[2];
+  if (r < TIERS[2].share + TIERS[1].share) return TIERS[1];
+  return TIERS[0];
+}
+const TARGETS_MULTIPLIER = 4; // targets up at once: 4 x (players + 1)
+const MAX_TARGETS = 40;
+const REPLACED = "season:gallery_replaced"; // [[x, y, z, typeId]] under live targets, for a reload
 const MIN_PLAYERS = 2;
 const SLIVER = "newhaven:wyatt_token_sliver";
 export const LOANER_LORE = "§7Loaned by the Overseer";
@@ -92,7 +112,19 @@ const room = frameBox([
   [G.range[1][0], G.range[1][1] + 1, G.target_spots[0][2]],
 ]);
 
-const spots = G.target_spots.map(frameBlock);
+// The far wall's face inside its frame (hook target_wall, [min, max]; or
+// the box around target_spots). Targets go on any of these cells.
+const wallCells = (() => {
+  const corners = G.target_wall ?? G.target_spots;
+  const xs = corners.map((p) => p[0]);
+  const ys = corners.map((p) => p[1]);
+  const wz = corners[0][2];
+  const cells = [];
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x++) {
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y++) cells.push(frameBlock([x, y, wz]));
+  }
+  return cells;
+})();
 const chests = G.bow_chests.map(frameBlock);
 const bars = G.game_gate_bars.map(frameBlock);
 const gateway = {
@@ -207,7 +239,8 @@ function writeSigns(standings, title) {
   const lines = [];
   for (let i = 0; i < 6; i++) {
     const s = standings[i];
-    lines.push(s ? `§l${ORDINAL(s.place)}§r\n${s.name}\n${s.score} pts` : i === 0 ? `§l${title}` : "");
+    // Bright colours: the signs are dark oak on a dark oak board.
+    lines.push(s ? `§6§l${ORDINAL(s.place)}§r\n§f${s.name}\n§e${s.score} pts` : i === 0 ? `§6§l${title}` : "");
   }
   const signature = `${title}|${lines.join("|")}`;
   if (signature === shownStandings) return;
@@ -235,39 +268,65 @@ function standings() {
 
 // ── Targets ─────────────────────────────────
 
+// What each live target replaced is saved, so a reload mid-round can still
+// put the wall back.
+function saveReplaced() {
+  const list = [...live.values()].map(({ location: { x, y, z }, replaced, tier }) => [x, y, z, replaced, tier.block]);
+  world.setDynamicProperty(REPLACED, list.length ? JSON.stringify(list) : undefined);
+}
+
 function removeTarget(spotKey) {
   const target = live.get(spotKey);
   live.delete(spotKey);
   if (!target) return;
   const block = overworld().getBlock(target.location);
-  if (block?.typeId === G.target_block) block.setType("minecraft:air");
+  if (block?.typeId === target.tier.block) block.setType(target.replaced);
+  saveReplaced();
 }
 
 function clearTargets() {
   for (const spotKey of [...live.keys()]) removeTarget(spotKey);
-  // Also any left from before a reload.
+  // Any left from before a reload.
   const dimension = overworld();
-  for (const spot of spots) {
-    const block = dimension.getBlock(spot);
-    if (block?.typeId === G.target_block) block.setType("minecraft:air");
+  let saved = [];
+  try {
+    saved = JSON.parse(world.getDynamicProperty(REPLACED) ?? "[]");
+  } catch {
+    // unreadable: nothing to restore
   }
+  for (const [x, y, z, typeId, placed] of saved) {
+    const block = dimension.getBlock({ x, y, z });
+    if (block && block.typeId === (placed ?? G.target_block)) block.setType(typeId);
+  }
+  world.setDynamicProperty(REPLACED, undefined);
+}
+
+// Targets never touch each other (not even corner to corner).
+function touchesLive(cell) {
+  for (const { location: l } of live.values()) {
+    if (Math.abs(l.x - cell.x) <= 1 && Math.abs(l.y - cell.y) <= 1 && Math.abs(l.z - cell.z) <= 1) return true;
+  }
+  return false;
 }
 
 function tendTargets() {
   for (const [spotKey, target] of live) {
     if (now() >= target.expires) removeTarget(spotKey);
   }
-  const wanted = Math.min(players.size + 1, spots.length);
+  const wanted = Math.min((players.size + 1) * TARGETS_MULTIPLIER, MAX_TARGETS);
   const dimension = overworld();
-  while (live.size < wanted) {
-    const free = spots.filter((s) => !live.has(key(s)));
-    if (free.length === 0) return;
-    const spot = free[Math.floor(Math.random() * free.length)];
-    const block = dimension.getBlock(spot);
+  let tries = 0;
+  while (live.size < wanted && tries++ < 200) {
+    const cell = wallCells[Math.floor(Math.random() * wallCells.length)];
+    if (live.has(key(cell)) || touchesLive(cell)) continue;
+    const block = dimension.getBlock(cell);
     if (!block) return;
-    block.setType(G.target_block);
-    live.set(key(spot), { location: spot, expires: now() + randomInt(...TARGET_LIFE) });
+    if (TIER_BLOCKS.has(block.typeId)) continue;
+    const tier = pickTier();
+    live.set(key(cell), { location: cell, replaced: block.typeId, tier, expires: now() + randomInt(...tier.life) });
+    block.setType(tier.block);
   }
+  saveReplaced();
 }
 
 world.afterEvents.projectileHitBlock.subscribe((event) => {
@@ -275,18 +334,21 @@ world.afterEvents.projectileHitBlock.subscribe((event) => {
   const block = event.getBlockHit()?.block;
   if (!block || block.dimension.id !== TEMPLE_DIMENSION) return;
   const spotKey = key(block.location);
-  if (!live.has(spotKey)) return;
+  const target = live.get(spotKey);
+  if (!target) return;
   const shooter = event.source;
   const entry = shooter && players.get(shooter.id);
   if (!entry) return;
-  entry.score++;
+  const { points, sound } = target.tier;
+  entry.score += points;
   removeTarget(spotKey);
   try {
     event.projectile?.remove();
   } catch {
     // already gone
   }
-  shooter.playSound?.("random.orb");
+  shooter.playSound?.(sound);
+  if (points > 1) shooter.onScreenDisplay.setActionBar(`§6§l+${points}`);
 });
 
 // ── Loaner items ────────────────────────────

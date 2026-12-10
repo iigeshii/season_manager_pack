@@ -2193,7 +2193,7 @@ following their owner) are left alone.
 
 #### The Gallery (Precision, the yellow gate)
 
-The temple's first game room, under the south-west quarter (build 23 of
+The temple's first game room, under the south-west quarter (build 25 of
 the fabricator's temple; every place comes from its hooks file, copied
 into `scripts/temple/hooks.js` by `python scripts/copy_temple_hooks.py`,
 which takes the newest build). An archery contest.
@@ -2213,10 +2213,23 @@ which takes the newest build). An archery contest.
   all through, the bars close behind them; anyone not through within 30
   seconds is out of the round. Then a 3-2-1 count runs. Anyone not in
   the round who walks through the open gate is sent back to the lock.
-- **The round, 90 seconds.** Target blocks appear in random holes in
-  the far wall, one more than the number of players, each staying 2–6
-  seconds before moving. The first arrow to hit a target scores 1 point
-  for its shooter, and that target moves on. Both wall clocks count
+- **The round, 90 seconds.** Target blocks appear anywhere on the far
+  wall's solid face inside its yellow frame (21 × 9 cells, the
+  `target_wall` hook), never touching each
+  other: 4 × (players + 1) at once (2 players: 12, 3 players: 16; at
+  most 40). A target replaces the wall block under it, which comes back
+  when the target goes (also after a reload: what each target replaced
+  is saved). Three kinds:
+
+  | Block | Points | Share | Stays up |
+  |---|---|---|---|
+  | Target block | 1 | most | 2–6 s |
+  | Gold block | 3 | about 1 in 6 | 1.5–3 s |
+  | Pearlescent froglight (glowing purple) | 5 | about 1 in 15 | 1–2 s |
+
+  The first arrow to hit a target scores its points for the shooter
+  (with its own sound, and "+3" or "+5" in the action bar), and that
+  target moves on. Both wall clocks count
   down, the action bar shows your score, the leader and the time, and
   the sign boards beside the deck show the top six. Anyone who climbs
   over the fence is put back on the deck. Players in the Gallery can't
