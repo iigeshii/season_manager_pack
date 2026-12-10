@@ -1,0 +1,27 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "newhaven:wyatt_token_from_slivers"
+    },
+    "tags": ["crafting_table"],
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": {
+        "item": "newhaven:wyatt_token_sliver"
+      }
+    },
+    "unlock": [
+      {
+        "item": "newhaven:wyatt_token_sliver"
+      }
+    ],
+    "result": {
+      "item": "newhaven:wyatt_token"
+    }
+  }
+}

@@ -4,4 +4,7 @@
 
 | Command | What it does |
 |---|---|
+| `/scriptevent season:gallery` | Gallery status: phase, players and scores. |
+| `/scriptevent season:gallery test on` | Test mode: 1 player can start a Gallery round; no slivers are paid. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:gallery reset` | Stops any Gallery round at once (no slivers), sends players on the deck back to the hall and resets the room. |
 | `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks the Overseer is holding for you. |

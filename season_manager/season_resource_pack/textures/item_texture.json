@@ -206,6 +206,9 @@
     },
     "newhaven:chili_powder": {
       "textures": "textures/items/chili_powder"
+    },
+    "newhaven:wyatt_token_sliver": {
+      "textures": "textures/items/wyatt_token_sliver"
     }
   }
 }

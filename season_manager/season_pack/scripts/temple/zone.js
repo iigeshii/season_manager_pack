@@ -65,6 +65,34 @@ function toWorld([x0, x1, y0, y1, z0, z1]) {
 
 export const INSIDE_BOXES = INSIDE_FRAME.map(toWorld);
 
+// ── Build frame → world (for hooks.js) ──────
+
+// A block [x, y, z] in the build's frame → the world block.
+export function frameBlock([x, y, z]) {
+  return { x: FRAME_X0 - z, y: BOTTOM_Y + y, z: FRAME_Z0 + x };
+}
+
+// The middle of that block's floor: where a player stands.
+export function frameStand(point) {
+  const b = frameBlock(point);
+  return { x: b.x + 0.5, y: b.y, z: b.z + 0.5 };
+}
+
+// A box [[x0, y0, z0], [x1, y1, z1]] in the build's frame → { min, max } world blocks.
+export function frameBox([[x0, y0, z0], [x1, y1, z1]]) {
+  return toWorld([Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1), Math.min(z0, z1), Math.max(z0, z1)]);
+}
+
+// A build direction ("+x", "-z", ...) → a world step { x, z }.
+const DIRECTIONS = { "+x": { x: 0, z: 1 }, "-x": { x: 0, z: -1 }, "+z": { x: -1, z: 0 }, "-z": { x: 1, z: 0 } };
+export function frameDirection(direction) {
+  return DIRECTIONS[direction];
+}
+
+export function inWorldBox(location, { min, max }) {
+  return inBox(blockOf(location), min, max);
+}
+
 function blockOf(location) {
   return { x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z) };
 }

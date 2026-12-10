@@ -2165,9 +2165,10 @@ their feet), the grave is removed, and its finder map is taken back.
 - The finder map is taken back before the items are returned, so its
   slot is free; with a full inventory everything still fits, and
   anything that doesn't drops at the player's feet.
-- After the grave entity is removed, any Gravestone add-on block
-  (`darkosto_gravestone:`) within a block of its spot is cleared too, in
-  case the add-on places a block as well. Operators get a line saying
+- The add-on also places a `darkosto_gravestone:gravestone` block where
+  the grave stands. After the grave entity is removed, any Gravestone
+  add-on block (`darkosto_gravestone:`) within a block of its spot is
+  cleared too (tested in game, 2026-12-09). Operators get a line saying
   what was emptied and which blocks were cleared.
 - A grave is only removed once every item is out of it. If the pack
   can't read its inventory, the grave is left and operators are told.
@@ -2189,6 +2190,55 @@ following their owner) are left alone.
 ```
 /scriptevent season:temple
 ```
+
+#### The Gallery (Precision, the yellow gate)
+
+The temple's first game room, under the south-west quarter (build 21 of
+the fabricator's temple; every place comes from its hooks file, copied
+into `scripts/temple/hooks.js`). An archery contest.
+
+- **Getting in.** Step into the yellow gate in the Hall of Gates to go
+  to the Gallery's lock. The lock's own gate takes you back to the hall.
+  While a round is on, the hall gate sends nobody.
+- **Starting.** Press the button in the lock. Everyone standing in the
+  lock plays (at least 2, at most 9); nobody joins after that. Both
+  chests on the deck are filled, Infinity bows and stacks of 64 arrows
+  in alternate slots; take what you like. Any slot taken is filled again
+  every second while the round is on. Everyone is moved to the deck,
+  and a 3-2-1 count runs.
+- **The round, 90 seconds.** Target blocks appear in random holes in
+  the far wall, one more than the number of players, each staying 2–6
+  seconds before moving. The first arrow to hit a target scores 1 point
+  for its shooter, and that target moves on. Both wall clocks count
+  down, the action bar shows your score, the leader and the time, and
+  the sign boards beside the deck show the top six. Anyone who climbs
+  over the fence is put back on the deck. Players in the Gallery can't
+  be hurt, so stray arrows between players do nothing.
+- **The end.** Placings by points; ties share the better place. With N
+  players still in the round, 1st place earns N slivers, 2nd N−1, down
+  to 1 for last. The standings show on the signs, in a title and in chat
+  for 30 seconds, then everyone goes back to the hall and the room
+  resets. Logging out or dying during a round puts you out, with no
+  slivers.
+- **Loaner items.** The bows and arrows carry the lore line *Loaned by
+  the Overseer*. Anyone outside the Gallery loses every loaner item they
+  carry, so they never leave the room. Slivers aren't loaners.
+- **After a reload** the room resets once its chunks load, and anyone on
+  the deck or downrange is sent back to the hall.
+
+**Slivers.** `newhaven:wyatt_token_sliver`, *Sliver of Overseer's
+Favor*. Nine in a full 3×3 grid on a crafting table make one Overseer's
+Favor (`newhaven:wyatt_token`).
+
+**Commands:**
+
+```
+/scriptevent season:gallery              status: phase, players, scores
+/scriptevent season:gallery test on|off  test mode: 1 player can start; no slivers
+/scriptevent season:gallery reset        stops any round (no slivers) and resets the room
+```
+
+Not built yet: the one-game-per-23-hours limit.
 
 Tells you your position, whether you're on the grounds and whether
 you're inside, the grounds' bounds, and how many stacks are stored for
