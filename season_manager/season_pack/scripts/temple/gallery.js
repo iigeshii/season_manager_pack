@@ -489,6 +489,14 @@ function topUpArrows(player) {
   if (left) player.dimension.spawnItem(left, player.location);
 }
 
+// Empties the chests and fills them again, so a changed layout (new
+// weapons) shows up; done at every reset, which also runs on load.
+function restockChests() {
+  const dimension = overworld();
+  for (const c of chests) dimension.getBlock(c)?.getComponent("minecraft:inventory")?.container?.clearAll();
+  refillChests();
+}
+
 function hasGear(player) {
   let bow = false;
   let arrow = false;
@@ -638,7 +646,7 @@ function resetRoom() {
   players.clear();
   clearTargets();
   closeGate();
-  refillChests();
+  restockChests();
   clearSigns();
   shownStandings = "";
   shownDigits.forEach((d) => d.fill(null));
