@@ -182,17 +182,15 @@ To ban more mobs, add their type IDs to the `BANNED_MOBS` set.
 ### Villager trades
 
 Villager trades are disabled until a storyline brings a profession back.
-Restored so far: the Cartographer (village maps, from The Unclaimed
-Trial) and the Fisherman (vanilla trades plus sponges, from The Drowned
-Monument; see [Restored professions](#restored-professions)). Trade
+Restored so far: the Fisherman (vanilla trades plus sponges, from The
+Drowned Monument) and the Cleric, Cartographer and Fletcher (from
+Breaking Bread); see [Restored professions](#restored-professions). Trade
 tables in
 [`trading/economy_trades/`](season_manager/season_pack/trading/economy_trades/)
 override the vanilla files at those same paths — same filenames, same
 location — with `{"tiers": []}`, so no trades ever populate regardless
 of profession or level: `armorer_trades.json`, `butcher_trades.json`,
-`cartographer_trades.json`, `cleric_trades.json`, `farmer_trades.json`,
-`fisherman_trades.json`, `fletcher_trades.json`,
-`leather_worker_trades.json`, `librarian_trades.json`,
+`farmer_trades.json`, `leather_worker_trades.json`, `librarian_trades.json`,
 `shepherd_trades.json`, `stone_mason_trades.json`,
 `tool_smith_trades.json`, and `weapon_smith_trades.json`.
 
@@ -233,9 +231,10 @@ villagers. It acts when someone tries to trade instead:
 
 Blocked professions are listed in `BLOCKED_PROFESSIONS` in
 [`scripts/main.js`](season_manager/season_pack/scripts/main.js).
-Cartographers and fishermen aren't on the list because they have trades
-now. When a profession's table gets trades again, remove it from the list
-too, and add it to `RESTORED_PROFESSIONS` (below).
+Clerics, cartographers, fishermen and fletchers aren't on the list
+because they have trades now. When a profession's table gets trades
+again, remove it from the list too, and add it to `RESTORED_PROFESSIONS`
+(below).
 Holding a name tag lets the click through, so villagers can still be
 named. The Rescue Villagers and the Mystic Library librarians are skipped
 by tag. Like the tables, the guard isn't gated by `enabled`.
@@ -251,28 +250,38 @@ themselves: the first time anyone right-clicks one after the unlock
 (name tags aside), it's swapped for a fresh one with the same name tag
 and facing, which rolls from the restored table. The player is told the
 stall is open again and right-clicks again to trade. The fresh villager
-is tagged (for the fisherman, `season:fisherman_restored`) so this
-happens only once, and the swap is logged in `/function season/trade_log`
-as `fisherman (restored)`. A swapped villager needs its job site nearby
-(a barrel, for the fisherman), as with any villager.
+is tagged (`season:<profession>_restored`, e.g.
+`season:fisherman_restored`) so this happens only once, and the swap is
+logged in `/function season/trade_log` as e.g. `fisherman (restored)`. A
+swapped villager needs its job site nearby (a barrel for the fisherman, a
+brewing stand for the cleric, a cartography table for the cartographer, a
+fletching table for the fletcher), as with any villager, and starts again
+as a Novice.
 
 - **Fisherman** (The Drowned Monument):
   [`fisherman_trades.json`](season_manager/season_pack/trading/economy_trades/fisherman_trades.json)
   is the vanilla table plus one extra trade at Journeyman: 6 emeralds for
   1 Sponge (dry), 4 per restock.
+- **Cleric** (Breaking Bread):
+  [`cleric_trades.json`](season_manager/season_pack/trading/economy_trades/cleric_trades.json)
+  is the vanilla table, except the rotten flesh trade pays twice the
+  vanilla rate: 16 Rotten Flesh for 1 emerald (vanilla 32).
+- **Cartographer** (Breaking Bread):
+  [`cartographer_trades.json`](season_manager/season_pack/trading/economy_trades/cartographer_trades.json)
+  is the vanilla table with village maps, but without the Woodland
+  Mansion, Ocean Monument, Jungle Temple and Swamp Hut explorer maps (and
+  vanilla's Journeyman Trial Chamber map). It keeps the Novice Trial
+  Chamber map trade from The Unclaimed Trial (12 emeralds and a compass).
+- **Fletcher** (Breaking Bread):
+  [`fletcher_trades.json`](season_manager/season_pack/trading/economy_trades/fletcher_trades.json)
+  is the vanilla table.
 
-The Cartographer came back before this existed; use
-`/function season/reset_cartographer` on one that's still empty.
+`/function season/reset_cartographer` still swaps the cartographer you're
+looking at for a fresh one, whenever you need it.
 
 **Don't restore these straight from vanilla.** Some professions come
 back with planned changes:
 
-- `cleric_trades.json` — the rotten flesh trade sells at twice the
-  vanilla rate: change its `wants` quantity from `32` to `16`
-  `minecraft:rotten_flesh` for 1 emerald.
-- `cartographer_trades.json` — village maps only at first. Leave out the
-  Woodland Mansion, Trial Chamber, Ocean Monument, Jungle Temple and Swamp
-  Hut explorer maps.
 - `farmer_trades.json` — keep the Golden Carrot and Glistering Melon
   Slice trades (the "farmer specials").
 - `armorer_trades.json`, `tool_smith_trades.json`,

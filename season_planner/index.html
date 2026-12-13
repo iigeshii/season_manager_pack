@@ -326,8 +326,8 @@ graph TD
   classDef inprogress fill:#ffffff,stroke:#1f9d63,stroke-width:3px,color:#0d6b40;
   style villages fill:none,stroke:#8b9080,stroke-width:1px,stroke-dasharray: 6 4
   class archery,forge,mansionhook,mansion,mechanisms,ancient,nether,porko,gibliria,endm,twisty,lorre,finale tentative
-  class camp,trial,hall,monument,mending complete
-  class bread,mystic inprogress
+  class camp,trial,hall,monument,mending,bread complete
+  class mystic inprogress
     </pre>
   </div>
   <div class="diagram-legend">
@@ -342,7 +342,7 @@ graph TD
     <h2>The Storylines</h2>
   </div>
 
-  <!-- Breaking Bread is the current node. To move one, add/remove
+  <!-- The Mystic Library is the current node. To move one, add/remove
        is-current on the relevant <section class="chapter"> and move the
        "Current" badge span — the nav's "Current" link follows automatically.
        A finished node gets is-complete, a "Complete" badge, and class="met"
@@ -396,8 +396,8 @@ graph TD
       <p class="leads-to">Leads to: <a href="#node-bread">Breaking Bread</a>, <a href="#node-shipwreck">Shipwreck &amp; Treasure</a>, <a href="#node-monument">The Drowned Monument</a></p>
     </section>
 
-    <section class="chapter is-current" id="node-bread">
-      <div class="chapter-kicker kicker">Requires: <a href="#node-camp">Founding the Camp</a> to start, <a href="#node-hall">Hall of Heroes</a> to finish <span class="current-badge">Current</span></div>
+    <section class="chapter is-complete" id="node-bread">
+      <div class="chapter-kicker kicker">Requires: <a href="#node-camp">Founding the Camp</a> to start, <a href="#node-hall">Hall of Heroes</a> to finish <span class="complete-badge">Complete</span></div>
       <h3 class="chapter-title">Breaking Bread</h3>
       <p class="chapter-story">The nearest village wants nothing to do with New Haven. Too many wandering bands have come through before with more interest in scavenging than settling, and right now the group looks exactly like one of them. Earning actual trust means showing up and doing something useful without asking for anything back first: a real road connecting the two settlements, and enough reinforcement — walls, lighting, whatever it takes — that the village stops losing its own people to mobs at night. Walls aren't proof, though. Bad Omen was never locked behind anything: any Illager Outpost gives up an Ominous Bottle, and there are always more outposts than raids anyone needs. So the group brings the raids to the village on purpose, three times over and at full intensity, to show the defenses hold under real pressure. Before the first raid, New Haven declares one villager the village leader and gives him a name of its own choosing. Through all of it, the leader matters more than anyone. If he falls, no amount of walls will convince anyone there that New Haven can keep them safe. Only once the village has seen New Haven stand with it does anyone there warm up at all, enough for its cleric, cartographer and fletcher to start trading, and for the cartographer to start pointing the way toward other settlements.</p>
       <div class="chapter-grid">
@@ -411,31 +411,31 @@ graph TD
             </li>
             <li><strong>Build out the village</strong>, as agreed in the group vote
               <ul>
-                <li>Housing / hotel district (apartment complex or similar)</li>
+                <li class="met">Housing / hotel district (apartment complex or similar)<span class="outcome">Done.</span></li>
                 <li class="met">Farming district<span class="outcome">Done.</span></li>
-                <li>Market district</li>
+                <li class="met">Market district<span class="outcome">Done.</span></li>
                 <li class="met">Town hall (mayor's office)<span class="outcome">Done.</span></li>
-                <li>Reinforcement against mob attacks (walls, lighting, or equivalent defenses)</li>
-                <li>Each build is claimed by one owner who leads it; anyone can help</li>
+                <li class="met">Reinforcement against mob attacks (walls, lighting, or equivalent defenses)<span class="outcome">Done.</span></li>
+                <li class="met">Each build is claimed by one owner who leads it; anyone can help<span class="outcome">Done.</span></li>
               </ul>
             </li>
             <li><strong>Before the first raid</strong>
               <ul>
-                <li>The village has at least 20 villagers</li>
-                <li>The group declares one villager the village leader, chooses his name, and name-tags him</li>
+                <li class="met">The village has at least 20 villagers<span class="outcome">Done.</span></li>
+                <li class="met">The group declares one villager the village leader, chooses his name, and name-tags him<span class="outcome">Done.</span></li>
               </ul>
             </li>
             <li><strong>Survive 3 maximum-level raids at the village</strong>
               <ul>
-                <li>At least 4 people take part in each raid</li>
-                <li>No more than 2 villagers are lost across all 3 raids, counting only villagers who were there before the first raid</li>
-                <li>The village leader survives</li>
+                <li class="met">At least 4 people take part in each raid<span class="outcome">Done.</span></li>
+                <li class="met">No more than 2 villagers are lost across all 3 raids, counting only villagers who were there before the first raid<span class="outcome">Done.</span></li>
+                <li class="met">The village leader survives<span class="outcome">Done.</span></li>
               </ul>
             </li>
             <li><strong>Record it in the <a href="#node-hall">Hall of Heroes</a></strong>
               <ul>
                 <li class="met">The Hall of Heroes is complete<span class="outcome">Done.</span></li>
-                <li>All 3 raids are recorded there, noting when each happened and who took part</li>
+                <li class="met">All 3 raids are recorded there, noting when each happened and who took part<span class="outcome">Done.</span></li>
               </ul>
             </li>
           </ul>

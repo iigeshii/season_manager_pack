@@ -1342,9 +1342,7 @@ const BLOCKED_PROFESSIONS = new Map([
   // type_family → the event that gives a fresh villager that profession
   ["armorer", "minecraft:become_armorer"],
   ["butcher", "minecraft:become_butcher"],
-  ["cleric", "minecraft:become_cleric"],
   ["farmer", "minecraft:become_farmer"],
-  ["fletcher", "minecraft:become_fletcher"],
   ["leatherworker", "minecraft:become_leatherworker"],
   ["librarian", "minecraft:become_librarian"],
   ["shepherd", "minecraft:become_sheperd"], // vanilla's spelling
@@ -1366,9 +1364,7 @@ const FOUR_VILLAGE_REFUSALS = ["Arm you? I've barely met you."];
 const TRADE_REFUSALS_BY_PROFESSION = {
   armorer: FOUR_VILLAGE_REFUSALS,
   butcher: TWO_VILLAGE_REFUSALS,
-  cleric: ["I'll bless your coin when this village is safe at night."],
   farmer: TWO_VILLAGE_REFUSALS,
-  fletcher: ["Arrows are for people the village trusts. Ask me again after the raids."],
   leatherworker: THREE_VILLAGE_REFUSALS,
   librarian: ["Books? Out here? Build us somewhere fit to read them first."],
   shepherd: THREE_VILLAGE_REFUSALS,
@@ -1424,6 +1420,31 @@ const RESTORED_PROFESSIONS = new Map([
       tag: "season:fisherman_restored",
       // The Drowned Monument (season_planner/index.html)
       message: "{who} looks at you for a long moment, then opens the stall again. Right-click again to trade.",
+    },
+  ],
+  // Breaking Bread (season_planner/index.html): the village's first three trades.
+  [
+    "cleric",
+    {
+      event: "minecraft:become_cleric",
+      tag: "season:cleric_restored",
+      message: "{who} murmurs a blessing over the village walls, then opens the stall. Right-click again to trade.",
+    },
+  ],
+  [
+    "cartographer",
+    {
+      event: "minecraft:become_cartographer",
+      tag: "season:cartographer_restored",
+      message: "{who} unrolls a fresh map of the roads beyond the village. Right-click again to trade.",
+    },
+  ],
+  [
+    "fletcher",
+    {
+      event: "minecraft:become_fletcher",
+      tag: "season:fletcher_restored",
+      message: "{who} hands you an arrow, fletching first: the village trusts New Haven now. Right-click again to trade.",
     },
   ],
 ]);

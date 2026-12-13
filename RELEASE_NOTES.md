@@ -276,3 +276,25 @@ regardless of when each piece was actually added:
 - **Closed portals send you back the way you came.** If you get through
   a Nether portal that's closed, you're returned through the portal you
   came in by, back in survival mode.
+
+## Season Manager v2.0.164 — Breaking Bread
+
+- **Breaking Bread is complete, and the village is trading.** The road
+  is in, the village is built out and walled, its leader came through
+  three full-strength raids, and it's all on record in the Hall of
+  Heroes. The village has seen New Haven stand with it, and three of
+  its stalls open again:
+  - **Cleric:** all the usual trades, and rotten flesh sells at twice
+    the usual rate (16 for an emerald).
+  - **Cartographer:** the usual trades, now with village maps to point
+    the way to other settlements. The Trial Chamber map stays on sale.
+    Woodland Mansion, Ocean Monument, Jungle Temple and Swamp Hut maps
+    aren't sold yet.
+  - **Fletcher:** all the usual trades.
+
+  The first time you right-click one of them, they reopen their stall
+  (as the fisherman did); right-click again to trade. They start again
+  as Novices.
+- **Breaking Bread counts as New Haven's first village.** The next
+  village has to be a kind the group hasn't done yet: Savanna, Snowy,
+  Taiga or Desert.
