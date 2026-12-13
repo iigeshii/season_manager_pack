@@ -2191,9 +2191,13 @@ following their owner) are left alone.
 /scriptevent season:temple
 ```
 
+Tells you your position, whether you're on the grounds and whether
+you're inside, the grounds' bounds, and how many stacks are stored for
+you.
+
 #### The Gallery (Precision, the yellow gate)
 
-The temple's first game room, under the south-west quarter (build 26 of
+The temple's first game room, under the south-west quarter (build 29 of
 the fabricator's temple; every place comes from its hooks file, copied
 into `scripts/temple/hooks.js` by `python scripts/copy_temple_hooks.py`,
 which takes the newest build). An archery contest.
@@ -2273,11 +2277,66 @@ Favor (`newhaven:wyatt_token`).
 /scriptevent season:gallery signs        unwaxes the score signs for 60 s, to apply glow ink
 ```
 
-Not built yet: the one-game-per-23-hours limit.
+#### The Fading Floor (Poise, the magenta gate)
 
-Tells you your position, whether you're on the grounds and whether
-you're inside, the grounds' bounds, and how many stacks are stored for
-you.
+The temple's second game room, under the south-east quarter (build 29).
+The Mending Rescue's Room 4 floor, turned into a contest: last one
+standing wins. It's the one room that can also be played solo.
+
+- **Getting in.** Step into the magenta gate in the Hall of Gates to go
+  to the Fading Floor's lock. The lock's own gate takes you back. While
+  a round is on, the hall gate sends nobody.
+- **Starting.** Press the button in the lock. Everyone standing in the
+  lock plays; nobody joins after that.
+  - **2 or more:** a contest starts at once.
+  - **Just you:** a form asks first: it's a solo round, you earn slivers
+    by how long you stay up. Only *Start solo* starts it; *Not now* (or
+    closing the form) changes nothing.
+
+  The bars open and the players cross the sandstone bridge onto the
+  purple glass. Once everyone is on the floor, the bridge goes, the bars
+  close and a 3-2-1 count runs on both wall clocks. Anyone not on the
+  floor within 30 seconds is out of the round.
+- **The round.** Tiles flash red for a second, then vanish. The rate
+  ramps up until 80% of the floor is gone (about 20 s in); vanished
+  tiles grow back after 10 seconds and others go, so the holes keep
+  moving. Standing on one tile for 2 seconds cracks it, so standing
+  still never wins. After 60 seconds nothing grows back and the floor
+  shrinks from the edge, one ring every 5 seconds (sudden death), so
+  it's all gone at about 2 minutes. Falling lands you in the shallow
+  pool below (no damage) and you're out; the pool's stairs lead to the
+  viewing gallery behind the glass, which never reaches the floor. Both
+  clocks count the seconds survived (held at 99). In a contest, each
+  fall is announced in chat with its place, and the action bar shows how
+  many are still up. Nobody can be hurt or knocked about in the room.
+- **The end.**
+  - **Solo:** ends when you fall. 30 s = 1 sliver, 60 s = 2, 90 s or
+    more = 3 (the most); under 30 s earns nothing. The clocks stop on
+    your time.
+  - **Contest:** ends when one player is left (they win) or nobody is.
+    Places go in reverse order of falling; players who fall in the same
+    instant share the better place (if the last two fall together, both
+    win). With N players still in the round, 1st place earns N slivers
+    down to 1 for last.
+
+  A contest down to one player before the floor starts fading (the
+  others didn't get on, or left) is played as a solo round. Results show
+  in a title and chat for 30 seconds, then everyone past the bars (pool,
+  viewing gallery, floor) goes back to the hall and the room resets:
+  every tile back, the bridge back, the bars shut, the clocks at 00.
+  Logging out or dying during a round puts you out, with no slivers.
+- **After a reload** the room resets once its chunks load, and anyone
+  past the bars is sent back to the hall.
+
+**Commands:**
+
+```
+/scriptevent season:floor              status: phase, players, tiles left
+/scriptevent season:floor test on|off  test mode: no slivers
+/scriptevent season:floor reset        stops any round (no slivers) and resets the room
+```
+
+Not built yet (both rooms): the one-game-per-23-hours limit.
 
 ### Village seals
 

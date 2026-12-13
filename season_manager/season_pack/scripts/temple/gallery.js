@@ -2,7 +2,8 @@ import * as mc from "@minecraft/server";
 import { world, system, ItemStack, BlockPermutation, EquipmentSlot } from "@minecraft/server";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
-import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
+import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
+import { overworld, now, playerById, send, ORDINAL, giveSlivers, makeClocks } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE GALLERY (Precision, the yellow gate)
@@ -84,7 +85,6 @@ const TARGETS_MULTIPLIER = 4; // targets up at once: 4 x (players + 1)
 const MAX_TARGETS = 40;
 const REPLACED = "season:gallery_replaced"; // [[x, y, z, typeId]] under live targets, for a reload
 const MIN_PLAYERS = 2;
-const SLIVER = "newhaven:wyatt_token_sliver";
 export const LOANER_LORE = "§7Loaned by the Overseer";
 const TEST_MODE = "season:gallery_test";
 const GATE_MESSAGE_TICKS = 60;
@@ -92,8 +92,6 @@ const WALK_IN_SECONDS = 30; // to walk through the open game gate
 const BARS = "minecraft:iron_bars";
 
 // ── Places (world) ──────────────────────────
-
-const overworld = () => world.getDimension(TEMPLE_DIMENSION);
 
 const hallGate = frameBox(HALL_GATE.trigger);
 const hallArrival = frameStand(HALL_GATE.arrival);
@@ -142,25 +140,11 @@ const boards = G.score_boards.map((b) => ({
   signs: b.signs_reading_order.map(frameBlock),
 }));
 
-const clocks = G.clocks.map((c) => ({
-  on: c.on ?? "minecraft:ochre_froglight",
-  off: c.off ?? "minecraft:black_concrete",
-  digits: c.digits_left_to_right.map((rows) => rows.map((row) => row.map(frameBlock))),
-}));
-const FONT = G.clock_font_3x5;
-
-function facingFrom(location, direction) {
-  const step = frameDirection(direction);
-  return { x: location.x + step.x * 5, y: location.y + 1.6, z: location.z + step.z * 5 };
-}
+const clocks = makeClocks(G.clocks, G.clock_font_3x5);
+const drawClocks = (seconds) => clocks.draw(seconds);
 
 const key = ({ x, y, z }) => `${x},${y},${z}`;
-const now = () => system.currentTick;
 const randomInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
-
-function send(player, location, direction) {
-  player.teleport(location, { dimension: overworld(), facingLocation: facingFrom(location, direction) });
-}
 
 const sendToHall = (player) => send(player, hallArrival, HALL_GATE.facing_into_room);
 
@@ -177,10 +161,6 @@ const gateMessageAt = new Map(); // player id → tick
 const testMode = () => world.getDynamicProperty(TEST_MODE) === true;
 const roomLoaded = () => overworld().getBlock(startButton) !== undefined;
 
-function playerById(id) {
-  return world.getAllPlayers().find((p) => p.id === id);
-}
-
 function participants() {
   const list = [];
   for (const [id, entry] of players) {
@@ -190,33 +170,7 @@ function participants() {
   return list;
 }
 
-// ── Clocks ──────────────────────────────────
-
-const shownDigits = clocks.map(() => [null, null]);
-
-function drawClocks(seconds) {
-  const text = String(Math.max(0, Math.min(99, seconds))).padStart(2, "0");
-  const dimension = overworld();
-  clocks.forEach((clock, c) => {
-    clock.digits.forEach((rows, d) => {
-      const ch = text[d];
-      if (shownDigits[c][d] === ch) return;
-      const was = shownDigits[c][d];
-      rows.forEach((row, r) => {
-        row.forEach((pixel, col) => {
-          const on = FONT[ch][r][col] === "#";
-          if (was !== null && (FONT[was][r][col] === "#") === on) return;
-          dimension.getBlock(pixel)?.setType(on ? clock.on : clock.off);
-        });
-      });
-      shownDigits[c][d] = ch;
-    });
-  });
-}
-
 // ── Signs ───────────────────────────────────
-
-const ORDINAL = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
 
 // The signs stay up for good, so glow ink an operator puts on them lasts:
 // a sign is only placed where one is missing, and the reset clears the
@@ -623,15 +577,9 @@ function endRound() {
   }
   writeSigns(results, "Final");
   const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}${pay ? `, ${n - s.place + 1} sliver${n - s.place + 1 === 1 ? "" : "s"}` : ""}`);
-  tell(`§6The Gallery, final standings:\n${lines.join("\n")}`);
+  tell(`§6The Gallery, final standings:\n${lines.join("\n")}${pay ? "" : "\n§7Test mode is on, so no slivers were paid (/scriptevent season:gallery test off)."}`);
   phase = "results";
   phaseEnds = now() + G.results_seconds * 20;
-}
-
-function giveSlivers(player, count) {
-  const container = player.getComponent("minecraft:inventory")?.container;
-  const left = container ? container.addItem(new ItemStack(SLIVER, count)) : new ItemStack(SLIVER, count);
-  if (left) player.dimension.spawnItem(left, player.location);
 }
 
 // Back to the hall for everyone on the deck or downrange, then reset.
@@ -649,7 +597,7 @@ function resetRoom() {
   restockChests();
   clearSigns();
   shownStandings = "";
-  shownDigits.forEach((d) => d.fill(null));
+  clocks.forget();
   drawClocks(G.round_seconds);
   const dimension = overworld();
   for (const entity of dimension.getEntities({ location: room.min, volume: { x: room.max.x - room.min.x + 1, y: room.max.y - room.min.y + 1, z: room.max.z - room.min.z + 1 } })) {
