@@ -682,11 +682,9 @@ model comes from the Walda kit in
 - **She can't be hurt, burned or renamed**, doesn't sleep, and doesn't
   need a job block. She isn't a villager, so raiders and zombies
   shouldn't go after her.
-- **`/function season/make_walda`**: look at the villager Walda (within
-  8 blocks) and run it. She's replaced by the new Walda in the same spot,
-  with the same name and facing. Any other Walda nearby is removed, so
-  there's only ever one. If she was sitting in a minecart, the cart stays
-  behind; break it.
+- **`/function season/make_walda`** creates Walda where you stand. Any
+  other Walda nearby is removed, so there's only ever one. It doesn't
+  touch any villager, including the old villager Walda.
 
 ### Elite mobs
 

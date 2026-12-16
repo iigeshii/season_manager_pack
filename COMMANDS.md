@@ -40,7 +40,7 @@ Nether portals have no switch of their own: they follow the [Mending Rescue phas
 | Command | What it does |
 |---|---|
 | `/function season/reset_cartographer` | Look at a cartographer within 8 blocks first. Replaces her with a fresh one (same name and facing) so she rolls new trades. |
-| `/function season/make_walda` | Look at the villager Walda within 8 blocks first. Replaces her with the new Walda (same name, facing and spot), who sells from a menu and stays in her office. |
+| `/function season/make_walda` | Creates Walda where you stand (removing any other Walda nearby). She sells from a menu and stays in her office. |
 | `/function season/summon_rescued_librarian` | Summons the rescued librarian (no trades yet) sitting in a minecart where you stand. |
 | `/function season/summon_mending_librarian` | Summons the Mending Librarian where you stand. |
 | `/function season/summon_froglight_cleric` | Summons the Froglight Cleric where you stand. |

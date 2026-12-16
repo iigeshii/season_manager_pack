@@ -10,8 +10,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 //  things a cartographer buys. Prices are fixed and nothing runs out.
 //  She can't be hurt or renamed, and she's kept inside her office.
 //
-//  /function season/make_walda, aimed at the villager Walda, swaps her
-//  for this one: same name and facing, same spot.
+//  /function season/make_walda creates her where you stand.
 // ─────────────────────────────────────────────
 
 const TYPE = "season:walda";
@@ -269,8 +268,8 @@ if (interact) {
 }
 
 // ── /function season/make_walda ─────────────
-// Same tag-then-scriptevent workaround as the other functions: aim at
-// the villager Walda (within 8 blocks) and run it.
+// Creates Walda where the player stands. Same tag-then-scriptevent
+// workaround as the other functions, so the script knows who ran it.
 
 system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (event.id !== "season:make_walda") return;
@@ -278,32 +277,14 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   for (const player of world.getPlayers({ tags: ["season:make_walda_pending"] })) {
     player.removeTag("season:make_walda_pending");
 
-    const hit = player
-      .getEntitiesFromViewDirection({ maxDistance: 8 })
-      .find((h) => h.entity.typeId === "minecraft:villager_v2" || h.entity.typeId === TYPE);
-    if (!hit) {
-      player.sendMessage("§cLook directly at the villager Walda (within 8 blocks), then run this again.");
-      continue;
-    }
-    if (hit.entity.typeId === TYPE) {
-      player.sendMessage("§eThat's already Walda.");
-      continue;
-    }
-
-    const old = hit.entity;
-    const name = old.nameTag || "Walda";
-    const { location, dimension } = old;
-    const rotation = old.getRotation();
-
+    const { location, dimension } = player;
     // Only ever one Walda.
     for (const other of dimension.getEntities({ type: TYPE })) other.remove();
 
-    old.remove();
     const walda = dimension.spawnEntity(TYPE, location);
-    walda.nameTag = name;
-    walda.setRotation(rotation);
+    walda.nameTag = "Walda";
 
-    player.sendMessage(`§a${name} is now New Haven's cartographer. Right-click her to open her shop.`);
-    console.warn(`[Walda] ${player.name} made ${name} at ${Math.floor(location.x)} ${Math.floor(location.y)} ${Math.floor(location.z)}`);
+    player.sendMessage("§aWalda is here. Right-click her to open her shop.");
+    console.warn(`[Walda] ${player.name} created Walda at ${Math.floor(location.x)} ${Math.floor(location.y)} ${Math.floor(location.z)}`);
   }
 });

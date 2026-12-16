@@ -39,11 +39,9 @@
         "width": 0.6,
         "height": 1.9
       },
+      // No minecraft:pushable_by_entity or pushable_by_block, so nothing
+      // can push her out of the office.
       "minecraft:physics": {},
-      "minecraft:pushable": {
-        "is_pushable": false,
-        "is_pushable_by_piston": false
-      },
       "minecraft:movement": {
         "value": 0.5
       },
