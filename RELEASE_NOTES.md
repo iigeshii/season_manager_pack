@@ -277,7 +277,7 @@ regardless of when each piece was actually added:
   a Nether portal that's closed, you're returned through the portal you
   came in by, back in survival mode.
 
-## Season Manager v2.0.164 — Breaking Bread
+## Season Manager v2.0.167 — Breaking Bread
 
 - **Breaking Bread is complete, and the village is trading.** The road
   is in, the village is built out and walled, its leader came through
