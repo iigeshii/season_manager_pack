@@ -279,6 +279,9 @@ as a Novice.
 `/function season/reset_cartographer` still swaps the cartographer you're
 looking at for a fresh one, whenever you need it.
 
+Walda, New Haven's own cartographer, doesn't use this table: she sells
+from a menu (see [Walda](#walda) below).
+
 **Don't restore these straight from vanilla.** Some professions come
 back with planned changes:
 
@@ -642,6 +645,48 @@ alone reliably resolves to the entity that was just created.
 Both functions require cheats to be enabled. Like the trade and recipe
 overrides above, this is data plus a small always-on watchdog, not
 gated by `enabled`/`scriptevent season:toggle`.
+
+### Walda
+
+Walda is New Haven's village cartographer and a character in the
+storyline. She's her own creature, `season:walda`
+([`entities/walda.json`](season_manager/season_pack/entities/walda.json)),
+not a villager, with her own model and texture in the resource pack
+(`entity/walda.entity.json`, `models/entity/walda.geo.json`,
+`textures/entity/walda.png`, `animations/walda.animation.json`). The
+model comes from the Walda kit in
+[`docs/characters/walda/`](docs/characters/walda/).
+
+- **Her shop.** Right-clicking her opens a menu
+  ([`scripts/walda.js`](season_manager/season_pack/scripts/walda.js))
+  instead of a trade screen. Everything is for sale from the start, at
+  fixed prices, and never runs out. Emeralds and compasses come from your
+  inventory, and you need one free inventory slot to buy.
+  - **Maps:** Plains, Desert, Savanna, Snowy and Taiga village maps
+    (8 emeralds and a compass each), the Trial Chamber map (12 emeralds
+    and a compass) and an empty map (7 emeralds).
+  - **Banners and frames:** a banner in any of the 16 colours
+    (2 emeralds), an item frame (7) and the Globe banner pattern (8).
+  - **Sell to Walda:** 24 paper, 11 glass panes or 1 compass for an
+    emerald.
+
+  A script can't make an explorer map itself, so the shop runs
+  `/loot give` with a small loot table for each one
+  (`loot_tables/walda/`). If the map can't be made, the price is given
+  back.
+- **She stays in her office**, the floor from -1453, -953 to -1445, -941
+  at y 69. She walks around inside it; if she ends up outside it, she's
+  moved back in within 2 seconds. A Walda more than 48 blocks from the
+  office (for example, one from a spawn egg in a test world) is left
+  where she is.
+- **She can't be hurt, burned or renamed**, doesn't sleep, and doesn't
+  need a job block. She isn't a villager, so raiders and zombies
+  shouldn't go after her.
+- **`/function season/make_walda`**: look at the villager Walda (within
+  8 blocks) and run it. She's replaced by the new Walda in the same spot,
+  with the same name and facing. Any other Walda nearby is removed, so
+  there's only ever one. If she was sitting in a minecart, the cart stays
+  behind; break it.
 
 ### Elite mobs
 
