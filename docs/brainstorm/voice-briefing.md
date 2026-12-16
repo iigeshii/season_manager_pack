@@ -21,7 +21,7 @@ ALREADY IN THE GAME (boosts)
 - Armor set bonuses: leather gives Speed, chainmail Haste, copper Regeneration. A "cave combo" (copper helmet, chainmail body, waxed copper lantern in the hotbar) gives Night Vision underground.
 
 TODAY'S IDEAS FROM THE GROUP (nothing decided)
-1. Wanda's letters: Wanda goes back to the town hall. Villagers died in the raids; she has relatives in other villages and asks us to deliver the news. She gives maps to those villages, leading to the 4 village storylines, each with its own raid. Open: how each village ties in once we arrive.
+1. Walda's letters: Walda goes back to the town hall. Villagers died in the raids; she has relatives in other villages and asks us to deliver the news. She gives maps to those villages, leading to the 4 village storylines, each with its own raid. Open: how each village ties in once we arrive.
 2. Back to the Nether: the other villager professions are imprisoned there and must be rescued. A key dropped in a raid leads to a chest in an ancient chamber with diamond gear. Maybe an evoker's spell left a portal open to the Nether and a bastion.
 3. Feedback on the librarian rescue: people liked the structure but want more of a search next time: find the place themselves and survive the Nether a bit on the way.
 4. Keep the Nether from being stripped: blocks are already safe (adventure mode), so the open question is chest loot, mob drops, piglin bartering and items lying around.

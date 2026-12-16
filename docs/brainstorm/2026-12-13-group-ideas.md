@@ -5,12 +5,12 @@ Nothing here is decided yet. The storyline that came out of Eric's voice
 brainstorm the same day is in
 [2026-12-13-storyline-notes.md](2026-12-13-storyline-notes.md).
 
-## 1. Wanda's letters: the road to the other villages
+## 1. Walda's letters: the road to the other villages
 
-- Put Wanda back in the town hall, at a fixed spot.
+- Put Walda back in the town hall, at a fixed spot.
 - During the raids, a few villagers were lost: raiders spawned inside the
   town hall and got some of them.
-- Wanda has relatives in other villages. She asks New Haven to find them and
+- Walda has relatives in other villages. She asks New Haven to find them and
   bring word of the fallen family members.
 - She hands over maps to those villages, which the group has to go and
   find. This leads into all the other village storylines (Savanna, Snowy,

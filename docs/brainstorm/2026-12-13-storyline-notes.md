@@ -6,7 +6,7 @@ been put to the group vote yet.
 
 ## The story in brief
 
-The Breaking Bread raids were not random. The pillagers took New Haven's key from Wanda's town hall, and they carried off the villagers everyone thought had died. Dropped war maps show they are heading for the other villages to collect the rest of the keys. Together the keys open a sealed door in the Temple of the Overseer. The captives are being worked in a Nether forge, and the group has to defend the villages, rescue the captives and get to the door first.
+The Breaking Bread raids were not random. The pillagers took New Haven's key from Walda's town hall, and they carried off the villagers everyone thought had died. Dropped war maps show they are heading for the other villages to collect the rest of the keys. Together the keys open a sealed door in the Temple of the Overseer. The captives are being worked in a Nether forge, and the group has to defend the villages, rescue the captives and get to the door first.
 
 ## How the story unfolds
 
@@ -21,9 +21,9 @@ The truth comes out in layers, so the group's goal changes as they play. Each vi
 After the raid, the group searches the grounds and can't find their fallen comrades. This is the first new node.
 
 - No bodies. Scripted clues spawn around the village, such as a torn robe at a workstation or a dropped emerald pouch. The group has to find them all to pass.
-- The war maps. In the search the group finds maps the pillagers dropped, with the other villages marked like a raid plan. They worry these villages are next. Wanda does not hand out maps; the group finds them.
-- Wanda's discovery. Wanda finds that New Haven's key is missing from the town hall. This is why the pillagers raided, and why they will raid the other villages.
-- Wanda still matters. She recognizes the marked villages as the places her relatives live.
+- The war maps. In the search the group finds maps the pillagers dropped, with the other villages marked like a raid plan. They worry these villages are next. Walda does not hand out maps; the group finds them.
+- Walda's discovery. Walda finds that New Haven's key is missing from the town hall. This is why the pillagers raided, and why they will raid the other villages.
+- Walda still matters. She recognizes the marked villages as the places her relatives live.
 
 ## The keys and the temple door
 
@@ -53,7 +53,7 @@ The pillagers put the villagers they steal to work in a forge, and the group res
 
 - The forge. It is the captives' prison and workplace, in the Nether. Rescuing captives can bring locked professions and trades back.
 - New Haven's key comes back with a rescued villager. During the raid, a captive grabbed the key and hid it on themselves. When the group frees them, they hand it over. Someone the group thought had died turns out to have saved the key.
-- Who that villager is. Not picked yet. Suggested: one of Wanda's relatives, or a villager the group knew from Breaking Bread.
+- Who that villager is. Not picked yet. Suggested: one of Walda's relatives, or a villager the group knew from Breaking Bread.
 
 ## The Overseer
 
@@ -69,8 +69,8 @@ The End comes later and is not part of this storyline.
 Decided:
 
 - The villagers thought dead in the raids were taken, and the group finds this out by searching after the raid.
-- The group finds the pillagers' dropped maps to the other villages; Wanda doesn't hand them out.
-- Wanda discovers New Haven's key is missing, which is the pillagers' motive.
+- The group finds the pillagers' dropped maps to the other villages; Walda doesn't hand them out.
+- Walda discovers New Haven's key is missing, which is the pillagers' motive.
 - The captives are put to work in a Nether forge, and the group rescues them.
 - The keys open something other than the forge.
 - A rescued villager returns New Haven's key (for now).
