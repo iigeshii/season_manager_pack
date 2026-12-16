@@ -9,7 +9,7 @@
     // Walda, New Haven's village cartographer. Her own creature, not a
     // villager: she sells from a menu (scripts/walda.js), so she has no
     // trade table, job block or schedule. She can't be hurt or renamed,
-    // and the script keeps her inside her office.
+    // and the script keeps her at her spot in the office.
     "components": {
       "minecraft:type_family": {
         "family": ["walda", "npc", "mob"]
@@ -42,24 +42,12 @@
       // No minecraft:pushable_by_entity or pushable_by_block, so nothing
       // can push her out of the office.
       "minecraft:physics": {},
+      // She stands at her spot in the office (scripts/walda.js) and only
+      // turns to look at people.
       "minecraft:movement": {
-        "value": 0.5
+        "value": 0
       },
       "minecraft:movement.basic": {},
-      "minecraft:jump.static": {},
-      "minecraft:navigation.walk": {
-        "can_open_doors": false,
-        "can_pass_doors": true,
-        "avoid_water": true,
-        "avoid_damage_blocks": true
-      },
-      "minecraft:behavior.random_stroll": {
-        "priority": 6,
-        "speed_multiplier": 0.6,
-        "xz_dist": 4,
-        "y_dist": 1,
-        "interval": 120
-      },
       "minecraft:behavior.look_at_player": {
         "priority": 7,
         "look_distance": 8,

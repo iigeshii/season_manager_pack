@@ -8,45 +8,37 @@ import { ActionFormData } from "@minecraft/server-ui";
 //  don't apply to her. Right-clicking her opens a shop menu with
 //  everything a cartographer sells, every village map included, and the
 //  things a cartographer buys. Prices are fixed and nothing runs out.
-//  She can't be hurt or renamed, and she's kept inside her office.
+//  She can't be hurt or renamed, and she stands at a fixed spot in her office.
 //
 //  /function season/make_walda creates her where you stand.
 // ─────────────────────────────────────────────
 
 const TYPE = "season:walda";
 
-// ── Her office ──────────────────────────────
+// ── Her spot ────────────────────────────────
 
-// The office floor; she walks freely inside it. Outside it, she's moved
-// back to the nearest spot inside. A Walda far from the office (say, one
-// spawned from an egg in a test world) is left alone.
-const OFFICE = { minX: -1453.14, maxX: -1445.38, minZ: -953.14, maxZ: -941.3, y: 69 };
-const OFFICE_MARGIN = 0.5; // how far inside the edge she's put back
-const LEAVE_ALONE_BEYOND = 48; // blocks from the office's centre
-const OFFICE_CHECK_TICKS = 40; // 2 s
+// She doesn't walk (entities/walda.json); she stands at her spot and turns
+// to look at people. If anything moves her off it, she's put back. A
+// Walda far from the office (say, one spawned from an egg in a test
+// world) is left alone.
+const SPOT = { x: -1446.7, y: 69, z: -942.5 };
+const OFF_SPOT = 0.3; // blocks she can be nudged before she's put back
+const LEAVE_ALONE_BEYOND = 48; // blocks from her spot
+const SPOT_CHECK_TICKS = 40; // 2 s
 
-const officeCentre = { x: (OFFICE.minX + OFFICE.maxX) / 2, z: (OFFICE.minZ + OFFICE.maxZ) / 2 };
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-function keepInOffice(walda) {
+function keepAtSpot(walda) {
   const { x, y, z } = walda.location;
-  if (Math.hypot(x - officeCentre.x, z - officeCentre.z) > LEAVE_ALONE_BEYOND) return;
-  const inside = x >= OFFICE.minX && x <= OFFICE.maxX && z >= OFFICE.minZ && z <= OFFICE.maxZ && Math.abs(y - OFFICE.y) < 1.5;
-  if (inside) return;
-  walda.teleport({
-    x: clamp(x, OFFICE.minX + OFFICE_MARGIN, OFFICE.maxX - OFFICE_MARGIN),
-    y: OFFICE.y,
-    z: clamp(z, OFFICE.minZ + OFFICE_MARGIN, OFFICE.maxZ - OFFICE_MARGIN),
-  });
+  if (Math.hypot(x - SPOT.x, z - SPOT.z) > LEAVE_ALONE_BEYOND) return;
+  if (Math.abs(x - SPOT.x) > OFF_SPOT || Math.abs(z - SPOT.z) > OFF_SPOT || Math.abs(y - SPOT.y) > 0.6) walda.teleport(SPOT);
 }
 
 system.runInterval(() => {
   try {
-    for (const walda of world.getDimension("overworld").getEntities({ type: TYPE })) keepInOffice(walda);
+    for (const walda of world.getDimension("overworld").getEntities({ type: TYPE })) keepAtSpot(walda);
   } catch (error) {
-    console.warn(`[Walda] Office check failed: ${error}`);
+    console.warn(`[Walda] Spot check failed: ${error}`);
   }
-}, OFFICE_CHECK_TICKS);
+}, SPOT_CHECK_TICKS);
 
 // ── What she sells and buys ─────────────────
 

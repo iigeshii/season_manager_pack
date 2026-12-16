@@ -674,11 +674,11 @@ model comes from the Walda kit in
   `/loot give` with a small loot table for each one
   (`loot_tables/walda/`). If the map can't be made, the price is given
   back.
-- **She stays in her office**, the floor from -1453, -953 to -1445, -941
-  at y 69. She walks around inside it; if she ends up outside it, she's
-  moved back in within 2 seconds. A Walda more than 48 blocks from the
-  office (for example, one from a spawn egg in a test world) is left
-  where she is.
+- **She stands at one spot in her office**, -1446.7, 69, -942.5. She
+  doesn't walk; she only turns to look at people. If anything moves her
+  off the spot, she's put back within 2 seconds. A Walda more than 48
+  blocks from it (for example, one from a spawn egg in a test world) is
+  left where she is.
 - **She can't be hurt, burned or renamed**, doesn't sleep, and doesn't
   need a job block. She isn't a villager, so raiders and zombies
   shouldn't go after her.
