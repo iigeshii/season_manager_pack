@@ -298,17 +298,4 @@ regardless of when each piece was actually added:
 - **Breaking Bread counts as New Haven's first village.** The next
   village has to be a kind the group hasn't done yet: Savanna, Snowy,
   Taiga or Desert.
-- **Walda has a shop of her own.** The village's cartographer sells
-  from a menu: right-click her and pick what you want. Everything is
-  there from the start and never runs out:
-  - **Maps:** all five village maps (Plains, Desert, Savanna, Snowy and
-    Taiga) for 8 emeralds and a compass, the Trial Chamber map for 12
-    emeralds and a compass, and empty maps for 7 emeralds.
-  - **Banners and frames:** banners in any colour (2 emeralds), item
-    frames (7) and the Globe banner pattern (8).
-  - **She buys, too:** 24 paper, 11 glass panes or a compass for an
-    emerald.
-- **Walda has a new look,** with her coat, scarf, monocle and map
-  satchel.
-- **Walda stays at her post.** She keeps to her spot in her office and
-  turns to greet whoever comes in. She can't be hurt or renamed.
+- **New character: Walda,** stationed in the Town Hall.
