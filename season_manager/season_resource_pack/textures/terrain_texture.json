@@ -21,6 +21,36 @@
     },
     "wakestone": {
       "textures": "textures/blocks/wakestone"
+    },
+    "seal_hearth": {
+      "textures": "textures/blocks/seal_hearth"
+    },
+    "seal_hearth_side": {
+      "textures": "textures/blocks/seal_hearth_side"
+    },
+    "seal_sun": {
+      "textures": "textures/blocks/seal_sun"
+    },
+    "seal_sun_side": {
+      "textures": "textures/blocks/seal_sun_side"
+    },
+    "seal_frost": {
+      "textures": "textures/blocks/seal_frost"
+    },
+    "seal_frost_side": {
+      "textures": "textures/blocks/seal_frost_side"
+    },
+    "seal_pines": {
+      "textures": "textures/blocks/seal_pines"
+    },
+    "seal_pines_side": {
+      "textures": "textures/blocks/seal_pines_side"
+    },
+    "seal_herd": {
+      "textures": "textures/blocks/seal_herd"
+    },
+    "seal_herd_side": {
+      "textures": "textures/blocks/seal_herd_side"
     }
   }
 }

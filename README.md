@@ -2035,6 +2035,46 @@ picked up and not placed again: who mined each, where from, and when
 handed to someone else stays under the player who mined it. The last 20
 pickups are kept.
 
+### Village seals
+
+The five seals from the storyline, one per village, as placeable blocks
+(`newhaven:seal_<name>`). They're meant to be placed at set spots in the
+Temple of the Overseer to open its gate; that part isn't built yet.
+
+| Block | Seal | Village |
+|---|---|---|
+| `newhaven:seal_hearth` | Seal of the Hearth (a wheat sheaf) | Plains (New Haven) |
+| `newhaven:seal_sun` | Seal of the Sun (a sun disc) | Desert |
+| `newhaven:seal_frost` | Seal of Frost (a snowflake) | Snowy |
+| `newhaven:seal_pines` | Seal of the Pines (a pinecone) | Taiga |
+| `newhaven:seal_herd` | Seal of the Herd (a horn) | Savanna |
+
+Each is a low, round tablet (14×3×14 pixels) with its symbol on top,
+sharing one model
+([`models/blocks/season_seal.geo.json`](season_manager/season_resource_pack/models/blocks/season_seal.geo.json)).
+They're story items, so they're handed out with `/give` and aren't in
+the creative menu. Anyone can mine one (it drops itself) and place it
+again. Explosions don't destroy them, and they glow faintly (light 5).
+
+**They're animated.** A glimmer runs around every seal's rim, and each
+symbol moves in its own way: the sun's rays take turns to shine while
+its core pulses, a wave of light runs out along the snowflake while ice
+sparkles wink, the wheat flickers like embers, light rises through the
+amber pinecone, and a shine slides along the horn. The top texture
+(`textures/blocks/seal_<name>.png`) is 16 frames stacked vertically,
+3 ticks each (a 2.4-second loop, `textures/flipbook_textures.json`); the
+edge (`seal_<name>_side.png`) doesn't move.
+
+The art is placeholder, drawn by
+[`scripts/seal_textures.py`](scripts/seal_textures.py) (run
+`python scripts/seal_textures.py` to redraw all ten files). The brief for
+the real artwork is in
+[`docs/brainstorm/2026-12-15-seal-art-brief.md`](docs/brainstorm/2026-12-15-seal-art-brief.md).
+Real art can replace a top as a single 16×16 image (then take its entry
+out of `flipbook_textures.json`) or as its own 16-frame strip. The
+symbol has to fit the rounded shape: the top 2 and bottom 2 rows and the
+outer 2 columns are cut off at the corners.
+
 ### Pausing/resuming
 
 The cleanup sweep and banned-mob despawning can be toggled off without

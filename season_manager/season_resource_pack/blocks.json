@@ -23,5 +23,20 @@
   },
   "newhaven:wakestone": {
     "sound": "stone"
+  },
+  "newhaven:seal_hearth": {
+    "sound": "stone"
+  },
+  "newhaven:seal_sun": {
+    "sound": "stone"
+  },
+  "newhaven:seal_frost": {
+    "sound": "stone"
+  },
+  "newhaven:seal_pines": {
+    "sound": "stone"
+  },
+  "newhaven:seal_herd": {
+    "sound": "stone"
   }
 }

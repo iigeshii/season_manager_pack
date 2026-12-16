@@ -1,0 +1,109 @@
+# The village sieges (brainstorm, 2026-12-15)
+
+Eric's planning session for the next big event, after Breaking Bread.
+Builds on the [storyline notes](2026-12-13-storyline-notes.md), which
+called them keys; the story now calls them seals. Not yet put to the
+group vote.
+
+## The event in brief
+
+The pillagers' war map marks four villages: Savanna, Snowy, Taiga and
+Desert. Each village guards a seal, and the pillagers are collecting
+them. New Haven's seal (Plains) was taken from the town hall vault in
+the Breaking Bread raid. The group travels to each village, warns it,
+and defends it in a scripted siege. If the pillagers get away with a
+village's seal, it's lost, and the group has to recover it later.
+
+## Each village, step by step
+
+1. **Warn them.** Find the village and talk to Walda's relative there, a
+   fixed character like Walda. The warning shows where the seal is kept.
+2. **Prepare.** Fortify the village and stock up. When the siege happens
+   is part of event planning.
+3. **The siege.** An admin starts it when the group is ready (for
+   example `/scriptevent season:siege start snowy`).
+4. **Saved or lost.** The story goes on either way.
+
+## The siege
+
+Decided:
+
+- **Scripted, not a vanilla raid.** The pack spawns the waves itself,
+  like the dungeon rooms, so it controls what comes in each wave, scales
+  it to the number of players, and makes the raiders tougher (the elite
+  mob pattern: better gear, effects, health).
+- **Seal-seekers.** Some raiders in each wave are marked thieves (named,
+  glowing). They ignore players and go for the seal. The rest fight
+  normally. The seal is a target the mobs walk to on their own, so they
+  find their way through the village.
+- **The point of no return is the pedestal.** A seeker that reaches it
+  starts prying the seal loose, with visible progress, so the group
+  has a few seconds to stop it.
+- **Seekers flee with the seal.** A seeker that gets it runs for the
+  edge of the village. Killing it in time is the group's last chance.
+- **Every village's siege is different** (see the seals below).
+
+Leaning (recommended, not confirmed):
+
+- **A dropped seal is a race.** When a fleeing seeker dies, the seal
+  drops where it fell, glowing, and chat says where. Other seekers head
+  for it; the first player to reach it recovers it, and it goes back on
+  the pedestal. A seeker that reaches it first flees with it again. The
+  seal is lost only if a seeker carrying it gets out of the village.
+  (Considered and set aside: the seal snapping straight back, too quiet;
+  a player carrying it home, which opens loopholes like chests and lava.)
+
+## Lost seals
+
+- The pack keeps track of which seals were saved and which were lost.
+- Lost seals have to be recovered later. That ties into the Nether
+  forge arc, where the captives are.
+- New Haven's seal is already lost.
+
+## The seals
+
+One per village, each with its own look and its own siege twist.
+Working names; the art brief is in
+[2026-12-15-seal-art-brief.md](2026-12-15-seal-art-brief.md).
+
+| Village | Seal | Look | Siege twist |
+|---|---|---|---|
+| Plains (New Haven) | Seal of the Hearth | Wheat sheaf, warm gold | Already stolen |
+| Desert | Seal of the Sun | Sandstone and gold, a sun disc | Husks join, seekers come over the dunes |
+| Snowy | Seal of Frost | Blue ice, a snowflake | Strays slow you, powder snow at the approaches |
+| Taiga | Seal of the Pines | Spruce and amber, a pinecone or wolf | A siege at dusk, with hostile wolves |
+| Savanna | Seal of the Herd | Acacia and terracotta, a horn or a horse | Extra ravagers charging across open ground |
+
+**Hostile wolves (Taiga).** Wolves are neutral in vanilla, but the pack
+can give only the wolves it spawns a raid setup: they attack players,
+stay angry, can't be tamed mid-fight, and count toward the wave. Normal
+wolves and tamed dogs are unchanged, and tamed dogs will fight them.
+Possible look: named "Pillager Hound", glowing, and maybe a darker wolf
+type (not yet checked whether the pack can choose it).
+
+**At the temple door.** Each keyhole could carry its seal's symbol, so
+the group can see which seals they hold and which are missing.
+
+## Pass criteria (per village)
+
+Draft, for Eric to confirm:
+
+- The village is found and Walda's relative there is warned
+- The village is fortified against the siege
+- At least 4 people take part in the siege (see the Commonhold Ethos)
+- The group survives every wave of the siege; it passes whether the
+  seal is saved or lost
+- The siege is recorded in the Hall of Heroes, noting when it happened,
+  who took part, and whether the seal was saved or lost
+
+The existing village nodes (for example Wool and Frost) also ask for
+the cartographer's map and a trade route; whether those stay is open.
+
+## Open
+
+- Should hostile wolves attack villagers too, or only players?
+- Who Walda's relative is in each village.
+- How the seals are shown in the game: an item, a small model on the
+  pedestal, or both.
+- Whether saving a seal also unlocks something (as Breaking Bread
+  restored trades).

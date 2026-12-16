@@ -28,5 +28,35 @@
     "atlas_tile": "wakestone",
     "ticks_per_frame": 8,
     "frames": 8
+  },
+  {
+    "flipbook_texture": "textures/blocks/seal_hearth",
+    "atlas_tile": "seal_hearth",
+    "ticks_per_frame": 3,
+    "frames": 16
+  },
+  {
+    "flipbook_texture": "textures/blocks/seal_sun",
+    "atlas_tile": "seal_sun",
+    "ticks_per_frame": 3,
+    "frames": 16
+  },
+  {
+    "flipbook_texture": "textures/blocks/seal_frost",
+    "atlas_tile": "seal_frost",
+    "ticks_per_frame": 3,
+    "frames": 16
+  },
+  {
+    "flipbook_texture": "textures/blocks/seal_pines",
+    "atlas_tile": "seal_pines",
+    "ticks_per_frame": 3,
+    "frames": 16
+  },
+  {
+    "flipbook_texture": "textures/blocks/seal_herd",
+    "atlas_tile": "seal_herd",
+    "ticks_per_frame": 3,
+    "frames": 16
   }
 ]

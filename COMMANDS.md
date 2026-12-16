@@ -158,6 +158,18 @@ Up to 10, the world's ticking area limit (shared with any made by hand). Anyone 
 | `/scriptevent season:wakestones` | Lists the Wakestones running now (where, which dimension, who placed each), then Wakestones picked up and not placed again (who, from where, when). |
 | `/tickingarea list all-dimensions` | Vanilla: every ticking area in the world. Wakestones show as `wakestone x y z`. The world allows 10 in all. |
 
+## Village seals
+
+Placeable story blocks, one per village, for the temple gate (not built yet).
+
+| Command | What it does |
+|---|---|
+| `/give <player> newhaven:seal_hearth` | Seal of the Hearth (Plains, New Haven). |
+| `/give <player> newhaven:seal_sun` | Seal of the Sun (Desert). |
+| `/give <player> newhaven:seal_frost` | Seal of Frost (Snowy). |
+| `/give <player> newhaven:seal_pines` | Seal of the Pines (Taiga). |
+| `/give <player> newhaven:seal_herd` | Seal of the Herd (Savanna). |
+
 ## Always on (no command)
 
 - Banned mobs (iron golems, piglins, brutes, zombified piglins) removed on spawn.

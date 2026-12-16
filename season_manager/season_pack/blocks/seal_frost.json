@@ -1,0 +1,56 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:block": {
+    "description": {
+      "identifier": "newhaven:seal_frost",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.season_seal",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "seal_frost_side",
+          "render_method": "opaque",
+          "face_dimming": false,
+          "ambient_occlusion": 0
+        },
+        "up": {
+          "texture": "seal_frost",
+          "render_method": "opaque",
+          "face_dimming": false,
+          "ambient_occlusion": 0
+        }
+      },
+      "minecraft:item_visual": {
+        "geometry": "geometry.season_seal",
+        "material_instances": {
+          "*": {
+            "texture": "seal_frost_side",
+            "render_method": "opaque"
+          },
+          "up": {
+            "texture": "seal_frost",
+            "render_method": "opaque"
+          }
+        }
+      },
+      "minecraft:collision_box": {
+        "origin": [-7, 0, -7],
+        "size": [14, 3, 14]
+      },
+      "minecraft:selection_box": {
+        "origin": [-7, 0, -7],
+        "size": [14, 3, 14]
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.5
+      },
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:light_emission": 5,
+      "minecraft:light_dampening": 0,
+      "minecraft:map_color": "#3f6496"
+    }
+  }
+}
