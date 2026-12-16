@@ -277,7 +277,7 @@ regardless of when each piece was actually added:
   a Nether portal that's closed, you're returned through the portal you
   came in by, back in survival mode.
 
-## Season Manager v2.0.167 — Breaking Bread
+## Season Manager v2.0.167–v2.0.172 — Breaking Bread
 
 - **Breaking Bread is complete, and the village is trading.** The road
   is in, the village is built out and walled, its leader came through
@@ -298,10 +298,7 @@ regardless of when each piece was actually added:
 - **Breaking Bread counts as New Haven's first village.** The next
   village has to be a kind the group hasn't done yet: Savanna, Snowy,
   Taiga or Desert.
-
-## Season Manager v2.0.169 — Walda's Shop
-
-- **Walda has a shop of her own.** New Haven's cartographer now sells
+- **Walda has a shop of her own.** The village's cartographer sells
   from a menu: right-click her and pick what you want. Everything is
   there from the start and never runs out:
   - **Maps:** all five village maps (Plains, Desert, Savanna, Snowy and
@@ -313,5 +310,5 @@ regardless of when each piece was actually added:
     emerald.
 - **Walda has a new look,** with her coat, scarf, monocle and map
   satchel.
-- **Walda stays in her office.** She can't be hurt or renamed, and she
-  doesn't wander off.
+- **Walda stays at her post.** She keeps to her spot in her office and
+  turns to greet whoever comes in. She can't be hurt or renamed.
