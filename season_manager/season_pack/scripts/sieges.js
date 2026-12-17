@@ -283,6 +283,20 @@ function title(text, subtitle) {
   }
 }
 
+// The raid horn, played to each player near the siege where they stand
+// (like a vanilla raid's), so everyone hears it loud and clear, not just
+// those near the pedestal.
+function horn() {
+  if (!siege) return;
+  for (const player of playersNear(centre(siege.pedestal), PRESENCE_RADIUS + 32)) {
+    try {
+      player.playSound("raid.horn", { volume: 1 });
+    } catch {
+      // gone
+    }
+  }
+}
+
 function actionBar(text) {
   if (!siege) return;
   for (const player of playersNear(centre(siege.pedestal))) {
@@ -594,7 +608,7 @@ function begin(player, village, dimension, pedestal) {
   setKeepInventory(true);
   persist();
 
-  sound(dimension, "raid.horn", centre(pedestal));
+  horn();
   title("§6Siege!", `§eProtect the ${config.sealName}`);
   tell(
     `§6The ${config.sealName} stands at ${posText(sealPos)}. §7Seal-seekers will come for it. ` +
@@ -634,7 +648,7 @@ function spawnWave() {
   const from = directionName(siege.side);
   title(`§cWave ${siege.wave} of ${total}`, `§7From the ${from}`);
   tell(`§cWave ${siege.wave} of ${total} is coming ${config.approach} from the ${from}.`);
-  sound(dimension, "raid.horn", centre(siege.pedestal));
+  horn();
 }
 
 // The wave's side first; if that's water or not loaded, any side, then
@@ -897,7 +911,7 @@ function loseSeal(dimension, carrier) {
   for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) armSeeker(seeker);
   persist();
 
-  sound(dimension, "raid.horn", centre(siege.pedestal));
+  horn();
   title("§4Seal lost", "§7The thief got away");
   tell(`§4The thief escaped with the ${config.sealName}. §7The siege goes on: survive the remaining waves.`);
 }
@@ -1003,7 +1017,8 @@ function finish(byAdmin) {
   rewardDefenders(dimension);
   replaceVillagers(dimension);
 
-  sound(dimension, lost ? "raid.horn" : "random.levelup", centre(siege.pedestal));
+  if (lost) horn();
+  else sound(dimension, "random.levelup", centre(siege.pedestal));
   if (lost) title("§6Siege over", "§7The seal is lost");
   else title("§aSeal saved!", "§7The siege is over");
   const who = [...siege.participants].sort().join(", ") || "nobody";

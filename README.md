@@ -2104,7 +2104,9 @@ bed) keeps that one. The old spawn point is kept on the player
 (`season:siege_spawn_backup`) until it's put back.
 
 **Waves.** Ten waves, each from a different side, announced on screen
-with the direction. A vanilla raid on Normal has 5 waves of illagers (4,
+with the direction and the raid horn. The horn (also at the start, when
+the seal is lost, and at a lost ending) plays to each player within 96
+blocks of the pedestal where they stand, so everyone hears it clearly. A vanilla raid on Normal has 5 waves of illagers (4,
 5, 4, 8 and 10 mobs) and doesn't grow with players. The siege runs each
 of those waves twice, always in full, so even a small group meets the
 whole raid: the witches, the evoker, the ridden ravager. The desert
