@@ -56,6 +56,9 @@ import { world, system, BlockPermutation, GameMode } from "@minecraft/server";
 const OVERWORLD = "minecraft:overworld";
 const MARKER = "season:seal_marker";
 const MOB_TAG = "season:siege_mob";
+// Camel husks: removed with the siege, but not counted as mobs left to
+// kill, since one whose riders are dead is passive and would hold up the end.
+const MOUNT_TAG = "season:siege_mount";
 const SEEKER_TAG = "season:siege_seeker";
 const START_TAG = "season:siege_start_pending";
 
@@ -90,12 +93,17 @@ const VILLAGES = {
     seal: "newhaven:seal_sun",
     sealName: "Seal of the Sun",
     pedestal: "minecraft:chiseled_sandstone",
-    // Twist: husks join, and each wave comes over the dunes from one side.
+    // Twist: the desert's own undead join (husks, parched, and camel
+    // husks with their riders in the last wave), and each wave comes over
+    // the dunes from one side.
     waves: [
-      [W("pillager", 2, 1), W("vindicator", 1), W("husk", 2, 1), W("seeker", 1)],
-      [W("pillager", 3, 1), W("vindicator", 1, 0.5), W("husk", 3, 1), W("witch", 1), W("seeker", 2)],
-      [W("pillager", 3, 1), W("vindicator", 2, 0.5), W("husk", 4, 1), W("ravager", 1), W("seeker", 2)],
-      [W("pillager", 4, 1), W("vindicator", 3, 0.5), W("husk", 5, 1), W("evoker", 1), W("ravager", 1), W("seeker", 3)],
+      [W("pillager", 2, 1), W("vindicator", 1), W("husk", 2, 1), W("parched", 1, 0.5), W("seeker", 1)],
+      [W("pillager", 3, 1), W("vindicator", 1, 0.5), W("husk", 3, 1), W("parched", 1, 0.5), W("witch", 1), W("seeker", 2)],
+      [W("pillager", 3, 1), W("vindicator", 2, 0.5), W("husk", 4, 1), W("parched", 1, 0.5), W("ravager", 1), W("seeker", 2)],
+      [
+        W("pillager", 4, 1), W("vindicator", 3, 0.5), W("husk", 5, 1), W("parched", 1, 0.5),
+        W("camel_husk", 2), W("evoker", 1), W("ravager", 1), W("seeker", 3),
+      ],
     ],
     spawnArc: 100, // degrees: how wide the side a wave comes from is
     approach: "over the dunes", // "Wave 2 of 4 is coming <approach> from the east"
@@ -112,11 +120,11 @@ const SEAL_ORDER = [
   ["savanna", "Seal of the Herd"],
 ];
 
-// How far out each mob type appears. Husks start closer: vanilla zombies
-// only notice what's near them. Illagers, witches and ravagers get the
+// How far out each mob type appears. Husks and parched start closer:
+// vanilla zombies and skeletons only notice what's near them. Illagers, witches and ravagers get the
 // vanilla raid setup (minecraft:spawn_for_raid), which walks them into the
 // village.
-const SPAWN_DISTANCE = { husk: [22, 28], default: [36, 44] };
+const SPAWN_DISTANCE = { husk: [22, 28], parched: [22, 28], default: [36, 44], fallback: [16, 28] };
 const RAID_EVENT_TYPES = new Set(["pillager", "vindicator", "evoker", "witch", "ravager"]);
 const HELMET_TYPES = new Set(["pillager", "vindicator", "seeker"]);
 
@@ -466,7 +474,7 @@ function begin(player, village, dimension, pedestal) {
   persist();
 
   sound(dimension, "raid.horn", centre(pedestal));
-  title(`§6The siege of the ${config.name} village`, `§eProtect the ${config.sealName}`);
+  title("§6Siege!", `§eProtect the ${config.sealName}`);
   tell(
     `§6The ${config.sealName} stands at ${posText(sealPos)}. §7Seal-seekers will come for it. ` +
       `If one gets out of the village with it, it's lost. First wave in ${FIRST_WAVE_TICKS / 20} seconds.`,
@@ -488,13 +496,19 @@ function spawnWave() {
   for (const { type, base, perPlayer } of entries) {
     const count = base + Math.floor(perPlayer * scale);
     for (let i = 0; i < count; i++) {
-      const spot = spawnSpot(dimension, siege.side, config.spawnArc, SPAWN_DISTANCE[type] ?? SPAWN_DISTANCE.default);
+      const range = SPAWN_DISTANCE[type] ?? SPAWN_DISTANCE.default;
+      // The wave's side first; if that's water or not loaded, any side,
+      // then closer in.
+      const spot =
+        spawnSpot(dimension, siege.side, config.spawnArc, range) ??
+        spawnSpot(dimension, siege.side, 360, range) ??
+        spawnSpot(dimension, siege.side, 360, SPAWN_DISTANCE.fallback);
       if (!spot) {
         missed++;
         continue;
       }
-      spawnSiegeMob(dimension, type, spot);
-      spawned++;
+      if (spawnSiegeMob(dimension, type, spot)) spawned++;
+      else missed++;
     }
   }
   siege.wave++;
@@ -507,12 +521,24 @@ function spawnWave() {
   title(`§cWave ${siege.wave} of ${total}`, `§7From the ${from}`);
   tell(`§cWave ${siege.wave} of ${total} is coming ${config.approach} from the ${from}.`);
   sound(dimension, "raid.horn", centre(siege.pedestal));
-  if (missed) tellOperators(`Wave ${siege.wave}: ${missed} of ${spawned + missed} mobs found no spawn spot (unloaded or no ground).`);
+  if (missed) tellOperators(`Wave ${siege.wave}: ${missed} of ${spawned + missed} mobs weren't placed (no ground or not loaded, or the spawn failed).`);
 }
 
+// Returns false if the game has no such mob.
 function spawnSiegeMob(dimension, type, spot) {
   const seeker = type === "seeker";
-  const mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : `minecraft:${type}`, spot);
+  let mob;
+  try {
+    mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : `minecraft:${type}`, spot);
+  } catch (error) {
+    tellOperators(`Couldn't spawn ${type}: ${error}`);
+    return false;
+  }
+  if (type === "camel_husk") {
+    mob.addTag(MOUNT_TAG);
+    system.runTimeout(() => mountRiders(dimension, mob), 5);
+    return true;
+  }
   mob.addTag(MOB_TAG);
   if (RAID_EVENT_TYPES.has(type) || seeker) {
     try {
@@ -539,6 +565,36 @@ function spawnSiegeMob(dimension, type, spot) {
       // gone
     }
   }, 2);
+  return true;
+}
+
+// A camel husk normally arrives with a husk and a parched riding it. Tag
+// whoever is riding; if nobody is, seat a husk and a parched ourselves.
+function mountRiders(dimension, camel) {
+  if (!camel.isValid()) return;
+  const rideable = camel.getComponent("minecraft:rideable");
+  let riders = [];
+  try {
+    riders = rideable?.getRiders() ?? [];
+  } catch {
+    // no rider list
+  }
+  if (riders.length === 0 && rideable) {
+    for (const type of ["husk", "parched"]) {
+      try {
+        const rider = dimension.spawnEntity(`minecraft:${type}`, camel.location);
+        rideable.addRider(rider);
+        riders.push(rider);
+      } catch {
+        // full, or no such mob
+      }
+    }
+  }
+  for (const rider of riders) {
+    if (!rider.isValid() || rider.hasTag(MOB_TAG)) continue;
+    rider.addTag(MOB_TAG);
+    rider.addEffect("resistance", EFFECT_TICKS, { amplifier: 0, showParticles: false });
+  }
 }
 
 function siegeMobs(dimension) {
@@ -560,7 +616,6 @@ function takeSeal(dimension, seeker) {
   seeker.removeTag(SEEKER_TAG);
   seeker.triggerEvent("season:become_siege_carrier");
   seeker.nameTag = "§cSeal thief";
-  seeker.addEffect("speed", EFFECT_TICKS, { amplifier: 1, showParticles: false });
   try {
     seeker.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${config.seal}`);
   } catch {
@@ -570,7 +625,7 @@ function takeSeal(dimension, seeker) {
   persist();
 
   sound(dimension, "mob.evocation_illager.prepare_attack", seeker.location);
-  title(`§cThe ${config.sealName} is taken!`, "§eStop the thief before it leaves the village");
+  title("§cSeal taken!", "§eStop the thief");
   tell(`§cA seal thief has the ${config.sealName} and is running for the ${directionName(siege.side)} edge of the village!`);
 }
 
@@ -594,7 +649,7 @@ function dropSeal(dimension, where) {
   persist();
 
   sound(dimension, "random.anvil_land", centre(spot));
-  title(`§aThe thief is down!`, `§eHold the ${config.sealName} until the siege ends`);
+  title("§aThief down!", "§eGuard the seal");
   tell(`§aThe ${config.sealName} fell at ${posText(spot)}. §7Seekers will try to take it again. It goes back on its pedestal when the siege is over.`);
 }
 
@@ -623,7 +678,7 @@ function loseSeal(dimension, carrier) {
   persist();
 
   sound(dimension, "raid.horn", centre(siege.pedestal));
-  title(`§4The ${config.sealName} is lost`, "§7The thief got away");
+  title("§4Seal lost", "§7The thief got away");
   tell(`§4The thief escaped with the ${config.sealName}. §7The siege goes on: survive the remaining waves.`);
 }
 
@@ -686,6 +741,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
 
 function removeSiegeEntities(dimension) {
   for (const mob of siegeMobs(dimension)) mob.remove();
+  for (const mount of dimension.getEntities({ tags: [MOUNT_TAG] })) mount.remove();
   for (const marker of dimension.getEntities({ type: MARKER })) marker.remove();
 }
 
@@ -706,6 +762,9 @@ function finish(byAdmin) {
   removeEntity(siege.anchorId);
   removeEntity(siege.exitId);
 
+  // Camel husks left without riders go with the siege.
+  for (const mount of dimension.getEntities({ tags: [MOUNT_TAG] })) mount.remove();
+
   const lost = siege.sealState === "lost";
   if (!lost) {
     if (siege.sealState === "dropped") setBlock(dimension, siege.sealPos, "minecraft:air");
@@ -718,8 +777,8 @@ function finish(byAdmin) {
   setPedestal(siege.village, { pedestal: siege.pedestal, seal: lost ? null : siege.sealPos });
 
   sound(dimension, lost ? "raid.horn" : "random.levelup", centre(siege.pedestal));
-  if (lost) title("§6The siege is over", `§7The ${config.sealName} is lost`);
-  else title(`§aThe ${config.sealName} is safe!`, "§7The siege is over");
+  if (lost) title("§6Siege over", "§7The seal is lost");
+  else title("§aSeal saved!", "§7The siege is over");
   const who = [...siege.participants].sort().join(", ") || "nobody";
   tell(`§6The ${config.name} siege is over. The ${config.sealName} was ${lost ? "§4lost" : "§asaved"}§6. §7Defenders: ${who}.`);
   tellOperators(`${config.name} siege finished${byAdmin ? " by an admin" : ""}: seal ${lost ? "lost" : "saved"}.`);
@@ -825,7 +884,7 @@ world.beforeEvents.playerPlaceBlock?.subscribe((event) => {
 // Siege mobs and markers that load with no siege running are leftovers.
 world.afterEvents.entityLoad.subscribe(({ entity }) => {
   if (siege || !entity.isValid()) return;
-  if (entity.typeId === MARKER || entity.hasTag(MOB_TAG)) entity.remove();
+  if (entity.typeId === MARKER || entity.hasTag(MOB_TAG) || entity.hasTag(MOUNT_TAG)) entity.remove();
 });
 
 system.runTimeout(() => {

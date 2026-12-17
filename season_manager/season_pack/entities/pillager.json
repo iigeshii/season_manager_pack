@@ -610,7 +610,7 @@
         "minecraft:behavior.melee_box_attack": {
           "priority": 2,
           "track_target": true,
-          "speed_multiplier": 1.2
+          "speed_multiplier": 1
         },
         "minecraft:follow_range": {
           "value": 128,

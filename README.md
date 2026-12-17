@@ -74,7 +74,8 @@ of the same commit.
 
 ## Usage
 
-Short list of every command: [COMMANDS.md](COMMANDS.md).
+Short list of every command: [COMMANDS.md](COMMANDS.md), split by feature into
+[`docs/commands/`](docs/commands/).
 
 ### Cleanup sequence
 
@@ -1292,10 +1293,10 @@ decides when [Nether portals](#nether-portals) are open. A run is
 `start`, players gather in Room 1 and go into the first airlock (which
 starts the run), the airlocks move it on room by room, and the finale
 ends it. Nothing else needs typing. The step-by-step run sheet is in
-[COMMANDS.md](COMMANDS.md). Code in
+[docs/commands/mending-rescue.md](docs/commands/mending-rescue.md). Code in
 [`scripts/dungeon/mending_rescue.js`](season_manager/season_pack/scripts/dungeon/mending_rescue.js).
 All commands are `scriptevent season:mending_rescue <word>`, run from
-chat. Quick list in [COMMANDS.md](COMMANDS.md).
+chat. Quick list in [docs/commands/mending-rescue.md](docs/commands/mending-rescue.md).
 
 **Dungeon layout.** Every room, airlock and checkpoint comes from
 [`scripts/dungeon/layout.js`](season_manager/season_pack/scripts/dungeon/layout.js),
@@ -2093,16 +2094,22 @@ next to the admin. The first wave comes 10 seconds later.
 with the direction. Each wave grows with the number of players within
 64 blocks of the pedestal (up to 8):
 
-| Wave | Pillagers | Vindicators | Husks | Also | Seal-seekers |
-|---|---|---|---|---|---|
-| 1 | 2 + 1 per player | 1 | 2 + 1 per player | | 1 |
-| 2 | 3 + 1 per player | 1 + 1 per 2 players | 3 + 1 per player | a witch | 2 |
-| 3 | 3 + 1 per player | 2 + 1 per 2 players | 4 + 1 per player | a ravager | 2 |
-| 4 | 4 + 1 per player | 3 + 1 per 2 players | 5 + 1 per player | an evoker, a ravager | 3 |
+| Wave | Pillagers | Vindicators | Husks | Parched | Also | Seal-seekers |
+|---|---|---|---|---|---|---|
+| 1 | 2 + 1 per player | 1 | 2 + 1 per player | 1 + 1 per 2 players | | 1 |
+| 2 | 3 + 1 per player | 1 + 1 per 2 players | 3 + 1 per player | 1 + 1 per 2 players | a witch | 2 |
+| 3 | 3 + 1 per player | 2 + 1 per 2 players | 4 + 1 per player | 1 + 1 per 2 players | a ravager | 2 |
+| 4 | 4 + 1 per player | 3 + 1 per 2 players | 5 + 1 per player | 1 + 1 per 2 players | 2 camel husks with riders, an evoker, a ravager | 3 |
 
 Every siege mob has Resistance I, and pillagers, vindicators and
-seekers wear iron helmets. Husks appear 22–28 blocks out; the rest
-36–44 blocks out, and walk into the village like a vanilla raid.
+seekers wear iron helmets. Husks and parched (the desert skeleton)
+appear 22–28 blocks out; the rest 36–44 blocks out, and walk into the
+village like a vanilla raid. A camel husk comes with a husk and a
+parched riding it (if it arrives alone, the pack seats them). The riders
+count as siege mobs; the camel doesn't, since without riders it's
+passive, and it's removed when the siege ends. Where
+the wave's side has no ground (water) or isn't loaded, a mob appears on
+any side instead, and failing that 16–28 blocks out.
 Pillagers look for players, iron golems and adult villagers up to 48
 blocks away. Siege mobs don't hurt each other. The next wave comes when
 2 or fewer are left (10 seconds' warning), or after 2 minutes anyway.
@@ -2115,7 +2122,7 @@ blocks away. Siege mobs don't hurt each other. The next wave comes when
 - A seeker at the seal **pries it loose in 5 seconds**, with a progress
   bar for everyone nearby. Kill it and the prying stops.
 - A seeker that gets the seal becomes the **seal thief**: it holds the
-  seal, runs faster, and heads for the village edge on the side the
+  seal, keeps the seekers' Speed I, and heads for the village edge on the side the
   last wave came from. Other seekers follow it. If it gets **more than
   48 blocks** from the pedestal, the seal is lost.
 - Kill the thief and **the seal drops** where it fell. Seekers go for it
