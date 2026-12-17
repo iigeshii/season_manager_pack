@@ -82,6 +82,7 @@ const WAVE_LEFT_FOR_NEXT = 2; // the next wave is called when this few are left
 const MAX_PLAYERS_SCALED = 8;
 const EFFECT_TICKS = 36000; // 30 min: lasts the whole siege
 const LOOP_TICKS = 5;
+const PENDING_WARN_TICKS = 600; // tell operators if mobs wait 30 s for a spot
 
 // Wave contents: base + perPlayer × (players near the pedestal), rounded
 // down. "seeker" is a seal-seeker pillager; the rest are vanilla mobs.
@@ -114,9 +115,8 @@ const VILLAGES = {
         W("camel_husk", 1), W("evoker", 1), W("ravager", 1), W("seeker", 2),
       ],
     ],
-    ],
     spawnArc: 100, // degrees: how wide the side a wave comes from is
-    approach: "over the dunes", // "Wave 2 of 4 is coming <approach> from the east"
+    approach: "over the dunes", // "Wave 2 of 10 is coming <approach> from the east"
   },
 };
 
@@ -481,6 +481,9 @@ function begin(player, village, dimension, pedestal) {
     exitId: undefined,
     emptyTicks: 0,
     participants: new Set(),
+    pending: [], // mob types still to place (see placePending)
+    pendingSince: 0,
+    pendingWarned: false,
   };
   placeAnchor(dimension, sealPos);
   persist();
@@ -503,26 +506,13 @@ function spawnWave() {
   const scale = Math.min(MAX_PLAYERS_SCALED, Math.max(1, playersNear(centre(siege.pedestal)).length));
   // Each wave comes from a different side, at least 90° from the last.
   siege.side += Math.PI / 2 + Math.random() * Math.PI;
-  let spawned = 0;
-  let missed = 0;
   for (const { type, base, perPlayer } of entries) {
     const count = base + Math.floor(perPlayer * scale);
     for (let i = 0; i < count; i++) {
-      const range = SPAWN_DISTANCE[type] ?? SPAWN_DISTANCE.default;
-      // The wave's side first; if that's water or not loaded, any side,
-      // then closer in.
-      const spot =
-        spawnSpot(dimension, siege.side, config.spawnArc, range) ??
-        spawnSpot(dimension, siege.side, 360, range) ??
-        spawnSpot(dimension, siege.side, 360, SPAWN_DISTANCE.fallback);
-      if (!spot) {
-        missed++;
-        continue;
-      }
-      if (spawnSiegeMob(dimension, type, spot)) spawned++;
-      else missed++;
+      if (!placeMob(dimension, type)) siege.pending.push(type);
     }
   }
+  if (siege.pending.length) siege.pendingSince = now();
   siege.wave++;
   siege.nextWaveAt = now() + WAVE_TIMEOUT_TICKS;
   siege.breakCalled = false;
@@ -533,8 +523,39 @@ function spawnWave() {
   title(`§cWave ${siege.wave} of ${total}`, `§7From the ${from}`);
   tell(`§cWave ${siege.wave} of ${total} is coming ${config.approach} from the ${from}.`);
   sound(dimension, "raid.horn", centre(siege.pedestal));
-  if (missed) tellOperators(`Wave ${siege.wave}: ${missed} of ${spawned + missed} mobs weren't placed (no ground or not loaded, or the spawn failed).`);
 }
+
+// The wave's side first; if that's water or not loaded, any side, then
+// closer in. False if there's nowhere to put it yet.
+function placeMob(dimension, type) {
+  const range = SPAWN_DISTANCE[type] ?? SPAWN_DISTANCE.default;
+  const spot =
+    spawnSpot(dimension, siege.side, siege.config.spawnArc, range) ??
+    spawnSpot(dimension, siege.side, 360, range) ??
+    spawnSpot(dimension, siege.side, 360, SPAWN_DISTANCE.fallback);
+  return spot !== undefined && spawnSiegeMob(dimension, type, spot);
+}
+
+// Mobs that couldn't be placed (usually because nobody is near enough to
+// keep the ground loaded) wait here and are tried again every second. A
+// wave isn't over until they're all in. A mob the game can't spawn at
+// all is dropped, so it can't hold the siege up.
+function placePending(dimension) {
+  const waiting = [];
+  for (const type of siege.pending) {
+    if (placeMob(dimension, type)) continue;
+    waiting.push(type);
+  }
+  siege.pending = waiting.filter((type) => !unspawnable.has(type));
+  if (siege.pending.length && now() - siege.pendingSince > PENDING_WARN_TICKS && !siege.pendingWarned) {
+    siege.pendingWarned = true;
+    tellOperators(`${siege.pending.length} wave ${siege.wave} mobs still have nowhere to appear (ground not loaded?). They'll keep trying.`);
+  }
+  if (!siege.pending.length) siege.pendingWarned = false;
+}
+
+// Mob types the game refused to spawn; they're skipped from then on.
+const unspawnable = new Set();
 
 // Returns false if the game has no such mob.
 function spawnSiegeMob(dimension, type, spot) {
@@ -543,7 +564,8 @@ function spawnSiegeMob(dimension, type, spot) {
   try {
     mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : `minecraft:${type}`, spot);
   } catch (error) {
-    tellOperators(`Couldn't spawn ${type}: ${error}`);
+    if (!unspawnable.has(type)) tellOperators(`Couldn't spawn ${type}, skipping it: ${error}`);
+    unspawnable.add(type);
     return false;
   }
   if (type === "camel_husk") {
@@ -870,6 +892,18 @@ system.runInterval(() => {
     }
   }
 
+  // With nobody near, the ground around the village may not be loaded:
+  // the siege holds (no mobs placed, the next wave's clock stopped) until
+  // someone is back, or it's abandoned.
+  if (!near.length) {
+    siege.nextWaveAt += LOOP_TICKS;
+    return;
+  }
+  if (siege.pending.length) {
+    if (loops % 4 === 0) placePending(dimension);
+    if (siege.pending.length) return;
+  }
+
   const total = siege.config.waves.length;
   const alive = siegeMobs(dimension).length;
   if (siege.wave < total) {
@@ -953,7 +987,7 @@ function status() {
     const mobs = siegeMobs(dimension);
     lines.push(
       `§6Running: ${siege.config.name}§7, wave ${siege.wave} of ${siege.config.waves.length} spawned, ` +
-        `${mobs.length} siege mobs left, seal ${siege.sealState}${siege.sealPos && siege.sealState !== "lost" ? ` at ${posText(siege.sealPos)}` : ""}.`,
+        `${mobs.length} siege mobs left${siege.pending.length ? ` (${siege.pending.length} more waiting for a spot)` : ""}, seal ${siege.sealState}${siege.sealPos && siege.sealState !== "lost" ? ` at ${posText(siege.sealPos)}` : ""}.`,
     );
     for (const mob of mobs.slice(0, 6)) lines.push(`§7  ${mob.typeId.replace("minecraft:", "")} at ${posText(mob.location)}`);
   }
