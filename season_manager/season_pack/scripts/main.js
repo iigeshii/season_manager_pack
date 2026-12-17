@@ -1186,7 +1186,11 @@ world.afterEvents.itemUseOn.subscribe((event) => {
 world.afterEvents.entityDie.subscribe((event) => {
   const { deadEntity, damageSource } = event;
   if (deadEntity.typeId === "minecraft:player") return;
+  // Already removed by the time this runs: nothing to read.
+  if (!deadEntity.isValid()) return;
   if (!deadEntity.nameTag) return;
+  // Siege mobs (Seal-seekers, the seal thief) are named but fair game.
+  if (deadEntity.hasTag("season:siege_mob")) return;
 
   const killer = damageSource.damagingEntity;
   if (killer?.typeId !== "minecraft:player") return;

@@ -2124,7 +2124,12 @@ parched riding it (if it arrives alone, the pack seats them). The riders
 count as siege mobs; the camel doesn't, since without riders it's
 passive, and it's removed when the siege ends. Where
 the wave's side has no ground (water) or isn't loaded, a mob appears on
-any side instead, and failing that 16–28 blocks out.
+any side instead, and failing that 16–28 blocks out. If there's still
+nowhere (usually because nobody is near enough to keep that ground
+loaded), the mob waits and is tried again every second; a wave isn't
+over until all its mobs are in. While nobody is within 64 blocks of the
+pedestal, the siege holds: no mobs appear and the next wave's clock
+stops (after 60 seconds it's abandoned, below).
 Pillagers look for players, iron golems and adult villagers up to 48
 blocks away. Siege mobs don't hurt each other. The next wave comes when
 2 or fewer are left (10 seconds' warning), or after 2 minutes anyway.
