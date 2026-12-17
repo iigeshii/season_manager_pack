@@ -59,11 +59,72 @@
         "minecraft:health": {
           "value": 100,
           "max": 100
-        },
-        "minecraft:boss": {
-          "hud_range": 64,
-          "should_darken_sky": false
         }
+      },
+      // The bar's text is the boss component's fixed "name" (without it the
+      // bar says "Unknown"; the name tag doesn't count), so each title is
+      // its own group: "season:bar_wave_<n>" and "season:bar_ready_<n>".
+      // hud_range stays at the default 55: a bar with a longer range can
+      // fail to come back after you leave its range and return.
+      "season:bar_wave_1": {
+        "minecraft:boss": { "name": "Wave 1 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_1": {
+        "minecraft:boss": { "name": "Get ready: wave 1 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_2": {
+        "minecraft:boss": { "name": "Wave 2 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_2": {
+        "minecraft:boss": { "name": "Get ready: wave 2 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_3": {
+        "minecraft:boss": { "name": "Wave 3 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_3": {
+        "minecraft:boss": { "name": "Get ready: wave 3 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_4": {
+        "minecraft:boss": { "name": "Wave 4 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_4": {
+        "minecraft:boss": { "name": "Get ready: wave 4 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_5": {
+        "minecraft:boss": { "name": "Wave 5 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_5": {
+        "minecraft:boss": { "name": "Get ready: wave 5 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_6": {
+        "minecraft:boss": { "name": "Wave 6 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_6": {
+        "minecraft:boss": { "name": "Get ready: wave 6 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_7": {
+        "minecraft:boss": { "name": "Wave 7 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_7": {
+        "minecraft:boss": { "name": "Get ready: wave 7 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_8": {
+        "minecraft:boss": { "name": "Wave 8 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_8": {
+        "minecraft:boss": { "name": "Get ready: wave 8 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_9": {
+        "minecraft:boss": { "name": "Wave 9 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_9": {
+        "minecraft:boss": { "name": "Get ready: wave 9 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_wave_10": {
+        "minecraft:boss": { "name": "Wave 10 of 10", "hud_range": 55, "should_darken_sky": false }
+      },
+      "season:bar_ready_10": {
+        "minecraft:boss": { "name": "Get ready: wave 10 of 10", "hud_range": 55, "should_darken_sky": false }
       }
     },
     "events": {
@@ -72,10 +133,65 @@
           "component_groups": ["season:exit"]
         }
       },
-      "season:as_bar": {
-        "add": {
-          "component_groups": ["season:bar"]
-        }
+      "season:bar_wave_1": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_1"] }
+      },
+      "season:bar_ready_1": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_1"] }
+      },
+      "season:bar_wave_2": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_2"] }
+      },
+      "season:bar_ready_2": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_2"] }
+      },
+      "season:bar_wave_3": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_3"] }
+      },
+      "season:bar_ready_3": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_3"] }
+      },
+      "season:bar_wave_4": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_4"] }
+      },
+      "season:bar_ready_4": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_4"] }
+      },
+      "season:bar_wave_5": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_5"] }
+      },
+      "season:bar_ready_5": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_5"] }
+      },
+      "season:bar_wave_6": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_6"] }
+      },
+      "season:bar_ready_6": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_6"] }
+      },
+      "season:bar_wave_7": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_7"] }
+      },
+      "season:bar_ready_7": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_7"] }
+      },
+      "season:bar_wave_8": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_8"] }
+      },
+      "season:bar_ready_8": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_8"] }
+      },
+      "season:bar_wave_9": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_9"] }
+      },
+      "season:bar_ready_9": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_9"] }
+      },
+      "season:bar_wave_10": {
+        "add": { "component_groups": ["season:bar", "season:bar_wave_10"] }
+      },
+      "season:bar_ready_10": {
+        "add": { "component_groups": ["season:bar", "season:bar_ready_10"] }
       }
     }
   }

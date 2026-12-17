@@ -2112,16 +2112,16 @@ of those waves twice, always in full, so even a small group meets the
 whole raid: the witches, the evoker, the ridden ravager. The desert
 undead come on top and grow with the number of players within 64 blocks
 of the pedestal (up to 8), so 4 players face about twice a raid.
-Seal-seekers are extra.
+Seal-seekers aren't part of the waves (see The seal).
 
-| Waves | Illagers (a vanilla Normal raid wave, in full) | Desert undead (grow with players) | Seal-seekers | Each wave (1 / 4 / 8 players) |
-|---|---|---|---|---|
-| 1–2 | 4 pillagers | husks: 1 + 1 per 2 players, parched: 1 per 4 players | 1 | 6 / 9 / 12 |
-| 3–4 | 3 pillagers, 2 vindicators | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 1 | 8 / 11 / 14 |
-| 5–6 | 3 pillagers, 1 ravager | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 1 | 7 / 10 / 13 |
-| 7–8 | 4 pillagers, 1 vindicator, 3 witches | husks: 2 + 3 per 4 players, parched: 1 + 1 per 2 players | 2 | 13 / 18 / 23 |
-| 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | husks: 2 + 1 per 2 players, parched: 1 + 1 per 4 players, camel husks (2 riders each): 1 + 1 per 4 players | 2 | 18 / 23 / 28 |
-| **All ten** | | | | **104 / 142 / 180** |
+| Waves | Illagers (a vanilla Normal raid wave, in full) | Desert undead (grow with players) | Each wave (1 / 4 / 8 players) |
+|---|---|---|---|
+| 1–2 | 4 pillagers | husks: 1 + 1 per 2 players, parched: 1 per 4 players | 5 / 8 / 11 |
+| 3–4 | 3 pillagers, 2 vindicators | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 7 / 10 / 13 |
+| 5–6 | 3 pillagers, 1 ravager | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 6 / 9 / 12 |
+| 7–8 | 4 pillagers, 1 vindicator, 3 witches | husks: 2 + 3 per 4 players, parched: 1 + 1 per 2 players | 11 / 16 / 21 |
+| 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | husks: 2 + 1 per 2 players, parched: 1 + 1 per 4 players, camel husks (2 riders each): 1 + 1 per 4 players | 16 / 21 / 26 |
+| **All ten** | | | **90 / 128 / 166** |
 
 **Strength: about 1.5× a vanilla mob.** Every siege mob has Resistance I
 (20% less damage taken) and Health Boost worth a fifth of its health
@@ -2146,18 +2146,28 @@ over until all its mobs are in. While nobody is within 64 blocks of the
 pedestal, the siege holds: no mobs appear and the countdown to the next
 wave stops (after 60 seconds it's abandoned, below).
 Pillagers look for players, iron golems and adult villagers up to 48
-blocks away. Siege mobs don't hurt each other.
+blocks away. The rest use vanilla targeting (about 16 blocks, in sight),
+so they'd wander the outskirts: every 5 seconds, a siege mob more than
+16 blocks from every defender takes a harmless hit from the nearest one
+(its health is put straight back), which turns it on that player like
+being shot from afar. Each mob at most once every 30 seconds; never
+seekers, and never toward players in creative or spectator. Siege mobs
+don't hurt each other.
 
 **The wave bar.** Like a vanilla raid, a bar at the top of the screen
 shows the wave ("Wave 3 of 10") and empties as its mobs die; between
-waves it's full and reads "Get ready: wave 4 of 10". Anyone within 64
-blocks of the pedestal sees it. It's a `season:seal_marker` in its boss
-mode, buried 2 blocks under the pedestal so its name never shows in the
-world; its health (out of 100) is the share of the wave still standing,
-counting mobs still waiting for a spawn spot. A boss bar keeps the name
-it started with (renaming the boss doesn't update it, a long-standing
-Bedrock bug), so the marker is named before it becomes a boss, and each
-new title is a new marker.
+waves it's full and reads "Get ready: wave 4 of 10". Anyone within 55
+blocks of it sees it. It's a `season:seal_marker` in its boss mode,
+buried 2 blocks under the pedestal; its health (out of 100) is the share
+of the wave still standing, counting mobs still waiting for a spawn
+spot. The bar's text is the boss component's fixed `name` in
+`entities/seal_marker.json` (a name tag doesn't change it; without one
+the bar says "Unknown"), so each title is its own component group
+(`season:bar_wave_<n>`, `season:bar_ready_<n>`, for 10 waves), and each
+new title is a new marker. A siege with a different number of waves
+needs those titles changed too. The range stays at the default 55: a
+bar with a longer range can fail to come back after you leave and
+return.
 
 **One wave at a time.** The next wave comes only when every mob of the
 current one is dead (camel husks without riders don't count), 10
@@ -2172,6 +2182,18 @@ up; `status` shows where it is, and `end` finishes the siege.
   angry-villager particles over their heads. They ignore players and
   walk to the seal (they're aiming at an invisible marker on it,
   `season:seal_marker`).
+- **They come on their own timer, not with the waves**, so they can't
+  all be picked off as a wave lands. From 20–40 seconds after wave 1,
+  one slips in at random from a random side, through the waves and the
+  breaks between them, faster as the siege goes on: every 30–60 seconds
+  in waves 1–3, every 20–45 seconds in waves 4–7 and every 15–30 seconds
+  in waves 8–10. Never more than 2 about at once: while 2 are, the next
+  one waits.
+  Chat says where it's coming from ("A Seal-seeker slips in from the
+  north-east!"). They don't count toward clearing a wave (a thief
+  carrying the seal does), but the siege doesn't end while one is still
+  about. They stop once the seal is lost, and once the last wave is
+  cleared.
 - A seeker at the seal **pries it loose in 10 seconds**, with a progress
   bar for everyone nearby. Kill it and the prying stops.
 - A seeker that gets the seal becomes the **seal thief**: it holds the
@@ -2180,8 +2202,8 @@ up; `status` shows where it is, and `end` finishes the siege.
   can catch it, and heads for the village edge on the side the
   last wave came from. Other seekers follow it. If it gets **more than
   48 blocks** from the pedestal, the seal is lost. Seekers still about
-  then take up crossbows and fight like other pillagers, and later waves'
-  seekers come as ordinary pillagers.
+  then take up crossbows and fight like other pillagers, and no more
+  seekers come.
 - Kill the thief and **the seal drops** where it fell. Seekers go for it
   there and can grab it again (6 seconds).
 - **Touch a dropped seal to send it home.** A player who walks onto it

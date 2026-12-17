@@ -89,6 +89,16 @@ const REACH = 2.2; // horizontal blocks from the seal to pry it
 const TOUCH = 1.0; // horizontal blocks from a dropped seal to touch it
 const FIRST_WAVE_TICKS = 200; // 10 s after the start
 const WAVE_BREAK_TICKS = 200; // 10 s after a wave is cleared, the next comes
+const RALLY_DISTANCE = 16; // a siege mob farther than this from every defender gets provoked
+const RALLY_EVERY_TICKS = 600; // at most once every 30 s per mob
+// Seal-seekers come faster as the siege goes on: from wave `from`, one
+// every gap[0]–gap[1] ticks at random, with at most `atOnce` about.
+const SEEKER_PACE = [
+  { from: 1, gap: [600, 1200], atOnce: 2 }, // waves 1–3: every 30–60 s
+  { from: 4, gap: [400, 900], atOnce: 2 }, // waves 4–7: every 20–45 s
+  { from: 8, gap: [300, 600], atOnce: 2 }, // waves 8–10: every 15–30 s
+];
+const FIRST_SEEKER_TICKS = [400, 800]; // the first 20–40 s after wave 1 lands
 const LAST_FEW = 3; // this few left: each is marked with particles
 const STRAGGLERS_AFTER_TICKS = 1200; // a wave older than 60 s...
 const STRAGGLERS_EVERY_LOOPS = 120; // ...has its last few's positions told every 30 s
@@ -101,6 +111,7 @@ const PENDING_WARN_TICKS = 600; // tell operators if mobs wait 30 s for a spot
 // down. "seeker" is a seal-seeker pillager; the rest are vanilla mobs.
 const W = (type, base, perPlayer = 0) => ({ type, base, perPlayer });
 const twice = (wave) => [wave, wave];
+const between = ([low, high]) => low + Math.floor(Math.random() * (high - low));
 
 const VILLAGES = {
   desert: {
@@ -111,24 +122,25 @@ const VILLAGES = {
     // Twist: the desert's own undead join (husks, parched, and camel
     // husks with their riders in the last wave), and each wave comes over
     // the dunes from one side.
-    // Ten waves. Each pair carries one vanilla Normal raid wave's
+    // Ten waves (the wave bar's titles in entities/seal_marker.json are
+    // written for 10). Each pair carries one vanilla Normal raid wave's
     // illagers in full, whatever the group size (vanilla: 4 pillagers;
     // 3 pillagers, 2 vindicators; 3 pillagers, a ravager; 4 pillagers, a
     // vindicator, 3 witches; 4 pillagers, 4 vindicators, an evoker, a
     // ravager ridden by a pillager). The desert undead come on top and
     // grow with the group, so 4 players face about twice a raid. Seekers
-    // are extra. Totals per wave are in the README.
+    // aren't part of the waves: they come on their own timer (see Seekers). Totals per wave are in the README.
     waves: [
-      ...twice([W("pillager", 4), W("husk", 1, 0.5), W("parched", 0, 0.25), W("seeker", 1)]),
-      ...twice([W("pillager", 3), W("vindicator", 2), W("husk", 1, 0.5), W("parched", 1, 0.25), W("seeker", 1)]),
-      ...twice([W("pillager", 3), W("ravager", 1), W("husk", 1, 0.5), W("parched", 1, 0.25), W("seeker", 1)]),
+      ...twice([W("pillager", 4), W("husk", 1, 0.5), W("parched", 0, 0.25)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), W("husk", 1, 0.5), W("parched", 1, 0.25)]),
+      ...twice([W("pillager", 3), W("ravager", 1), W("husk", 1, 0.5), W("parched", 1, 0.25)]),
       ...twice([
         W("pillager", 4), W("vindicator", 1), W("witch", 3),
-        W("husk", 2, 0.75), W("parched", 1, 0.5), W("seeker", 2),
+        W("husk", 2, 0.75), W("parched", 1, 0.5),
       ]),
       ...twice([
         W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1),
-        W("husk", 2, 0.5), W("parched", 1, 0.25), W("camel_husk", 1, 0.25), W("seeker", 2),
+        W("husk", 2, 0.5), W("parched", 1, 0.25), W("camel_husk", 1, 0.25),
       ]),
     ],
     spawnArc: 100, // degrees: how wide the side a wave comes from is
@@ -439,10 +451,22 @@ function removeEntity(id) {
   if (entity) entity.remove();
 }
 
+// Markers only go where the ground is loaded and ticking; elsewhere the
+// game refuses (they're retried from the loop). Any marker already at the
+// spot (one that was out of reach in unloaded ground) is cleared first, so
+// there's never a stale one left behind.
+function spawnMarker(dimension, location) {
+  try {
+    for (const old of dimension.getEntities({ type: MARKER, location, maxDistance: 0.75 })) old.remove();
+    return dimension.spawnEntity(MARKER, location);
+  } catch {
+    return undefined; // not loaded
+  }
+}
+
 function placeAnchor(dimension, sealPos) {
   removeEntity(siege.anchorId);
-  const anchor = dimension.spawnEntity(MARKER, centre(sealPos, 0.2));
-  siege.anchorId = anchor.id;
+  siege.anchorId = spawnMarker(dimension, centre(sealPos, 0.2))?.id;
 }
 
 function placeExit(dimension) {
@@ -451,57 +475,55 @@ function placeExit(dimension) {
     spawnSpot(dimension, siege.side, 30, [VILLAGE_RADIUS + 8, VILLAGE_RADIUS + 12]) ??
     spawnSpot(dimension, siege.side, 360, [VILLAGE_RADIUS + 4, VILLAGE_RADIUS + 16]);
   if (!spot) {
-    tellOperators("No exit spot found for the thief; it has nowhere to run.");
+    if (!siege.exitWarned) tellOperators("No exit spot found for the thief yet; it has nowhere to run until one is.");
+    siege.exitWarned = true;
     siege.exitId = undefined;
     return;
   }
-  const exit = dimension.spawnEntity(MARKER, spot);
-  exit.triggerEvent("season:as_exit");
-  siege.exitId = exit.id;
+  const exit = spawnMarker(dimension, spot);
+  exit?.triggerEvent("season:as_exit");
+  siege.exitId = exit?.id;
 }
 
 // The raid-style bar at the top of the screen: a marker in its boss mode
-// (entities/seal_marker.json), buried 2 blocks under the pedestal so its
-// name never shows in the world. Everyone within 64 blocks of it sees the
-// bar; its health is the share of the wave still standing.
+// (entities/seal_marker.json), buried 2 blocks under the pedestal.
+// Everyone within 55 blocks of it sees the bar; its health is the share of
+// the wave still standing.
 //
-// A boss bar keeps the name it started with (a long-standing Bedrock bug:
-// renaming the boss doesn't update the bar until you rejoin). So the
-// marker is named first and only becomes a boss a tick later, and a new
-// title means a new marker.
-function placeBar(dimension, name) {
+// The bar's text is fixed in the entity file (the boss component's name;
+// a name tag doesn't change it), one version per title:
+// season:bar_wave_<n> ("Wave n of 10") and season:bar_ready_<n> ("Get
+// ready: wave n of 10"). A new title means a new marker in that version.
+function placeBar(dimension, key) {
   removeEntity(siege.barId);
   siege.barId = undefined;
-  siege.barName = name;
+  siege.barName = key;
   siege.barHealth = undefined;
-  const bar = dimension.spawnEntity(MARKER, centre(siege.pedestal, -2));
-  bar.nameTag = name;
+  const bar = spawnMarker(dimension, centre(siege.pedestal, -2));
+  if (!bar) return; // not loaded: tried again next loop
   siege.barId = bar.id;
-  system.runTimeout(() => {
-    try {
-      if (bar.isValid()) bar.triggerEvent("season:as_bar");
-    } catch {
-      // gone
-    }
-  }, 1);
+  try {
+    bar.triggerEvent(`season:bar_${key}`);
+  } catch (error) {
+    console.warn(`[Siege] no bar for ${key}: ${error}`);
+  }
 }
 
 function updateBar(dimension, alive) {
-  const total = siege.config.waves.length;
-  let name;
+  let key;
   let share;
   if (siege.wave === 0 || siege.breakCalled) {
-    name = `Get ready: wave ${siege.wave + 1} of ${total}`;
+    key = `ready_${siege.wave + 1}`;
     share = 1;
   } else {
-    name = `Wave ${siege.wave} of ${total}`;
+    key = `wave_${siege.wave}`;
     share = siege.waveSize ? (alive + siege.pending.length) / siege.waveSize : 0;
   }
   const health = Math.max(1, Math.min(100, Math.round(share * 100)));
-  let bar = entityById(siege.barId);
-  if (!bar || siege.barName !== name) {
-    placeBar(dimension, name);
-    return; // it becomes a boss next tick; its health is set after that
+  const bar = entityById(siege.barId);
+  if (!bar || siege.barName !== key) {
+    placeBar(dimension, key);
+    return; // its health is set on the next loop
   }
   if (siege.barHealth === health) return;
   try {
@@ -594,9 +616,10 @@ function begin(player, village, dimension, pedestal) {
     respawnSet: new Set(), // player ids whose spawn point was moved
     villagersAtStart: countVillagers(dimension, pedestal),
     pending: [], // mob types still to place (see placePending)
+    nextSeekerAt: Infinity, // when the next seal-seeker comes (set when wave 1 lands)
     waveSize: 0, // mobs in the current wave, for the bar
     barId: undefined,
-    barName: "", // the bar's title (a new title means a new bar)
+    barName: "", // the bar's title key, e.g. wave_3 (a new title means a new bar)
     barHealth: undefined, // the health last set on it
     pendingSince: 0,
     pendingWarned: false,
@@ -638,6 +661,7 @@ function spawnWave() {
     }
   }
   if (siege.pending.length) siege.pendingSince = now();
+  if (siege.wave === 0) siege.nextSeekerAt = now() + between(FIRST_SEEKER_TICKS);
   siege.wave++;
   siege.nextWaveAt = Infinity; // set when this wave is cleared
   siege.waveStartedAt = now();
@@ -708,6 +732,8 @@ function spawnSiegeMob(dimension, type, spot) {
     mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : `minecraft:${type}`, spot);
     lastSpawned = mob;
   } catch (error) {
+    // Ground not loaded: the mob waits and is tried again (placePending).
+    if (/unloaded|LocationOutOf|not.*loaded/i.test(String(error))) return false;
     if (!unspawnable.has(type)) tellOperators(`Couldn't spawn ${type}, skipping it: ${error}`);
     unspawnable.add(type);
     return false;
@@ -798,6 +824,31 @@ function mountRiders(dimension, camel) {
 
 function siegeMobs(dimension) {
   return dimension.getEntities({ tags: [MOB_TAG] });
+}
+
+// ── Seekers ─────────────────────────────────
+// Seal-seekers aren't part of the waves, so they can't all be picked off
+// as a wave lands: from 20–40 s after wave 1, one slips in at random
+// intervals that shorten as the siege goes on (SEEKER_PACE), from a random
+// side, through the waves and the breaks between them. Chat says where
+// it's coming from. They stop once the seal is lost, and once the last
+// wave is cleared.
+const seekerPace = () => SEEKER_PACE.filter((p) => siege.wave >= p.from).pop() ?? SEEKER_PACE[0];
+
+function tickSeekers(dimension, lastWaveCleared) {
+  if (siege.sealState === "lost" || lastWaveCleared || now() < siege.nextSeekerAt) return;
+  const pace = seekerPace();
+  if (dimension.getEntities({ tags: [SEEKER_TAG] }).length >= pace.atOnce) {
+    siege.nextSeekerAt = now() + Math.floor(between(pace.gap) / 2); // try again a bit later
+    return;
+  }
+  const angle = Math.random() * Math.PI * 2;
+  const range = SPAWN_DISTANCE.default;
+  const spot = spawnSpot(dimension, angle, 60, range) ?? spawnSpot(dimension, angle, 360, range) ?? spawnSpot(dimension, angle, 360, SPAWN_DISTANCE.fallback);
+  if (!spot || !spawnSiegeMob(dimension, "seeker", spot)) return; // nowhere yet: tried again next loop
+  siege.nextSeekerAt = now() + between(pace.gap);
+  const from = Math.atan2(spot.z - siege.pedestal.z - 0.5, spot.x - siege.pedestal.x - 0.5);
+  tell(`§6A Seal-seeker slips in from the ${directionName(from)}!`);
 }
 
 // ── The seal ────────────────────────────────
@@ -1298,6 +1349,52 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   }, 60);
 });
 
+// Only pillagers have the pack's long-range targeting; vindicators, witches,
+// evokers, ravagers, husks and parched notice players only about 16
+// blocks away, in sight, and otherwise wander the outskirts. So every 5
+// seconds, a siege mob farther than RALLY_DISTANCE from every defender
+// takes a harmless hit from the nearest one (its health is put straight
+// back): like being shot from afar, it turns on that player and comes
+// for them. At most once every RALLY_EVERY_TICKS per mob. Seekers are left
+// alone: they ignore players by design.
+const lastRallied = new Map(); // mob id → tick it was last provoked
+
+function canBeHunted(player) {
+  return canTouch(player) && !isCreative(player);
+}
+
+function rally(dimension, mobs, near) {
+  const targets = near.filter(canBeHunted);
+  if (!targets.length) return;
+  const tick = now();
+  for (const mob of mobs) {
+    if (mob.hasTag(SEEKER_TAG) || !alive(mob)) continue;
+    if (tick - (lastRallied.get(mob.id) ?? -Infinity) < RALLY_EVERY_TICKS) continue;
+    let nearest;
+    let best = Infinity;
+    for (const player of targets) {
+      const d = flat(player.location, mob.location);
+      if (d < best) {
+        best = d;
+        nearest = player;
+      }
+    }
+    if (best <= RALLY_DISTANCE) continue;
+    lastRallied.set(mob.id, tick);
+    try {
+      const health = mob.getComponent("minecraft:health");
+      const before = health?.currentValue;
+      mob.applyDamage(1, { cause: "entityAttack", damagingEntity: nearest });
+      if (health && before !== undefined && mob.isValid()) health.setCurrentValue(before);
+    } catch {
+      // gone, or can't be hurt
+    }
+  }
+  for (const id of lastRallied.keys()) {
+    if (!entityById(id)) lastRallied.delete(id);
+  }
+}
+
 // The last few of a wave are easy to lose. Bedrock has no glowing, so a
 // column of particles marks each one every second, and once the wave is a
 // minute old chat says where they are every 30 seconds.
@@ -1330,6 +1427,9 @@ system.runInterval(() => {
   siege.emptyTicks = near.length ? 0 : siege.emptyTicks + LOOP_TICKS;
   if (siege.emptyTicks >= ABANDON_TICKS) return abandon();
 
+  // A marker that couldn't be placed (ground not loaded then) is retried.
+  if ((siege.sealState === "home" || siege.sealState === "dropped") && !siege.anchorId) placeAnchor(dimension, siege.sealPos);
+  if (siege.sealState === "carried" && !siege.exitId && loops % 4 === 0) placeExit(dimension);
   if (siege.sealState === "home" || siege.sealState === "dropped") tickPrying(dimension);
   else if (siege.sealState === "carried") tickCarrier(dimension);
   if (!siege) return;
@@ -1351,15 +1451,22 @@ system.runInterval(() => {
   // someone is back, or it's abandoned.
   if (!near.length) {
     siege.nextWaveAt += LOOP_TICKS;
+    siege.nextSeekerAt += LOOP_TICKS;
     return;
   }
   if (siege.pending.length && loops % 4 === 0) placePending(dimension);
 
   const total = siege.config.waves.length;
   const mobs = siegeMobs(dimension);
-  const alive = mobs.length;
-  if (alive > 0 && alive <= LAST_FEW) markStragglers(dimension, mobs);
+  // Seekers come on their own timer: they don't count toward a wave (a
+  // thief carrying the seal does: it's no longer tagged a seeker).
+  const waveMobs = mobs.filter((m) => !m.hasTag(SEEKER_TAG));
+  const alive = waveMobs.length;
+  if (alive > 0 && alive <= LAST_FEW) markStragglers(dimension, waveMobs);
+  if (loops % 20 === 0) rally(dimension, mobs, near);
   updateBar(dimension, alive);
+  const lastWaveCleared = siege.wave >= total && alive === 0 && !siege.pending.length;
+  tickSeekers(dimension, lastWaveCleared);
   if (siege.pending.length) return; // the wave isn't all in yet
   if (siege.wave < total) {
     // The next wave comes only once every mob of this one is dead.
@@ -1369,7 +1476,8 @@ system.runInterval(() => {
       tell(`§eWave ${siege.wave} of ${total} cleared! The next wave arrives in ${WAVE_BREAK_TICKS / 20} seconds.`);
     }
     if (now() >= siege.nextWaveAt) spawnWave();
-  } else if (alive === 0) {
+  } else if (mobs.length === 0) {
+    // Last wave cleared and no seekers left about.
     finish(false);
   }
 }, LOOP_TICKS);

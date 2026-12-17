@@ -56,6 +56,11 @@ Decided 2026-12-16, when the Desert siege was built:
   it straight back to its pedestal; it still never goes into an
   inventory. So a dropped seal is a race after all: seekers grab it in
   6 seconds, a player returns it with a touch.
+- **Seekers come on their own timer, not with the waves** (after a
+  test, where the group simply killed each wave's seekers first): at
+  random from a random side, with a chat warning, speeding up through
+  the siege, from every 30 to 60 seconds early on to every 15 to 30
+  seconds in the last waves.
 - **The pedestal and seal appear when the siege starts**, near the
   village centre: the pack finds the village bell and builds them a few
   blocks from it.
