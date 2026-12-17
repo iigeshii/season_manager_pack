@@ -1,4 +1,5 @@
-import { world, system, BlockPermutation, GameMode } from "@minecraft/server";
+import { world, system, BlockPermutation, GameMode, ItemStack } from "@minecraft/server";
+import { choosePrize, freeSlots } from "./prizes.js";
 
 // ─────────────────────────────────────────────
 //  VILLAGE SIEGES
@@ -36,6 +37,9 @@ import { world, system, BlockPermutation, GameMode } from "@minecraft/server";
 //    ABANDON_TICKS: the siege mobs and the seal are removed.
 //  - By an admin (see Commands below).
 //
+//  When it ends saved or lost, every defender gets an Overseer's Favor and
+//  a prize chest appears by the pedestal: one prize each (see Rewards).
+//
 //  Each result is saved with the world (RECORDS_PROPERTY): saved or lost,
 //  the date, and who took part. A village that has a result can't be
 //  sieged again until an admin clears it.
@@ -65,6 +69,8 @@ const START_TAG = "season:siege_start_pending";
 const STATE_PROPERTY = "season:siege_active"; // the running siege, for clean-up after a reload
 const RECORDS_PROPERTY = "season:seal_records"; // results, by village
 const PEDESTALS_PROPERTY = "season:seal_pedestals"; // pedestal and seal positions, by village
+const OWED_PROPERTY = "season:siege_tokens_owed"; // defender name → Overseer's Favors owed (offline at the end)
+const TOKEN_ID = "newhaven:wyatt_token"; // the Overseer's Favor
 
 const SEARCH_RADIUS = 32; // bell search, around the admin
 const SEARCH_HEIGHT = 10; // blocks above and below the admin
@@ -89,6 +95,7 @@ const PENDING_WARN_TICKS = 600; // tell operators if mobs wait 30 s for a spot
 // Wave contents: base + perPlayer × (players near the pedestal), rounded
 // down. "seeker" is a seal-seeker pillager; the rest are vanilla mobs.
 const W = (type, base, perPlayer = 0) => ({ type, base, perPlayer });
+const twice = (wave) => [wave, wave];
 
 const VILLAGES = {
   desert: {
@@ -99,23 +106,25 @@ const VILLAGES = {
     // Twist: the desert's own undead join (husks, parched, and camel
     // husks with their riders in the last wave), and each wave comes over
     // the dunes from one side.
-    // Ten waves, twice a vanilla Normal raid's five, each about twice the
-    // size of a vanilla wave for 4 players (vanilla: 4, 5, 4, 8, 10).
-    // Totals per wave are in the README.
+    // Ten waves. Each pair carries one vanilla Normal raid wave's
+    // illagers in full, whatever the group size (vanilla: 4 pillagers;
+    // 3 pillagers, 2 vindicators; 3 pillagers, a ravager; 4 pillagers, a
+    // vindicator, 3 witches; 4 pillagers, 4 vindicators, an evoker, a
+    // ravager ridden by a pillager). The desert undead come on top and
+    // grow with the group, so 4 players face about twice a raid. Seekers
+    // are extra. Totals per wave are in the README.
     waves: [
-      [W("pillager", 2, 0.5), W("husk", 1, 0.25), W("parched", 1), W("seeker", 1)],
-      [W("pillager", 2, 0.5), W("vindicator", 1), W("husk", 1, 0.25), W("parched", 1), W("seeker", 1)],
-      [W("pillager", 2, 0.5), W("vindicator", 1), W("husk", 1, 0.5), W("ravager", 1), W("seeker", 1)],
-      [W("pillager", 2, 0.5), W("vindicator", 1, 0.25), W("husk", 1, 0.5), W("witch", 1), W("seeker", 1)],
-      [W("pillager", 2, 0.5), W("vindicator", 1, 0.25), W("husk", 1, 0.5), W("parched", 1, 0.25), W("seeker", 1)],
-      [W("pillager", 3, 0.5), W("vindicator", 1, 0.25), W("husk", 2, 0.5), W("parched", 1), W("ravager", 1), W("seeker", 1)],
-      [W("pillager", 3, 0.5), W("vindicator", 1, 0.25), W("husk", 2, 0.5), W("parched", 1), W("witch", 1), W("seeker", 2)],
-      [W("pillager", 3, 0.5), W("vindicator", 2, 0.25), W("husk", 2, 0.5), W("parched", 1), W("evoker", 1), W("seeker", 2)],
-      [W("pillager", 3, 0.5), W("vindicator", 2, 0.25), W("husk", 2, 0.5), W("parched", 1, 0.25), W("camel_husk", 1), W("seeker", 2)],
-      [
-        W("pillager", 3, 0.5), W("vindicator", 2, 0.5), W("husk", 2, 0.5), W("parched", 1, 0.25),
-        W("camel_husk", 1), W("evoker", 1), W("ravager", 1), W("seeker", 2),
-      ],
+      ...twice([W("pillager", 4), W("husk", 1, 0.5), W("parched", 0, 0.25), W("seeker", 1)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), W("husk", 1, 0.5), W("parched", 1, 0.25), W("seeker", 1)]),
+      ...twice([W("pillager", 3), W("ravager", 1), W("husk", 1, 0.5), W("parched", 1, 0.25), W("seeker", 1)]),
+      ...twice([
+        W("pillager", 4), W("vindicator", 1), W("witch", 3),
+        W("husk", 2, 0.75), W("parched", 1, 0.5), W("seeker", 2),
+      ]),
+      ...twice([
+        W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1),
+        W("husk", 2, 0.5), W("parched", 1, 0.25), W("camel_husk", 1, 0.25), W("seeker", 2),
+      ]),
     ],
     spawnArc: 100, // degrees: how wide the side a wave comes from is
     approach: "over the dunes", // "Wave 2 of 10 is coming <approach> from the east"
@@ -132,11 +141,24 @@ const SEAL_ORDER = [
   ["savanna", "Seal of the Herd"],
 ];
 
-// How far out each mob type appears. Husks and parched start closer:
-// vanilla zombies and skeletons only notice what's near them. Illagers, witches and ravagers get the
+// How far out each mob type appears. Only pillagers (and seekers) have the
+// pack's long-range targeting; the rest only notice what's near them, so
+// they start closer. Illagers, witches and ravagers get the
 // vanilla raid setup (minecraft:spawn_for_raid), which walks them into the
 // village.
-const SPAWN_DISTANCE = { husk: [22, 28], parched: [22, 28], default: [36, 44], fallback: [16, 28] };
+const SPAWN_DISTANCE = {
+  husk: [22, 28],
+  parched: [22, 28],
+  // Unlike our pillagers, these use vanilla targeting (short range), so
+  // they start closer in, at the village's outskirts.
+  vindicator: [24, 32],
+  evoker: [24, 32],
+  witch: [24, 32],
+  ravager: [24, 32],
+  ridden_ravager: [24, 32],
+  default: [36, 44],
+  fallback: [16, 28],
+};
 const RAID_EVENT_TYPES = new Set(["pillager", "vindicator", "evoker", "witch", "ravager"]);
 // Siege mobs are about 1.5× a vanilla raid's (see toughen()). Strength
 // only helps melee hits, so only these get it.
@@ -571,8 +593,9 @@ function spawnWave() {
   siege.waveSize = 0;
   for (const { type, base, perPlayer } of entries) {
     const count = base + Math.floor(perPlayer * scale);
-    // A camel husk brings two riders: they're what's counted.
-    siege.waveSize += count * (type === "camel_husk" ? 2 : 1);
+    // A camel husk brings two riders (they're what's counted, not the
+    // camel); a ridden ravager is two mobs.
+    siege.waveSize += count * (type === "camel_husk" || type === "ridden_ravager" ? 2 : 1);
     for (let i = 0; i < count; i++) {
       if (!placeMob(dimension, type)) siege.pending.push(type);
     }
@@ -622,13 +645,31 @@ function placePending(dimension) {
 
 // Mob types the game refused to spawn; they're skipped from then on.
 const unspawnable = new Set();
+let lastSpawned; // the entity spawnSiegeMob made last
 
 // Returns false if the game has no such mob.
 function spawnSiegeMob(dimension, type, spot) {
+  // Once the seal is lost there's nothing to seek: seekers come as pillagers.
+  if (type === "seeker" && siege.sealState === "lost") type = "pillager";
   const seeker = type === "seeker";
+  if (type === "ridden_ravager") {
+    // A ravager with a pillager on its back, as in a raid's last wave.
+    if (!spawnSiegeMob(dimension, "ravager", spot)) return false;
+    const ravager = lastSpawned;
+    system.runTimeout(() => {
+      if (!ravager.isValid() || !spawnSiegeMob(dimension, "pillager", ravager.location)) return;
+      try {
+        ravager.getComponent("minecraft:rideable")?.addRider(lastSpawned);
+      } catch {
+        // no seat: the pillager just walks
+      }
+    }, 2);
+    return true;
+  }
   let mob;
   try {
     mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : `minecraft:${type}`, spot);
+    lastSpawned = mob;
   } catch (error) {
     if (!unspawnable.has(type)) tellOperators(`Couldn't spawn ${type}, skipping it: ${error}`);
     unspawnable.add(type);
@@ -805,6 +846,19 @@ function touchingSeal(player) {
   return flat(player.location, seal) <= TOUCH && dy >= -1 && dy <= 1.5;
 }
 
+// A seeker with no seal left to steal becomes an ordinary armed pillager.
+function armSeeker(seeker) {
+  try {
+    seeker.removeTag(SEEKER_TAG);
+    seeker.triggerEvent("season:become_siege_raider");
+    seeker.nameTag = "";
+    seeker.removeEffect("speed");
+    seeker.runCommand("replaceitem entity @s slot.weapon.mainhand 0 crossbow");
+  } catch {
+    // gone
+  }
+}
+
 function loseSeal(dimension, carrier) {
   const config = siege.config;
   if (carrier) {
@@ -817,16 +871,7 @@ function loseSeal(dimension, carrier) {
   siege.sealState = "lost";
   siege.sealPos = undefined;
   // The remaining seekers have nothing left to steal: they arm and fight.
-  for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
-    seeker.removeTag(SEEKER_TAG);
-    seeker.triggerEvent("season:become_siege_raider");
-    seeker.nameTag = "";
-    try {
-      seeker.runCommand("replaceitem entity @s slot.weapon.mainhand 0 crossbow");
-    } catch {
-      // gone
-    }
-  }
+  for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) armSeeker(seeker);
   persist();
 
   sound(dimension, "raid.horn", centre(siege.pedestal));
@@ -932,6 +977,7 @@ function finish(byAdmin) {
   }
   record(lost ? "lost" : "saved");
   setPedestal(siege.village, { pedestal: siege.pedestal, seal: lost ? null : siege.sealPos });
+  rewardDefenders(dimension);
 
   sound(dimension, lost ? "raid.horn" : "random.levelup", centre(siege.pedestal));
   if (lost) title("§6Siege over", "§7The seal is lost");
@@ -970,6 +1016,145 @@ function cancel() {
   persist();
 }
 
+// ── Rewards ─────────────────────────────────
+// When a siege ends (saved or lost; not when abandoned or cancelled),
+// every defender (anyone who was within PRESENCE_RADIUS of the pedestal
+// during it) gets an Overseer's Favor, and a prize chest appears next to
+// the pedestal. Each defender can open it once and take one prize from
+// the shared prize menu (prizes.js). Nobody else can open it, nobody can
+// break it, and it goes away once every defender has taken theirs.
+// Defenders who were offline at the end get their Favor when they next
+// join. Saved with the world, in the village's record.
+
+function giveToken(player) {
+  const container = player.getComponent("minecraft:inventory")?.container;
+  const left = container?.addItem(new ItemStack(TOKEN_ID, 1));
+  // A full inventory: it drops at their feet.
+  if (left || !container) player.dimension.spawnItem(new ItemStack(TOKEN_ID, 1), player.location);
+  player.playSound("random.levelup");
+  player.sendMessage("§aThe Overseer rewards the village's defenders: you receive an §eOverseer's Favor§a.");
+}
+
+function rewardDefenders(dimension) {
+  const config = siege.config;
+  const owed = readJson(OWED_PROPERTY, {});
+  for (const name of siege.participants) {
+    const player = world.getPlayers({ name })[0];
+    if (player) giveToken(player);
+    else owed[name] = (owed[name] ?? 0) + 1;
+  }
+  writeJson(OWED_PROPERTY, Object.keys(owed).length ? owed : undefined);
+
+  if (siege.participants.size === 0) return; // nobody to give prizes to
+  const chest = placePrizeChest(dimension);
+  const all = records();
+  all[siege.village].chest = chest ?? null;
+  all[siege.village].taken = [];
+  writeJson(RECORDS_PROPERTY, all);
+  if (chest) tell(`§6A prize chest stands by the pedestal. §7Each defender can open it once and take one prize.`);
+  else tellOperators(`No room for the ${config.name} prize chest next to the pedestal; nobody can take a prize.`);
+}
+
+// Next to the pedestal, on the ground.
+function placePrizeChest(dimension) {
+  const p = siege.pedestal;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+    const spot = { x: p.x + dx, y: p.y, z: p.z + dz };
+    if (!isOpen(getBlock(dimension, spot)) || !isGround(getBlock(dimension, { ...spot, y: p.y - 1 }))) continue;
+    if (setBlock(dimension, spot, "minecraft:chest")) return spot;
+  }
+  return undefined;
+}
+
+// Which village's prize chest is at this spot, if any.
+function prizeChestAt(pos) {
+  for (const [village, r] of Object.entries(records())) {
+    if (r.chest && samePos(pos, r.chest)) return village;
+  }
+  return undefined;
+}
+
+const inPrizeMenu = new Set(); // player ids with the prize menu up
+
+async function openPrizeChest(player, village) {
+  const config = VILLAGES[village];
+  const r = records()[village];
+  if (!r?.players.includes(player.name)) {
+    player.sendMessage(`§7This chest is for the defenders of the ${config.name} village.`);
+    return;
+  }
+  if (r.taken.includes(player.name)) {
+    player.sendMessage("§7You've already taken your prize.");
+    return;
+  }
+  inPrizeMenu.add(player.id);
+  try {
+    const reward = await choosePrize(player, {
+      title: "Defender's Prize",
+      intro: `The ${config.name} village thanks its defenders: take one prize.`,
+      status: (p) => `One prize. §7Free inventory slots: ${freeSlots(p)}`,
+      note: () => "You can take only one.",
+    });
+    if (!reward || !player.isValid()) return;
+    // Checked again: things can change while the menu is up.
+    const all = records();
+    const rec = all[village];
+    if (!rec?.chest || rec.taken.includes(player.name)) return;
+    const free = freeSlots(player);
+    if (free < reward.slots) {
+      player.sendMessage(`§cYou need ${reward.slots} free inventory slot${reward.slots > 1 ? "s" : ""} for ${reward.name} (you have ${free}). Make room and open the chest again.`);
+      player.playSound("note.bass");
+      return;
+    }
+    try {
+      reward.grant(player);
+    } catch (error) {
+      console.warn(`[Siege] Couldn't give prize ${reward.name} to ${player.name}: ${error}`);
+      player.sendMessage("§cSomething went wrong giving that prize, so it didn't count. Tell an operator.");
+      return;
+    }
+    rec.taken.push(player.name);
+    player.playSound("random.levelup");
+    player.sendMessage(`§aYou took ${reward.name}. §fThank you for defending the ${config.name} village!`);
+    console.warn(`[Siege] Prize: ${player.name} took ${reward.name} (${config.name})`);
+    // Everyone has theirs: the chest goes.
+    if (rec.players.every((name) => rec.taken.includes(name))) {
+      setBlock(overworld(), rec.chest, "minecraft:air");
+      rec.chest = null;
+    }
+    writeJson(RECORDS_PROPERTY, all);
+  } finally {
+    inPrizeMenu.delete(player.id);
+  }
+}
+
+// The chest never opens as a chest: it shows the prize menu instead.
+world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
+  if (event.block.typeId !== "minecraft:chest") return;
+  const village = prizeChestAt(event.block.location);
+  if (!village) return;
+  event.cancel = true;
+  const player = event.player;
+  if (inPrizeMenu.has(player.id)) return; // the event repeats while held
+  system.run(() => {
+    if (player.isValid() && !inPrizeMenu.has(player.id)) openPrizeChest(player, village);
+  });
+});
+
+// Favors owed to defenders who were offline when the siege ended.
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  const owed = readJson(OWED_PROPERTY, {});
+  const count = owed[player.name];
+  if (!count) return;
+  delete owed[player.name];
+  writeJson(OWED_PROPERTY, Object.keys(owed).length ? owed : undefined);
+  system.runTimeout(() => {
+    if (!player.isValid()) return;
+    for (let i = 0; i < count; i++) giveToken(player);
+  }, 60);
+});
+
 // The last few of a wave are easy to lose. Bedrock has no glowing, so a
 // column of particles marks each one every second, and once the wave is a
 // minute old chat says where they are every 30 seconds.
@@ -1005,6 +1190,11 @@ system.runInterval(() => {
 
   if (loops % 4 === 0) {
     for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
+      // Backstop: any seeker still about after the seal is lost gets armed.
+      if (siege.sealState === "lost") {
+        armSeeker(seeker);
+        continue;
+      }
       const { x, y, z } = seeker.location;
       particle(dimension, "minecraft:villager_angry", { x, y: y + 2.3, z });
     }
@@ -1045,14 +1235,14 @@ function isProtected(pos) {
   for (const entry of Object.values(pedestals())) {
     if (samePos(pos, entry.pedestal) || samePos(pos, entry.seal)) return true;
   }
-  return false;
+  return prizeChestAt(pos) !== undefined;
 }
 
 world.beforeEvents.playerBreakBlock.subscribe((event) => {
   if (!isProtected(event.block.location) || isCreative(event.player)) return;
   event.cancel = true;
   const player = event.player;
-  system.run(() => player.sendMessage("§cThe seal and its pedestal can't be moved."));
+  system.run(() => player.sendMessage("§cThe seal, its pedestal and the prize chest can't be moved."));
 });
 
 // Right-clicking a dropped seal also returns it.
@@ -1104,7 +1294,10 @@ function status() {
     let text;
     if (village === "plains") text = "§4lost§7 (taken in Breaking Bread)";
     else if (siege?.village === village) text = `§esiege running`;
-    else if (r) text = `${r.result === "saved" ? "§asaved" : "§4lost"}§7 on ${r.date} (${r.players.join(", ") || "nobody"})`;
+    else if (r) {
+      text = `${r.result === "saved" ? "§asaved" : "§4lost"}§7 on ${r.date} (${r.players.join(", ") || "nobody"})`;
+      if (r.chest) text += `; prize chest at ${posText(r.chest)}, ${r.taken?.length ?? 0} of ${r.players.length} prizes taken`;
+    }
     else text = VILLAGES[village] ? "§7not yet" : "§8not yet (siege not built)";
     lines.push(`§f ${sealName}: ${text}`);
   }
@@ -1133,9 +1326,10 @@ function clear(village) {
     setPedestal(village, undefined);
   }
   const all = records();
+  if (all[village]?.chest) setBlock(overworld(), all[village].chest, "minecraft:air");
   delete all[village];
   writeJson(RECORDS_PROPERTY, all);
-  return `§aCleared the ${config.name} siege: result forgotten, pedestal and seal removed.`;
+  return `§aCleared the ${config.name} siege: result, pedestal, seal and prize chest removed.`;
 }
 
 system.afterEvents.scriptEventReceive.subscribe((event) => {

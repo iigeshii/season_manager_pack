@@ -1602,7 +1602,9 @@ so respawned players can walk back in). They all close when the run ends.
   ends once the last party member has picked their rewards and been sent
   home, even though that leaves nobody in the Nether.
 
-  **Rewards** ([`room8_rewards.js`](season_manager/season_pack/scripts/dungeon/room8_rewards.js)).
+  **Rewards** ([`room8_rewards.js`](season_manager/season_pack/scripts/dungeon/room8_rewards.js);
+  the prize menu itself is shared with the village sieges, in
+  [`prizes.js`](season_manager/season_pack/scripts/prizes.js)).
   Eight seconds after he's gone, the portal closes and three chests appear
   against the hall's east wall, under a "Pick your prizes!" sign. Opening any of them shows a menu instead
   of the chest itself. The first time, each party member is given an
@@ -1632,7 +1634,7 @@ so respawned players can walk back in). They all close when the run ends.
   event resets (the same as `reset`) once nobody from the party is left in
   the Nether, and the chests are removed. There's no time limit on
   choosing: players can take as long as they need. The lists and counts are at the top of
-  `room8_rewards.js`.
+  `prizes.js`.
 
 **The rescued librarian in the village.** `/function
 season/summon_rescued_librarian` summons him (the no-trade librarian,
@@ -2091,25 +2093,22 @@ Seal of the Sun on it, 2–6 blocks from the bell. With no bell, it builds
 next to the admin. The first wave comes 10 seconds later.
 
 **Waves.** Ten waves, each from a different side, announced on screen
-with the direction. The aim is about twice a vanilla raid on Normal: it
-has 5 waves of 4, 5, 4, 8 and 10 mobs and doesn't grow with players. The
-siege has twice as many waves, each about twice that size for 4 players,
-and grows with the number of players within 64 blocks of the pedestal
-(up to 8):
+with the direction. A vanilla raid on Normal has 5 waves of illagers (4,
+5, 4, 8 and 10 mobs) and doesn't grow with players. The siege runs each
+of those waves twice, always in full, so even a small group meets the
+whole raid: the witches, the evoker, the ridden ravager. The desert
+undead come on top and grow with the number of players within 64 blocks
+of the pedestal (up to 8), so 4 players face about twice a raid.
+Seal-seekers are extra.
 
-| Wave | Pillagers | Vindicators | Husks | Parched | Also | Seal-seekers | Total (1 / 4 / 8 players) |
-|---|---|---|---|---|---|---|---|
-| 1 | 2 + 1 per 2 players | – | 1 + 1 per 4 players | 1 |  | 1 | 5 / 8 / 11 |
-| 2 | 2 + 1 per 2 players | 1 | 1 + 1 per 4 players | 1 |  | 1 | 6 / 9 / 12 |
-| 3 | 2 + 1 per 2 players | 1 | 1 + 1 per 2 players | – | a ravager | 1 | 6 / 10 / 14 |
-| 4 | 2 + 1 per 2 players | 1 + 1 per 4 players | 1 + 1 per 2 players | – | a witch | 1 | 6 / 11 / 16 |
-| 5 | 2 + 1 per 2 players | 1 + 1 per 4 players | 1 + 1 per 2 players | 1 + 1 per 4 players |  | 1 | 6 / 12 / 18 |
-| 6 | 3 + 1 per 2 players | 1 + 1 per 4 players | 2 + 1 per 2 players | 1 | a ravager | 1 | 9 / 14 / 19 |
-| 7 | 3 + 1 per 2 players | 1 + 1 per 4 players | 2 + 1 per 2 players | 1 | a witch | 2 | 10 / 15 / 20 |
-| 8 | 3 + 1 per 2 players | 2 + 1 per 4 players | 2 + 1 per 2 players | 1 | an evoker | 2 | 11 / 16 / 21 |
-| 9 | 3 + 1 per 2 players | 2 + 1 per 4 players | 2 + 1 per 2 players | 1 + 1 per 4 players | a camel husk (2 riders) | 2 | 12 / 18 / 24 |
-| 10 | 3 + 1 per 2 players | 2 + 1 per 2 players | 2 + 1 per 2 players | 1 + 1 per 4 players | a camel husk (2 riders), an evoker, a ravager | 2 | 14 / 21 / 28 |
-| **All** | | | | | | | **85 / 134 / 183** |
+| Waves | Illagers (a vanilla Normal raid wave, in full) | Desert undead (grow with players) | Seal-seekers | Each wave (1 / 4 / 8 players) |
+|---|---|---|---|---|
+| 1–2 | 4 pillagers | husks: 1 + 1 per 2 players, parched: 1 per 4 players | 1 | 6 / 9 / 12 |
+| 3–4 | 3 pillagers, 2 vindicators | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 1 | 8 / 11 / 14 |
+| 5–6 | 3 pillagers, 1 ravager | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 1 | 7 / 10 / 13 |
+| 7–8 | 4 pillagers, 1 vindicator, 3 witches | husks: 2 + 3 per 4 players, parched: 1 + 1 per 2 players | 2 | 13 / 18 / 23 |
+| 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | husks: 2 + 1 per 2 players, parched: 1 + 1 per 4 players, camel husks (2 riders each): 1 + 1 per 4 players | 2 | 18 / 23 / 28 |
+| **All ten** | | | | **104 / 142 / 180** |
 
 **Strength: about 1.5× a vanilla mob.** Every siege mob has Resistance I
 (20% less damage taken) and Health Boost worth a fifth of its health
@@ -2117,9 +2116,12 @@ and grows with the number of players within 64 blocks of the pedestal
 it takes about 1.5× as much to kill. Vindicators, husks and ravagers
 also have Strength I (+3 a hit); ranged mobs hit as in vanilla.
 
-Husks and parched (the desert skeleton)
-appear 22–28 blocks out; the rest 36–44 blocks out, and walk into the
-village like a vanilla raid. A camel husk comes with a husk and a
+Pillagers (including seekers) appear 36–44 blocks out. Everything else
+starts closer, since only pillagers have the pack's long-range
+targeting: husks and parched (the desert skeleton) 22–28 blocks out,
+vindicators, witches, evokers and ravagers 24–32. Illagers, witches and
+ravagers walk into the village like a vanilla raid. The last wave's
+ravager carries a pillager. A camel husk comes with a husk and a
 parched riding it (if it arrives alone, the pack seats them). The riders
 count as siege mobs; the camel doesn't, since without riders it's
 passive, and it's removed when the siege ends. Where
@@ -2161,7 +2163,9 @@ up; `status` shows where it is, and `end` finishes the siege.
   pillager's pace (movement 0.28 against 0.35), so a sprinting player
   can catch it, and heads for the village edge on the side the
   last wave came from. Other seekers follow it. If it gets **more than
-  48 blocks** from the pedestal, the seal is lost.
+  48 blocks** from the pedestal, the seal is lost. Seekers still about
+  then take up crossbows and fight like other pillagers, and later waves'
+  seekers come as ordinary pillagers.
 - Kill the thief and **the seal drops** where it fell. Seekers go for it
   there and can grab it again (6 seconds).
 - **Touch a dropped seal to send it home.** A player who walks onto it
@@ -2182,6 +2186,21 @@ up; `status` shows where it is, and `end` finishes the siege.
 - The result is saved with the world: saved or lost, the date, and
   everyone who was within 64 blocks during the siege. A village with a
   result can't be sieged again until it's cleared.
+- **Rewards** (when a siege ends saved or lost, including with `end`;
+  not when abandoned or cancelled):
+  - Every defender (anyone within 64 blocks of the pedestal during the
+    siege) gets an **Overseer's Favor** (`newhaven:wyatt_token`). With a
+    full inventory it drops at their feet; a defender who was offline at
+    the end gets it when they next join.
+  - A **prize chest** appears next to the pedestal. Opening it shows the
+    same prize menu as the [Mending Rescue](#mending-rescue-event)
+    chests (a diamond tool or armour piece, 3 totems, a max-level
+    enchanted book or 8 enchanted golden apples), and each defender
+    takes **one prize**, once. Others are told it's for the defenders.
+    Nothing can be put in or taken out directly, and it can't be broken
+    outside creative. Once every defender has taken theirs, it goes. Who
+    has taken a prize is saved with the world, so a reload doesn't reset
+    it; `status` shows how many have.
 - If the world reloads mid-siege, the siege stops: its mobs are removed,
   the seal goes back on its pedestal (unless already lost), and nothing
   is recorded. Starting it again reuses the same pedestal.
@@ -2194,8 +2213,9 @@ up; `status` shows where it is, and `end` finishes the siege.
   the seal is saved unless it was already lost.
 - `/scriptevent season:siege cancel`: stop and remove the mobs, the
   pedestal and the seal. Nothing is recorded.
-- `/scriptevent season:siege clear desert`: forget the Desert result and
-  remove its pedestal and seal, to run it again (for testing).
+- `/scriptevent season:siege clear desert`: forget the Desert result
+  (and who has taken a prize) and remove its pedestal, seal and prize
+  chest, to run it again (for testing).
 
 ### Pausing/resuming
 

@@ -1,8 +1,7 @@
-import { world, system, BlockPermutation, ItemStack, ItemTypes, EnchantmentTypes } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { world, system, BlockPermutation, ItemStack } from "@minecraft/server";
 import { P, NETHER_ID, origin } from "./run_state.js";
-import { BOOKS } from "../library/books.js";
 import { isMember, sendHome } from "./mending_rescue.js";
+import { choosePrize, addItems, freeSlots } from "../prizes.js";
 
 // ─────────────────────────────────────────────
 //  ROOM 8: THE LIBRARIAN'S THANKS (rewards)
@@ -20,8 +19,6 @@ import { isMember, sendHome } from "./mending_rescue.js";
 const PICKS = 2;
 const FAVOR_ID = "newhaven:wyatt_token"; // the Overseer's Favor, given before the picks
 const SEND_HOME_DELAY = 40; // ticks after the last pick
-const BUSY_RETRIES = 5; // form couldn't show (e.g. chat open): try again
-const BUSY_RETRY_TICKS = 10;
 
 // Structure-relative spots, on the floor against the east wall of the
 // hall's south half, facing into the room.
@@ -37,150 +34,8 @@ const SIGN_BLOCK = "minecraft:crimson_wall_sign";
 const SIGN_FACING = 4; // facing_direction: west, hanging on the east wall
 const SIGN_TEXT = "§lPick your\nprizes!§r\n\nOpen a chest";
 
-// ── The rewards ─────────────────────────────
-
-const DIAMOND_TOOLS = [
-  ["diamond_pickaxe", "Diamond Pickaxe"],
-  ["diamond_axe", "Diamond Axe"],
-  ["diamond_shovel", "Diamond Shovel"],
-  ["diamond_sword", "Diamond Sword"],
-];
-
-const DIAMOND_ARMOR = [
-  ["diamond_helmet", "Diamond Helmet"],
-  ["diamond_chestplate", "Diamond Chestplate"],
-  ["diamond_leggings", "Diamond Leggings"],
-  ["diamond_boots", "Diamond Boots"],
-];
-
-// Every book at its max level, Mending included; the curses are left out,
-// and so are the Mystic Library's treasure books (Swift Sneak, Soul Speed,
-// Wind Burst): those have to be found out in the world and brought home.
-// Ids this version of the game doesn't have are skipped.
-const BOOK_GROUPS = [
-  [
-    "Mending & Unbreaking",
-    [
-      ["mending", "Mending"],
-      ["unbreaking", "Unbreaking"],
-    ],
-  ],
-  [
-    "Armor",
-    [
-      ["protection", "Protection"],
-      ["fire_protection", "Fire Protection"],
-      ["blast_protection", "Blast Protection"],
-      ["projectile_protection", "Projectile Protection"],
-      ["thorns", "Thorns"],
-      ["feather_falling", "Feather Falling"],
-      ["respiration", "Respiration"],
-      ["aqua_affinity", "Aqua Affinity"],
-      ["depth_strider", "Depth Strider"],
-      ["frost_walker", "Frost Walker"],
-      ["soul_speed", "Soul Speed"],
-      ["swift_sneak", "Swift Sneak"],
-    ],
-  ],
-  [
-    "Swords & Axes",
-    [
-      ["sharpness", "Sharpness"],
-      ["smite", "Smite"],
-      ["bane_of_arthropods", "Bane of Arthropods"],
-      ["knockback", "Knockback"],
-      ["fire_aspect", "Fire Aspect"],
-      ["looting", "Looting"],
-    ],
-  ],
-  [
-    "Tools",
-    [
-      ["efficiency", "Efficiency"],
-      ["silk_touch", "Silk Touch"],
-      ["fortune", "Fortune"],
-    ],
-  ],
-  [
-    "Bows & Crossbows",
-    [
-      ["power", "Power"],
-      ["punch", "Punch"],
-      ["flame", "Flame"],
-      ["infinity", "Infinity"],
-      ["multishot", "Multishot"],
-      ["piercing", "Piercing"],
-      ["quick_charge", "Quick Charge"],
-    ],
-  ],
-  [
-    "Trident, Mace & Spear",
-    [
-      ["loyalty", "Loyalty"],
-      ["riptide", "Riptide"],
-      ["channeling", "Channeling"],
-      ["impaling", "Impaling"],
-      ["density", "Density"],
-      ["breach", "Breach"],
-      ["wind_burst", "Wind Burst"],
-      ["lunge", "Lunge"],
-    ],
-  ],
-  [
-    "Fishing",
-    [
-      ["luck_of_the_sea", "Luck of the Sea"],
-      ["lure", "Lure"],
-    ],
-  ],
-];
-
-const TOTEMS = 3; // one pick = this many totems
-
-const APPLES = 8; // enchanted golden apples, one pick
-
-const ROMAN = ["", "I", "II", "III", "IV", "V"];
-
-// A reward: what to call it, how many free inventory slots it needs, and
-// grant(player), which gives it (throws if it can't).
-function addItems(player, items) {
-  const container = player.getComponent("minecraft:inventory").container;
-  for (const item of items) container.addItem(item);
-}
-
-function gearReward(id, name) {
-  return { name, slots: 1, grant: (player) => addItems(player, [new ItemStack("minecraft:" + id, 1)]) };
-}
-
-function bookReward(id, name) {
-  const type = EnchantmentTypes.get(id);
-  const level = type?.maxLevel ?? 1;
-  return {
-    name: `${name}${level > 1 ? " " + (ROMAN[level] ?? level) : ""} Book`,
-    slots: 1,
-    grant: (player) => {
-      const book = new ItemStack("minecraft:enchanted_book", 1);
-      book.getComponent("minecraft:enchantable").addEnchantment({ type, level });
-      addItems(player, [book]);
-    },
-  };
-}
-
-const TOTEM_REWARD = {
-  name: `${TOTEMS} Totems of Undying`,
-  slots: TOTEMS, // totems don't stack
-  grant: (player) => addItems(player, Array.from({ length: TOTEMS }, () => new ItemStack("minecraft:totem_of_undying", 1))),
-};
-
-const APPLE_REWARD = {
-  name: `${APPLES} Enchanted Golden Apples`,
-  slots: 1, // they stack
-  grant: (player) => addItems(player, [new ItemStack("minecraft:enchanted_golden_apple", APPLES)]),
-};
-
-const itemExists = (id) => ItemTypes.get("minecraft:" + id) !== undefined;
-const enchantExists = (id) => EnchantmentTypes.get(id) !== undefined;
-const TREASURE_BOOKS = new Set(BOOKS.filter((book) => book.treasure).map((book) => book.id));
+// The rewards themselves and their menus are in ../prizes.js, shared
+// with the village siege's prize chest.
 
 // ── State ───────────────────────────────────
 
@@ -270,95 +125,18 @@ export const REWARD_PICKS = PICKS;
 
 // ── Menus ───────────────────────────────────
 
-async function show(player, form) {
-  for (let i = 0; i <= BUSY_RETRIES; i++) {
-    const response = await form.show(player);
-    if (response.cancelationReason !== "UserBusy") return response;
-    await new Promise((resolve) => system.runTimeout(resolve, BUSY_RETRY_TICKS));
-    if (!player.isValid()) return response;
-  }
-  return { canceled: true };
-}
-
-function freeSlots(player) {
-  return player.getComponent("minecraft:inventory")?.container?.emptySlotsCount ?? 0;
-}
-
 function header(player) {
   return `Pick ${pickCount(player) + 1} of ${PICKS}. §7Free inventory slots: ${freeSlots(player)}`;
 }
 
-// Main menu: pick a kind of reward. Returns the reward, or undefined.
-async function chooseReward(player) {
-  for (;;) {
-    const form = new ActionFormData()
-      .title("Pick Your Prizes")
-      .body(`The librarian's thanks for freeing him: take whatever you like.\n\n${header(player)}`)
-      .button("Diamond Tool", "textures/items/diamond_pickaxe")
-      .button("Diamond Armor", "textures/items/diamond_chestplate")
-      .button(`Totems of Undying (${TOTEMS})`, "textures/items/totem")
-      .button("Enchanted Book (max level)", "textures/items/book_enchanted")
-      .button(`Enchanted Golden Apples (${APPLES})`, "textures/items/apple_golden");
-    const response = await show(player, form);
-    if (response.canceled) return undefined;
-    let reward;
-    if (response.selection === 0) reward = await chooseGear(player, "Diamond Tool", DIAMOND_TOOLS);
-    else if (response.selection === 1) reward = await chooseGear(player, "Diamond Armor", DIAMOND_ARMOR);
-    else if (response.selection === 2) reward = TOTEM_REWARD;
-    else if (response.selection === 3) reward = await chooseBook(player);
-    else reward = APPLE_REWARD;
-    if (reward && (await confirm(player, reward))) return reward;
-    // backed out: show the main menu again
-  }
-}
-
-async function chooseGear(player, title, list) {
-  const gear = list.filter(([id]) => itemExists(id));
-  const form = new ActionFormData().title(title).body(header(player));
-  for (const [id, name] of gear) form.button(name, `textures/items/${id}`);
-  form.button("« Back");
-  const response = await show(player, form);
-  if (response.canceled || response.selection >= gear.length) return undefined;
-  const [id, name] = gear[response.selection];
-  return gearReward(id, name);
-}
-
-async function chooseBook(player) {
-  for (;;) {
-    const groups = BOOK_GROUPS.map(([group, books]) => [group, books.filter(([id]) => enchantExists(id) && !TREASURE_BOOKS.has(id))]).filter(
-      ([, books]) => books.length > 0
-    );
-    const form = new ActionFormData().title("Enchanted Book").body(header(player));
-    for (const [group] of groups) form.button(group, "textures/items/book_enchanted");
-    form.button("« Back");
-    const response = await show(player, form);
-    if (response.canceled || response.selection >= groups.length) return undefined;
-
-    const [group, books] = groups[response.selection];
-    const choices = books.map(([id, name]) => bookReward(id, name));
-    const list = new ActionFormData().title(group).body(header(player));
-    for (const reward of choices) list.button(reward.name.replace(/ Book$/, ""), "textures/items/book_enchanted");
-    list.button("« Back");
-    const picked = await show(player, list);
-    if (picked.canceled) return undefined;
-    if (picked.selection < choices.length) return choices[picked.selection];
-    // back: the group list again
-  }
-}
-
-async function confirm(player, reward) {
-  const last = pickCount(player) + 1 === PICKS;
-  const form = new ActionFormData()
-    .title("Take this reward?")
-    .body(
-      `§l${reward.name}§r\n\nThis is pick ${pickCount(player) + 1} of ${PICKS}.` +
-        (last ? " After this you'll be sent home." : "") +
-        `\nNeeds ${reward.slots} free inventory slot${reward.slots > 1 ? "s" : ""}.`
-    )
-    .button("Take it")
-    .button("« Back");
-  const response = await show(player, form);
-  return !response.canceled && response.selection === 0;
+// Returns the chosen reward, or undefined.
+function chooseReward(player) {
+  return choosePrize(player, {
+    title: "Pick Your Prizes",
+    intro: "The librarian's thanks for freeing him: take whatever you like.",
+    status: header,
+    note: (p) => `This is pick ${pickCount(p) + 1} of ${PICKS}.` + (pickCount(p) + 1 === PICKS ? " After this you'll be sent home." : ""),
+  });
 }
 
 // ── Giving ──────────────────────────────────

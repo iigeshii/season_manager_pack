@@ -65,12 +65,14 @@ Decided 2026-12-16, when the Desert siege was built:
 - Defaults taken: raiders hurt villagers and ravagers trample crops as
   in a vanilla raid; nobody near the pedestal for 60 seconds means the
   siege is abandoned and the seal lost.
-- **Size: twice a vanilla Normal raid.** Ten waves (vanilla has 5; in Breaking Bread
-  the group fought 3 waves back to back), each about twice
-  a vanilla wave for 4 players, growing with the number of players.
-  About 1.5x as strong: Resistance I and Health Boost on every siege
-  mob, Strength I on the melee ones. Details are in the README under
-  "Village sieges".
+- **Size: twice a vanilla Normal raid.** Ten waves (vanilla has 5; in
+  Breaking Bread the group fought 3 waves back to back). Each vanilla
+  wave's illagers come twice, always in full, so even a small group
+  meets the whole raid (witches, evoker, ridden ravager); the desert
+  undead come on top and grow with the group, so 4 players face about
+  twice a raid. About 1.5x as strong: Resistance I and Health Boost on
+  every siege mob, Strength I on the melee ones. Details are in the
+  README under "Village sieges".
 
 ## Lost seals
 
