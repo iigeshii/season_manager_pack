@@ -2092,6 +2092,17 @@ within 32 blocks and builds a pedestal (chiseled sandstone) with the
 Seal of the Sun on it, 2–6 blocks from the bell. With no bell, it builds
 next to the admin. The first wave comes 10 seconds later.
 
+**Keep inventory and spawn points.** While a siege runs, the
+`keepinventory` game rule is on, and each defender's spawn point moves
+to a spot 3–6 blocks from the pedestal the first time they come within
+64 blocks, so a death puts them straight back in the fight. When the
+siege ends, however it ends (saved, lost, abandoned, cancelled or
+stopped by a reload), `keepinventory` goes off and everyone's old spawn
+point comes back; anyone offline then gets theirs back when they next
+join. Someone who sets a new spawn point during the siege (sleeps in a
+bed) keeps that one. The old spawn point is kept on the player
+(`season:siege_spawn_backup`) until it's put back.
+
 **Waves.** Ten waves, each from a different side, announced on screen
 with the direction. A vanilla raid on Normal has 5 waves of illagers (4,
 5, 4, 8 and 10 mobs) and doesn't grow with players. The siege runs each
@@ -2137,11 +2148,14 @@ blocks away. Siege mobs don't hurt each other.
 
 **The wave bar.** Like a vanilla raid, a bar at the top of the screen
 shows the wave ("Wave 3 of 10") and empties as its mobs die; between
-waves it's full and says the next one is coming. Anyone within 64
+waves it's full and reads "Get ready: wave 4 of 10". Anyone within 64
 blocks of the pedestal sees it. It's a `season:seal_marker` in its boss
 mode, buried 2 blocks under the pedestal so its name never shows in the
 world; its health (out of 100) is the share of the wave still standing,
-counting mobs still waiting for a spawn spot.
+counting mobs still waiting for a spawn spot. A boss bar keeps the name
+it started with (renaming the boss doesn't update it, a long-standing
+Bedrock bug), so the marker is named before it becomes a boss, and each
+new title is a new marker.
 
 **One wave at a time.** The next wave comes only when every mob of the
 current one is dead (camel husks without riders don't count), 10

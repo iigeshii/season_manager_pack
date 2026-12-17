@@ -73,6 +73,9 @@ const VILLAGER_TYPES = ["minecraft:villager_v2", "minecraft:villager"];
 const MIN_VILLAGERS = 3; // after a siege, never fewer than this
 const OWED_PROPERTY = "season:siege_tokens_owed"; // defender name → Overseer's Favors owed (offline at the end)
 const TOKEN_ID = "newhaven:wyatt_token"; // the Overseer's Favor
+// On each defender: their spawn point from before the siege, to put back
+// after it (JSON { before: {x,y,z,dim} | null, siege: {x,y,z} }).
+const SPAWN_BACKUP = "season:siege_spawn_backup";
 
 const SEARCH_RADIUS = 32; // bell search, around the admin
 const SEARCH_HEIGHT = 10; // blocks above and below the admin
@@ -447,13 +450,26 @@ function placeExit(dimension) {
 // (entities/seal_marker.json), buried 2 blocks under the pedestal so its
 // name never shows in the world. Everyone within 64 blocks of it sees the
 // bar; its health is the share of the wave still standing.
-function placeBar(dimension) {
+//
+// A boss bar keeps the name it started with (a long-standing Bedrock bug:
+// renaming the boss doesn't update the bar until you rejoin). So the
+// marker is named first and only becomes a boss a tick later, and a new
+// title means a new marker.
+function placeBar(dimension, name) {
   removeEntity(siege.barId);
+  siege.barId = undefined;
+  siege.barName = name;
+  siege.barHealth = undefined;
   const bar = dimension.spawnEntity(MARKER, centre(siege.pedestal, -2));
-  bar.triggerEvent("season:as_bar");
-  bar.nameTag = `Siege of the ${siege.config.name} village`;
+  bar.nameTag = name;
   siege.barId = bar.id;
-  siege.barShown = "";
+  system.runTimeout(() => {
+    try {
+      if (bar.isValid()) bar.triggerEvent("season:as_bar");
+    } catch {
+      // gone
+    }
+  }, 1);
 }
 
 function updateBar(dimension, alive) {
@@ -461,28 +477,25 @@ function updateBar(dimension, alive) {
   let name;
   let share;
   if (siege.wave === 0 || siege.breakCalled) {
-    name = `Wave ${siege.wave + 1} of ${total} is coming`;
+    name = `Get ready: wave ${siege.wave + 1} of ${total}`;
     share = 1;
   } else {
     name = `Wave ${siege.wave} of ${total}`;
     share = siege.waveSize ? (alive + siege.pending.length) / siege.waveSize : 0;
   }
   const health = Math.max(1, Math.min(100, Math.round(share * 100)));
-  const shown = `${name}|${health}`;
-  if (shown === siege.barShown) return;
   let bar = entityById(siege.barId);
-  if (!bar) {
-    placeBar(dimension);
-    bar = entityById(siege.barId);
-    if (!bar) return;
+  if (!bar || siege.barName !== name) {
+    placeBar(dimension, name);
+    return; // it becomes a boss next tick; its health is set after that
   }
+  if (siege.barHealth === health) return;
   try {
-    bar.nameTag = name;
     const component = bar.getComponent("minecraft:health");
     component?.setCurrentValue(health);
-    // Right after spawning, the bar's 100 maximum may not be in place yet;
-    // only call it done once the value took.
-    if (component?.currentValue === health) siege.barShown = shown;
+    // Until the boss mode is in, the maximum is still 20: only call it
+    // done once the value took.
+    if (component?.currentValue === health) siege.barHealth = health;
   } catch {
     // not ready yet: try again next loop
   }
@@ -563,23 +576,30 @@ function begin(player, village, dimension, pedestal) {
     exitId: undefined,
     emptyTicks: 0,
     participants: new Set(),
+    respawn: undefined, // defenders' spawn point during the siege
+    respawnSet: new Set(), // player ids whose spawn point was moved
     villagersAtStart: countVillagers(dimension, pedestal),
     pending: [], // mob types still to place (see placePending)
     waveSize: 0, // mobs in the current wave, for the bar
     barId: undefined,
-    barShown: "", // last name/health set on the bar
+    barName: "", // the bar's title (a new title means a new bar)
+    barHealth: undefined, // the health last set on it
     pendingSince: 0,
     pendingWarned: false,
   };
   placeAnchor(dimension, sealPos);
-  placeBar(dimension);
+  const respawn = spawnSpot(dimension, Math.random() * Math.PI * 2, 360, [3, 6]);
+  siege.respawn = respawn ? floorPos(respawn) : undefined;
+  if (!siege.respawn) tellOperators("No clear spot by the pedestal for defenders' spawn point; spawn points are left alone.");
+  setKeepInventory(true);
   persist();
 
   sound(dimension, "raid.horn", centre(pedestal));
   title("§6Siege!", `§eProtect the ${config.sealName}`);
   tell(
     `§6The ${config.sealName} stands at ${posText(sealPos)}. §7Seal-seekers will come for it. ` +
-      `If one gets out of the village with it, it's lost. First wave in ${FIRST_WAVE_TICKS / 20} seconds.`,
+      `If one gets out of the village with it, it's lost. First wave in ${FIRST_WAVE_TICKS / 20} seconds. ` +
+      `§aKeep inventory is on until the siege ends, and your spawn point is by the pedestal.`,
   );
   tellOperators(`${player.name} started the ${config.name} siege; pedestal at ${posText(pedestal)}, ${siege.villagersAtStart} villagers.`);
 }
@@ -991,6 +1011,7 @@ function finish(byAdmin) {
   tellOperators(`${config.name} siege finished${byAdmin ? " by an admin" : ""}: seal ${lost ? "lost" : "saved"}.`);
   siege = null;
   persist();
+  endSiegeRules();
 }
 
 function abandon() {
@@ -1006,6 +1027,7 @@ function abandon() {
   tellOperators(`${config.name} siege abandoned (nobody within ${PRESENCE_RADIUS} blocks for ${ABANDON_TICKS / 20} s): seal lost.`);
   siege = null;
   persist();
+  endSiegeRules();
 }
 
 function cancel() {
@@ -1018,7 +1040,75 @@ function cancel() {
   tell(`§7The ${siege.config.name} siege was called off.`);
   siege = null;
   persist();
+  endSiegeRules();
 }
+
+// ── Keep inventory and spawn points ─────────
+// While a siege runs, the keepinventory game rule is on, and each defender's
+// spawn point is moved next to the pedestal the first time they come within
+// PRESENCE_RADIUS. When it ends, however it ends (saved, lost, abandoned,
+// cancelled, or stopped by a reload), keepinventory goes off and everyone's
+// spawn point goes back; anyone offline then gets theirs back when they
+// next join. Someone who set a new spawn point during the siege (slept in
+// a bed) keeps that one.
+
+function setKeepInventory(on) {
+  try {
+    overworld().runCommand(`gamerule keepinventory ${on}`);
+  } catch (error) {
+    console.warn(`[Siege] couldn't set keepinventory ${on}: ${error}`);
+  }
+}
+
+function claimRespawn(player) {
+  if (!siege.respawn || siege.respawnSet.has(player.id)) return;
+  siege.respawnSet.add(player.id);
+  try {
+    if (player.getDynamicProperty(SPAWN_BACKUP) === undefined) {
+      const before = player.getSpawnPoint();
+      player.setDynamicProperty(
+        SPAWN_BACKUP,
+        JSON.stringify({
+          before: before ? { x: before.x, y: before.y, z: before.z, dim: before.dimension.id } : null,
+          siege: siege.respawn,
+        }),
+      );
+    }
+    player.setSpawnPoint({ dimension: overworld(), ...siege.respawn });
+    player.sendMessage("§7Your spawn point is by the pedestal until the siege ends.");
+  } catch (error) {
+    console.warn(`[Siege] couldn't move ${player.name}'s spawn point: ${error}`);
+  }
+}
+
+function restoreRespawn(player) {
+  const raw = player.getDynamicProperty(SPAWN_BACKUP);
+  if (typeof raw !== "string") return;
+  player.setDynamicProperty(SPAWN_BACKUP, undefined);
+  try {
+    const { before, siege: spot } = JSON.parse(raw);
+    const now = player.getSpawnPoint();
+    // Moved since (a bed): leave it.
+    if (now && !(now.dimension.id === OVERWORLD && samePos(floorPos(now), spot))) return;
+    if (before) player.setSpawnPoint({ dimension: world.getDimension(before.dim), x: before.x, y: before.y, z: before.z });
+    else player.setSpawnPoint(undefined);
+    player.sendMessage("§7Your spawn point is back where it was.");
+  } catch (error) {
+    console.warn(`[Siege] couldn't restore ${player.name}'s spawn point: ${error}`);
+  }
+}
+
+// Every way a siege stops.
+function endSiegeRules() {
+  setKeepInventory(false);
+  for (const player of world.getAllPlayers()) restoreRespawn(player);
+}
+
+// Defenders who were offline when it ended get their spawn point back on
+// their next spawn.
+world.afterEvents.playerSpawn.subscribe(({ player }) => {
+  if (!siege) restoreRespawn(player);
+});
 
 // ── Villagers ───────────────────────────────
 // The villagers within VILLAGE_RADIUS of the pedestal are counted when the
@@ -1218,7 +1308,10 @@ system.runInterval(() => {
   const here = centre(siege.pedestal);
 
   const near = playersNear(here);
-  for (const player of near) siege.participants.add(player.name);
+  for (const player of near) {
+    siege.participants.add(player.name);
+    claimRespawn(player);
+  }
   siege.emptyTicks = near.length ? 0 : siege.emptyTicks + LOOP_TICKS;
   if (siege.emptyTicks >= ABANDON_TICKS) return abandon();
 
@@ -1258,7 +1351,7 @@ system.runInterval(() => {
     if (siege.wave > 0 && !siege.breakCalled && alive === 0) {
       siege.breakCalled = true;
       siege.nextWaveAt = now() + WAVE_BREAK_TICKS;
-      tell(`§eWave ${siege.wave} cleared! Wave ${siege.wave + 1} of ${total} in ${WAVE_BREAK_TICKS / 20} seconds.`);
+      tell(`§eWave ${siege.wave} of ${total} cleared! The next wave arrives in ${WAVE_BREAK_TICKS / 20} seconds.`);
     }
     if (now() >= siege.nextWaveAt) spawnWave();
   } else if (alive === 0) {
@@ -1319,6 +1412,7 @@ system.runTimeout(() => {
     setBlock(dimension, { x: saved.pedestal.x, y: saved.pedestal.y + 1, z: saved.pedestal.z }, config.seal);
   }
   writeJson(STATE_PROPERTY, undefined);
+  endSiegeRules();
   tellOperators(`The ${config?.name ?? saved.village} siege was interrupted by a reload and has stopped. Nothing was recorded; start it again when ready.`);
 }, 40);
 
