@@ -2057,7 +2057,8 @@ sharing one model
 ([`models/blocks/season_seal.geo.json`](season_manager/season_resource_pack/models/blocks/season_seal.geo.json)).
 They're story items, so they're handed out with `/give` and aren't in
 the creative menu. Anyone can mine one (it drops itself) and place it
-again, except a seal a siege put on its pedestal (see below). Explosions don't destroy them, and they glow faintly (light 5).
+again, except a seal on its pedestal while its siege is running (see
+below). Explosions don't destroy them, and they glow faintly (light 5).
 
 **They're animated.** A glimmer runs around every seal's rim, and each
 symbol moves in its own way: the sun's rays take turns to shine while
@@ -2151,8 +2152,15 @@ so they'd wander the outskirts: every 5 seconds, a siege mob more than
 16 blocks from every defender takes a harmless hit from the nearest one
 (its health is put straight back), which turns it on that player like
 being shot from afar. Each mob at most once every 30 seconds; never
-seekers, and never toward players in creative or spectator. Siege mobs
-don't hurt each other.
+seekers, and never toward players in creative or spectator.
+
+**No friendly fire.** In a vanilla raid, raiders don't hurt each other,
+but a siege isn't a real raid. So any damage a siege mob takes from
+another siege mob (a pillager's arrow, a witch's splash potion, a
+ravager) is put straight back, and pillagers don't turn on monsters
+(witches, husks, parched) that hit them. Vindicators, ravagers and
+witches use vanilla behaviour and may still swing back, but it does no
+harm.
 
 **The wave bar.** Like a vanilla raid, a bar at the top of the screen
 shows the wave ("Wave 3 of 10") and empties as its mobs die; between
@@ -2209,10 +2217,14 @@ up; `status` shows where it is, and `end` finishes the siege.
 - **Touch a dropped seal to send it home.** A player who walks onto it
   or right-clicks it (not in spectator) sends it straight back to its
   pedestal, where seekers have to pry it loose again (10 seconds).
-- **Players can't pick the seal up.** Outside creative, nobody can break
-  a siege's seal or pedestal, during the siege or after it. During the
-  siege nobody can place blocks within 2 blocks of the seal, so it can't
-  be walled in.
+- **Players can't pick the seal up during the siege.** Outside
+  creative, nobody can break the seal while the siege runs, or its
+  pedestal ever. During the siege nobody can place blocks within 2
+  blocks of the seal, so it can't be walled in.
+- **A saved seal can be collected afterwards**, for the temple: once the
+  siege is over, anyone can mine it off its pedestal and it drops as an
+  item. Chat tells everyone who collected it, and the village's record
+  (and `status`) remembers.
 
 **The end.**
 - When all ten waves are beaten, a seal that didn't escape goes back
@@ -2255,10 +2267,17 @@ up; `status` shows where it is, and `end` finishes the siege.
 - `/scriptevent season:siege status`: each seal's result, and the
   running siege (wave, mobs left with where the first few are, where the
   seal is).
+- `/scriptevent season:siege wave 7`: jump the running siege to wave 7
+  (for testing). The current wave's mobs and any seekers are removed and
+  wave 7 lands at once. A seal being carried goes back on its pedestal;
+  a dropped one stays where it is.
 - `/scriptevent season:siege end`: finish now. Stragglers are removed;
   the seal is saved unless it was already lost.
 - `/scriptevent season:siege cancel`: stop and remove the mobs, the
   pedestal and the seal. Nothing is recorded.
+- `/scriptevent season:siege closechest desert`: remove just the Desert
+  prize chest (if a defender never comes back for theirs, say). The
+  result stays.
 - `/scriptevent season:siege clear desert`: forget the Desert result
   (and who has taken a prize) and remove its pedestal, seal and prize
   chest, to run it again (for testing).

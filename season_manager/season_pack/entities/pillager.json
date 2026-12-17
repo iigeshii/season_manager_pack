@@ -486,7 +486,8 @@
             "filters": {
               "all_of": [
                 { "operator": "!=", "test": "is_family", "subject": "other", "value": "illager" },
-                { "operator": "!=", "test": "is_family", "subject": "other", "value": "season_siege" }
+                { "operator": "!=", "test": "is_family", "subject": "other", "value": "season_siege" },
+                { "operator": "!=", "test": "is_family", "subject": "other", "value": "monster" }
               ]
             },
             "max_dist": 64

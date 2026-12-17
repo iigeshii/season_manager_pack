@@ -47,9 +47,11 @@ import { choosePrize, freeSlots } from "./prizes.js";
 //  Commands (/scriptevent needs operator permission):
 //    /scriptevent season:siege start <village>   (or /function season/siege_<village>)
 //    /scriptevent season:siege status            seals, and the running siege
+//    /scriptevent season:siege wave <n>          jump the running siege to wave n (testing)
 //    /scriptevent season:siege end               finish now: stragglers removed, saved unless already lost
 //    /scriptevent season:siege cancel            stop, remove mobs, pedestal and seal; nothing recorded
-//    /scriptevent season:siege clear <village>   forget its result, remove its pedestal and seal (testing)
+//    /scriptevent season:siege closechest <village>  remove just its prize chest
+//    /scriptevent season:siege clear <village>   forget its result, remove its pedestal, seal and chest (testing)
 //
 //  If the world reloads during a siege, the siege doesn't resume: its
 //  mobs and markers are removed as they load, the seal goes back on its
@@ -1026,6 +1028,27 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   }
 });
 
+// ── No friendly fire ────────────────────────
+// In a vanilla raid, raiders don't hurt each other (a witch's splash
+// potion or a pillager's arrow spares fellow raiders), but a siege isn't a
+// real raid. So damage one siege mob takes from another (or from its
+// projectile or potion) is put straight back. Pillagers also don't turn on
+// monsters that hit them (entities/pillager.json); vindicators, ravagers
+// and witches use vanilla behaviour and may still swing back, harmlessly.
+const isSiegeMob = (e) => e?.isValid() && (e.hasTag(MOB_TAG) || e.hasTag(MOUNT_TAG));
+
+world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource, damage }) => {
+  if (!siege || !isSiegeMob(hurtEntity)) return;
+  const attacker = damageSource.damagingEntity;
+  if (!isSiegeMob(attacker) || attacker.id === hurtEntity.id) return;
+  try {
+    const health = hurtEntity.getComponent("minecraft:health");
+    if (health && health.currentValue > 0) health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + damage));
+  } catch {
+    // gone
+  }
+});
+
 // ── Ending ──────────────────────────────────
 
 function removeSiegeEntities(dimension) {
@@ -1073,7 +1096,10 @@ function finish(byAdmin) {
   if (lost) title("§6Siege over", "§7The seal is lost");
   else title("§aSeal saved!", "§7The siege is over");
   const who = [...siege.participants].sort().join(", ") || "nobody";
-  tell(`§6The ${config.name} siege is over. The ${config.sealName} was ${lost ? "§4lost" : "§asaved"}§6. §7Defenders: ${who}.`);
+  tell(
+    `§6The ${config.name} siege is over. The ${config.sealName} was ${lost ? "§4lost" : "§asaved"}§6. §7Defenders: ${who}.` +
+      (lost ? "" : ` §aThe seal can now be collected from its pedestal.`),
+  );
   tellOperators(`${config.name} siege finished${byAdmin ? " by an admin" : ""}: seal ${lost ? "lost" : "saved"}.`);
   siege = null;
   persist();
@@ -1484,19 +1510,44 @@ system.runInterval(() => {
 
 // ── Protecting the seal ─────────────────────
 
+// Pedestals are always protected. A seal is protected only until its
+// siege is over: a saved seal can then be collected (mined off its
+// pedestal; it drops as an item), for the temple.
 function isProtected(pos) {
   if (siege && (samePos(pos, siege.pedestal) || (siege.sealState !== "carried" && samePos(pos, siege.sealPos)))) return true;
-  for (const entry of Object.values(pedestals())) {
-    if (samePos(pos, entry.pedestal) || samePos(pos, entry.seal)) return true;
+  const done = records();
+  for (const [village, entry] of Object.entries(pedestals())) {
+    if (samePos(pos, entry.pedestal)) return true;
+    if (samePos(pos, entry.seal) && !done[village]) return true;
   }
   return prizeChestAt(pos) !== undefined;
 }
+
+// Someone collecting a saved seal from its pedestal: told to everyone and
+// remembered in the village's record.
+world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermutation }) => {
+  const all = pedestals();
+  for (const [village, entry] of Object.entries(all)) {
+    if (!entry.seal || !samePos(block.location, entry.seal)) continue;
+    if (brokenBlockPermutation.type.id !== VILLAGES[village]?.seal) return;
+    entry.seal = null;
+    writeJson(PEDESTALS_PROPERTY, all);
+    const done = records();
+    if (done[village]) {
+      done[village].collectedBy = player.name;
+      writeJson(RECORDS_PROPERTY, done);
+    }
+    for (const p of world.getAllPlayers()) p.sendMessage(`§6${player.name} collected the ${VILLAGES[village].sealName} from its pedestal.`);
+    console.warn(`[Siege] ${player.name} collected the ${VILLAGES[village].sealName}`);
+    return;
+  }
+});
 
 world.beforeEvents.playerBreakBlock.subscribe((event) => {
   if (!isProtected(event.block.location) || isCreative(event.player)) return;
   event.cancel = true;
   const player = event.player;
-  system.run(() => player.sendMessage("§cThe seal, its pedestal and the prize chest can't be moved."));
+  system.run(() => player.sendMessage("§cThat can't be moved: the seal stays put until the siege is over, and the pedestal and prize chest always do."));
 });
 
 // Right-clicking a dropped seal also returns it.
@@ -1551,6 +1602,7 @@ function status() {
     else if (siege?.village === village) text = `§esiege running`;
     else if (r) {
       text = `${r.result === "saved" ? "§asaved" : "§4lost"}§7 on ${r.date} (${r.players.join(", ") || "nobody"})`;
+      if (r.collectedBy) text += `; collected by ${r.collectedBy}`;
       if (r.chest) text += `; prize chest at ${posText(r.chest)}, ${r.taken?.length ?? 0} of ${r.players.length} prizes taken`;
     }
     else text = VILLAGES[village] ? "§7not yet" : "§8not yet (siege not built)";
@@ -1566,6 +1618,49 @@ function status() {
     for (const mob of mobs.slice(0, 6)) lines.push(`§7  ${mob.typeId.replace("minecraft:", "")} at ${posText(mob.location)}`);
   }
   return lines.join("\n");
+}
+
+// Jumps the running siege to wave n: the current wave's mobs and any
+// seekers go, and wave n lands at once. A seal being carried goes back on
+// its pedestal; a dropped one stays where it is.
+function jumpToWave(n) {
+  const total = siege.config.waves.length;
+  if (!Number.isInteger(n) || n < 1 || n > total) return `§cPick a wave from 1 to ${total}.`;
+  const dimension = overworld();
+  if (siege.sealState === "carried") {
+    removeEntity(siege.exitId);
+    siege.exitId = undefined;
+    siege.carrierId = undefined;
+    siege.sealPos = { x: siege.pedestal.x, y: siege.pedestal.y + 1, z: siege.pedestal.z };
+    setBlock(dimension, siege.sealPos, siege.config.seal);
+    siege.sealState = "home";
+  }
+  for (const mob of siegeMobs(dimension)) mob.remove();
+  for (const mount of dimension.getEntities({ tags: [MOUNT_TAG] })) mount.remove();
+  siege.pending = [];
+  siege.pry = undefined;
+  if (siege.sealState !== "lost") placeAnchor(dimension, siege.sealPos);
+  siege.wave = n - 1;
+  siege.breakCalled = true;
+  siege.nextWaveAt = now();
+  if (n > 1 && siege.nextSeekerAt === Infinity) siege.nextSeekerAt = now() + between(FIRST_SEEKER_TICKS);
+  persist();
+  tellOperators(`Jumped the ${siege.config.name} siege to wave ${n}.`);
+  return `§aJumping to wave ${n} of ${total}.`;
+}
+
+// Takes a finished siege's prize chest away, leaving its result alone.
+function closeChest(village) {
+  const config = VILLAGES[village];
+  if (!config) return `§cNo siege for "${village}".`;
+  const all = records();
+  const r = all[village];
+  if (!r?.chest) return `§7The ${config.name} village has no prize chest.`;
+  setBlock(overworld(), r.chest, "minecraft:air");
+  const taken = r.taken?.length ?? 0;
+  r.chest = null;
+  writeJson(RECORDS_PROPERTY, all);
+  return `§aRemoved the ${config.name} prize chest (${taken} of ${r.players.length} prizes had been taken).`;
 }
 
 function clear(village) {
@@ -1614,5 +1709,10 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return reply("§7Siege cancelled: mobs, pedestal and seal removed, nothing recorded.");
   }
   if (command === "clear") return reply(clear(arg));
-  reply("§7Usage: /scriptevent season:siege start <village> | status | end | cancel | clear <village>");
+  if (command === "closechest") return reply(closeChest(arg));
+  if (command === "wave") {
+    if (!siege) return reply("§7No siege is running.");
+    return reply(jumpToWave(Number(arg)));
+  }
+  reply("§7Usage: /scriptevent season:siege start <village> | status | wave <n> | end | cancel | closechest <village> | clear <village>");
 });

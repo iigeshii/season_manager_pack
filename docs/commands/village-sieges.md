@@ -8,8 +8,10 @@ A scripted raid on a village to steal its seal. Only Desert is built.
 |---|---|
 | `/function season/siege_desert` | Starts the Desert siege. Stand near the village centre: the pedestal and seal go up near the bell. |
 | `/scriptevent season:siege status` | Each seal's result (with its prize chest and how many prizes are taken), and the running siege (wave, mobs left, where the seal is). |
+| `/scriptevent season:siege wave <n>` | Jumps the running siege to wave n (testing): the current wave's mobs and any seekers are removed, and wave n lands at once. |
 | `/scriptevent season:siege end` | Finishes the running siege now. Stragglers removed; the seal is saved unless already lost. |
 | `/scriptevent season:siege cancel` | Stops the running siege and removes its mobs, pedestal and seal. Nothing recorded. |
+| `/scriptevent season:siege closechest <village>` | Removes just a village's prize chest (e.g. a defender never came back for theirs). The result stays. |
 | `/scriptevent season:siege clear <village>` | Forgets a village's result (and who has taken a prize) and removes its pedestal, seal and prize chest, so it can run again (testing). |
 
 ## Testing in a test world
