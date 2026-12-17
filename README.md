@@ -2046,7 +2046,7 @@ Temple of the Overseer to open its gate; that part isn't built yet.
 
 | Block | Seal | Village |
 |---|---|---|
-| `newhaven:seal_hearth` | Seal of the Hearth (a wheat sheaf) | Plains (New Haven) |
+| `newhaven:seal_hearth` | Seal of the Hearth (a wheat sheaf) | Plains (the Breaking Bread village) |
 | `newhaven:seal_sun` | Seal of the Sun (a sun disc) | Desert |
 | `newhaven:seal_frost` | Seal of Frost (a snowflake) | Snowy |
 | `newhaven:seal_pines` | Seal of the Pines (a pinecone) | Taiga |
@@ -2085,13 +2085,22 @@ A scripted, tougher raid on one village, aimed at stealing its seal (the
 story is in
 [`docs/brainstorm/2026-12-15-village-sieges.md`](docs/brainstorm/2026-12-15-village-sieges.md)).
 Code: [`scripts/sieges.js`](season_manager/season_pack/scripts/sieges.js).
-Only the Desert siege is built so far.
+Four sieges, one per village on the pillagers' war map (Plains, the
+Breaking Bread village, has none: its seal was taken in that raid). They all
+work the same way; each village adds its own twist to the waves:
 
-**Starting.** An admin stands near the village centre and runs
-`/function season/siege_desert`. The pack looks for the village bell
-within 32 blocks and builds a pedestal (chiseled sandstone) with the
-Seal of the Sun on it, 2–6 blocks from the bell. With no bell, it builds
-next to the admin. The first wave comes 10 seconds later.
+| Village | Start | Seal (pedestal) | Twist |
+|---|---|---|---|
+| Desert | `/function season/siege_desert` | Seal of the Sun (chiseled sandstone) | The desert's undead: husks, parched, and camel husks with riders in the last waves |
+| Snowy | `/function season/siege_snowy` | Seal of Frost (packed ice) | Strays, whose arrows slow you |
+| Taiga | `/function season/siege_taiga` | Seal of the Pines (stripped spruce) | Pillager Hounds: wolves that came with the pillagers |
+| Savanna | `/function season/siege_savanna` | Seal of the Herd (orange terracotta) | Extra ravagers, charging in from farther out across the open ground |
+
+**Starting.** An admin stands near the village centre and runs the
+village's function (above). The pack looks for the village bell within
+32 blocks and builds a pedestal with the village's seal on it, 2–6
+blocks from the bell. With no bell, it builds next to the admin. The
+first wave comes 10 seconds later. Only one siege runs at a time.
 
 **Keep inventory and spawn points.** While a siege runs, the
 `keepinventory` game rule is on, and each defender's spawn point moves
@@ -2110,10 +2119,12 @@ the seal is lost, and at a lost ending) plays to each player within 96
 blocks of the pedestal where they stand, so everyone hears it clearly. A vanilla raid on Normal has 5 waves of illagers (4,
 5, 4, 8 and 10 mobs) and doesn't grow with players. The siege runs each
 of those waves twice, always in full, so even a small group meets the
-whole raid: the witches, the evoker, the ridden ravager. The desert
-undead come on top and grow with the number of players within 64 blocks
+whole raid: the witches, the evoker, the ridden ravager. The village's
+twist comes on top and grows with the number of players within 64 blocks
 of the pedestal (up to 8), so 4 players face about twice a raid.
 Seal-seekers aren't part of the waves (see The seal).
+
+Desert:
 
 | Waves | Illagers (a vanilla Normal raid wave, in full) | Desert undead (grow with players) | Each wave (1 / 4 / 8 players) |
 |---|---|---|---|
@@ -2124,16 +2135,53 @@ Seal-seekers aren't part of the waves (see The seal).
 | 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | husks: 2 + 1 per 2 players, parched: 1 + 1 per 4 players, camel husks (2 riders each): 1 + 1 per 4 players | 16 / 21 / 26 |
 | **All ten** | | | **90 / 128 / 166** |
 
+Snowy and Taiga have the same numbers, with strays (Snowy) or Pillager
+Hounds (Taiga) in place of the desert undead:
+
+| Waves | Illagers | Strays or hounds (grow with players) | Each wave (1 / 4 / 8 players) |
+|---|---|---|---|
+| 1–2 | 4 pillagers | 1 + 3 per 4 players | 5 / 8 / 11 |
+| 3–4 | 3 pillagers, 2 vindicators | 2 + 3 per 4 players | 7 / 10 / 13 |
+| 5–6 | 3 pillagers, 1 ravager | 2 + 3 per 4 players | 6 / 9 / 12 |
+| 7–8 | 4 pillagers, 1 vindicator, 3 witches | 3 + 5 per 4 players | 12 / 16 / 21 |
+| 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | 5 + 1 per player | 17 / 20 / 24 |
+| **All ten** | | | **94 / 126 / 162** |
+
+Savanna has fewer mobs but more ravagers: a ravager is worth about four
+smaller mobs, so the extra ones come one per 4 players, on top of the
+raid's own:
+
+| Waves | Illagers | Extra ravagers (grow with players) | Each wave (1 / 4 / 8 players) |
+|---|---|---|---|
+| 1–2 | 4 pillagers | 1 per 4 players | 4 / 5 / 6 |
+| 3–4 | 3 pillagers, 2 vindicators | 1 per 4 players | 5 / 6 / 7 |
+| 5–6 | 3 pillagers, 1 ravager | 1 + 1 per 4 players | 5 / 6 / 7 |
+| 7–8 | 4 pillagers, 1 vindicator, 3 witches | 1 + 1 per 4 players | 9 / 10 / 11 |
+| 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | 1 + 1 per 4 players | 12 / 13 / 14 |
+| **All ten** | | | **70 / 80 / 90** |
+
+**Strays** are skeletons, so they'd burn in daylight: siege strays have
+Fire Resistance. **Pillager Hounds** (`season:siege_hound`, in
+`entities/siege_hound.json`) are their own entity, not vanilla wolves,
+so normal wolves and tamed dogs are unchanged. A hound looks like an
+angry black wolf, is named "Pillager Hound", has 20 health and bites for
+4, hunts players and iron golems up to 48 blocks away (not villagers),
+stays angry, and can't be tamed or fed. Tamed dogs fight it like any
+mob that attacks their owner.
+
 **Strength: about 1.5× a vanilla mob.** Every siege mob has Resistance I
 (20% less damage taken) and Health Boost worth a fifth of its health
 (+4 per level: 1 level for most, 5 for a ravager), filled on spawn, so
-it takes about 1.5× as much to kill. Vindicators, husks and ravagers
-also have Strength I (+3 a hit); ranged mobs hit as in vanilla.
+it takes about 1.5× as much to kill. Vindicators, husks, hounds and
+ravagers also have Strength I (+3 a hit); ranged mobs hit as in
+vanilla.
 
 Pillagers (including seekers) appear 36–44 blocks out. Everything else
 starts closer, since only pillagers have the pack's long-range
-targeting: husks and parched (the desert skeleton) 22–28 blocks out,
-vindicators, witches, evokers and ravagers 24–32. Illagers, witches and
+targeting: husks, parched (the desert skeleton) and strays 22–28 blocks
+out, vindicators, witches, evokers and ravagers 24–32 (Savanna's
+ravagers 36–44, so they charge in across the open ground), and Pillager
+Hounds, which hunt from 48 blocks like pillagers, 30–38. Illagers, witches and
 ravagers walk into the village like a vanilla raid. The last wave's
 ravager carries a pillager. A camel husk comes with a husk and a
 parched riding it (if it arrives alone, the pack seats them). The riders
@@ -2280,7 +2328,7 @@ up; `status` shows where it is, and `end` finishes the siege.
 - `/scriptevent season:siege cancel`: stop and remove the mobs, the
   pedestal and the seal. Nothing is recorded.
 - `/scriptevent season:siege closechest desert`: remove just the Desert
-  prize chest (if a defender never comes back for theirs, say). The
+  prize chest (or `snowy`, `taiga`, `savanna`) (if a defender never comes back for theirs, say). The
   result stays.
 - `/scriptevent season:siege clear desert`: forget the Desert result
   (and who has taken a prize) and remove its pedestal, seal and prize

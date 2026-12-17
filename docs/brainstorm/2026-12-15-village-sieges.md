@@ -9,20 +9,22 @@ group vote.
 
 The pillagers' war map marks four villages: Savanna, Snowy, Taiga and
 Desert. Each village guards a seal, and the pillagers are collecting
-them. New Haven's seal (Plains) was taken from the town hall vault in
-the Breaking Bread raid. The group travels to each village, warns it,
-and defends it in a scripted siege. If the pillagers get away with a
+them. The first village's seal (Plains) was taken from its town hall
+vault in the Breaking Bread raid. The group travels to each village and
+defends it in a scripted siege. If the pillagers get away with a
 village's seal, it's lost, and the group has to recover it later.
 
 ## Each village, step by step
 
-1. **Warn them.** Find the village and talk to Walda's relative there, a
-   fixed character like Walda. The warning shows where the seal is kept.
-2. **Prepare.** Fortify the village and stock up. When the siege happens
-   is part of event planning.
-3. **The siege.** An admin starts it when the group is ready (for
+1. **Find it.** Using the cartographer's map. When the siege happens is
+   part of event planning.
+2. **The siege.** An admin starts it when the group is ready (for
    example `/function season/siege_desert`).
-4. **Saved or lost.** The story goes on either way.
+3. **Saved or lost.** The story goes on either way.
+
+Dropped 2026-12-16 (Eric): warning Walda's relative (there's no real way
+to do it in game), fortifying the village, and building a trade route to
+it.
 
 ## The siege
 
@@ -79,12 +81,28 @@ Decided 2026-12-16, when the Desert siege was built:
   every siege mob, Strength I on the melee ones. Details are in the
   README under "Village sieges".
 
+Decided 2026-12-16, when the other three were built on the Desert
+template:
+
+- **Same waves, own twist.** Every village gets the same ten waves of
+  vanilla raid illagers; the twist comes on top and grows with the group
+  about as much as the desert undead. Snowy: strays (with Fire
+  Resistance, so daylight doesn't burn them). Taiga: Pillager Hounds.
+  Savanna: extra ravagers, one per 4 players (fewer mobs, since a
+  ravager is worth about four), starting farther out so they charge in.
+- **Pillager Hounds** are their own entity (a black angry wolf, named),
+  so vanilla wolves and dogs are untouched. They hunt players and iron
+  golems, not villagers (the open question below, answered by default
+  for now).
+- **Not built yet:** the non-mob twists, powder snow at Snowy's
+  approaches and a siege at dusk for Taiga.
+
 ## Lost seals
 
 - The pack keeps track of which seals were saved and which were lost.
 - Lost seals have to be recovered later. That ties into the Nether
   forge arc, where the captives are.
-- New Haven's seal is already lost.
+- The Breaking Bread village's seal is already lost.
 
 ## The seals
 
@@ -94,7 +112,7 @@ Working names; the art brief is in
 
 | Village | Seal | Look | Siege twist |
 |---|---|---|---|
-| Plains (New Haven) | Seal of the Hearth | Wheat sheaf, warm gold | Already stolen |
+| Plains (the Breaking Bread village) | Seal of the Hearth | Wheat sheaf, warm gold | Already stolen |
 | Desert | Seal of the Sun | Sandstone and gold, a sun disc | Husks and parched join, camel husks charge in the last wave, seekers come over the dunes |
 | Snowy | Seal of Frost | Blue ice, a snowflake | Strays slow you, powder snow at the approaches |
 | Taiga | Seal of the Pines | Spruce and amber, a pinecone or wolf | A siege at dusk, with hostile wolves |
@@ -112,22 +130,18 @@ the group can see which seals they hold and which are missing.
 
 ## Pass criteria (per village)
 
-Draft, for Eric to confirm:
+Draft, for Eric to confirm (warning, fortifying and the trade route
+dropped 2026-12-16):
 
-- The village is found and Walda's relative there is warned
-- The village is fortified against the siege
+- The cartographer sells the village's map, and the village is found
 - At least 4 people take part in the siege (see the Commonhold Ethos)
 - The group survives every wave of the siege; it passes whether the
   seal is saved or lost
 - The siege is recorded in the Hall of Heroes, noting when it happened,
   who took part, and whether the seal was saved or lost
 
-The existing village nodes (for example Wool and Frost) also ask for
-the cartographer's map and a trade route; whether those stay is open.
-
 ## Open
 
 - Should hostile wolves attack villagers too, or only players?
-- Who Walda's relative is in each village.
 - Whether saving a seal also unlocks something (as Breaking Bread
   restored trades).

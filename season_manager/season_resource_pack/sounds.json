@@ -1,0 +1,16 @@
+{
+  "entity_sounds": {
+    "entities": {
+      "season:siege_hound": {
+        "volume": 1.0,
+        "pitch": [0.8, 1.2],
+        "events": {
+          "ambient": "mob.wolf.growl",
+          "hurt": "mob.wolf.hurt",
+          "death": "mob.wolf.death",
+          "step": { "sound": "mob.wolf.step", "volume": 0.15, "pitch": 1.0 }
+        }
+      }
+    }
+  }
+}

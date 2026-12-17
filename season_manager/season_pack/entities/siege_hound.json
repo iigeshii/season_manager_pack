@@ -1,0 +1,115 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "season:siege_hound",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    // The Pillager Hound, for the Taiga village siege (scripts/sieges.js).
+    // A wolf that came with the pillagers: it hunts players and iron golems
+    // up to 48 blocks away, stays angry, can't be tamed or fed, and never
+    // despawns (the siege removes it). Its own entity, so normal wolves and
+    // tamed dogs are unchanged; tamed dogs fight it like any monster that
+    // attacks their owner. Looks like a black wolf, angry
+    // (resource pack entity/siege_hound.entity.json).
+    "components": {
+      "minecraft:type_family": {
+        "family": ["season_siege_hound", "season_siege", "monster", "mob"]
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 0.85
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:attack": {
+        "damage": 4
+      },
+      "minecraft:movement": {
+        "value": 0.3
+      },
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_damage_blocks": true
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0
+      },
+      "minecraft:nameable": {},
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 3 : 0"
+      },
+      "minecraft:follow_range": {
+        "value": 64,
+        "max": 64
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.leap_at_target": {
+        "priority": 1,
+        "target_dist": 0.4,
+        "yd": 0.4,
+        "must_be_on_ground": true
+      },
+      "minecraft:behavior.melee_box_attack": {
+        "priority": 2,
+        "speed_multiplier": 1.2,
+        "track_target": true
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1,
+        "entity_types": {
+          "filters": {
+            "all_of": [
+              { "operator": "!=", "test": "is_family", "subject": "other", "value": "season_siege" },
+              { "operator": "!=", "test": "is_family", "subject": "other", "value": "illager" },
+              { "operator": "!=", "test": "is_family", "subject": "other", "value": "monster" }
+            ]
+          }
+        }
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "must_see": false,
+        "reselect_targets": true,
+        "within_radius": 48,
+        "entity_types": [
+          {
+            "filters": {
+              "any_of": [
+                { "test": "is_family", "subject": "other", "value": "player" },
+                { "test": "is_family", "subject": "other", "value": "irongolem" }
+              ]
+            },
+            "max_dist": 48
+          }
+        ]
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 8,
+        "speed_multiplier": 1
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 9,
+        "look_distance": 6,
+        "probability": 0.02
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 10
+      }
+    }
+  }
+}

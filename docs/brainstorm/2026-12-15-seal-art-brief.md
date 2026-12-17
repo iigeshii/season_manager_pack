@@ -34,7 +34,7 @@ For the item icon, add:
 
 ## The seals
 
-**Seal of the Hearth** (Plains, New Haven's; already stolen)
+**Seal of the Hearth** (Plains, the Breaking Bread village's; already stolen)
 > Warm gold and baked-bread brown. The symbol is a wheat sheaf. Feels
 > like home and harvest.
 

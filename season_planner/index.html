@@ -103,8 +103,8 @@
   .chapter-criteria li.met::marker { content: "✓  "; color: var(--emerald); font-weight: 600; }
   .chapter-criteria .outcome { display: block; font-size: .8rem; color: var(--ink-faint); margin-top: .15rem; }
 
-  .chapter-kicker a, .leads-to a, .chapter-block a { color: var(--emerald-ink); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
-  .chapter-kicker a:hover, .leads-to a:hover, .chapter-block a:hover { text-decoration-color: currentColor; }
+  .chapter-kicker a, .leads-to a, .chapter-block a, .chapter-story a { color: var(--emerald-ink); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+  .chapter-kicker a:hover, .leads-to a:hover, .chapter-block a:hover, .chapter-story a:hover { text-decoration-color: currentColor; }
   .leads-to { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .03em; color: var(--ink-faint); margin-top: 1.1rem; padding-top: .9rem; border-top: 1px dashed var(--border); }
 
   .chapter-title { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; margin: 0 0 .9rem; letter-spacing: -0.01em; text-wrap: balance; }
@@ -128,6 +128,28 @@
   .chapter-teaser h4 { color: var(--amber-ink); }
   .chapter-teaser p { font-size: .85rem; line-height: 1.55; color: var(--ink-soft); margin: 0 0 .65rem; font-style: italic; }
   .chapter-teaser ul { list-style: none; padding-left: 0; }
+  .chapter-teaser .siege-note { font-style: normal; }
+  .siege-waves { overflow-x: auto; margin: .2rem 0 .9rem; }
+  .siege-waves .ml-table td:first-child { white-space: nowrap; }
+
+  /* Village seals: the in-game textures (first animation frame), scaled 8x and embedded so the
+     Alt+click card copy draws them too. Redraw from scripts/seal_textures.py's output if the art changes. */
+  .seal-tag { display: flex; align-items: center; gap: .8rem; margin: -.2rem 0 1.1rem; }
+  .seal-tag img, .seal-gallery img { display: block; image-rendering: pixelated; }
+  .seal-tag img { width: 48px; height: 48px; flex: none; }
+  .seal-tag b, .seal-gallery b { display: block; font-family: var(--font-display); font-weight: 600; color: var(--ink); }
+  .seal-tag b { font-size: 1rem; }
+  .seal-tag span { font-size: .8rem; color: var(--ink-soft); }
+  .seal-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .8rem; margin: 0 0 1.3rem; }
+  .seal-gallery figure { margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .9rem .7rem .8rem; text-align: center; }
+  .seal-gallery img { width: 64px; height: 64px; margin: 0 auto .6rem; }
+  .seal-gallery b { font-size: .9rem; }
+  .seal-gallery figcaption > span:not(.seal-status) { display: block; font-size: .78rem; color: var(--ink-soft); margin: .15rem 0 .5rem; }
+  .seal-gallery a { color: var(--emerald-ink); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+  .seal-gallery a:hover { text-decoration-color: currentColor; }
+  .seal-status { display: inline-block; font-family: var(--font-mono); font-size: .6rem; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; padding: .12rem .5rem; border-radius: 999px; }
+  .seal-status.is-stolen { background: var(--rust-bg); color: var(--rust); }
+  .seal-status.is-guarded { background: var(--emerald-bg); color: var(--emerald-ink); }
 
   .season-plan-sub { margin-top: 1.3rem; padding-top: 1.1rem; border-top: 1px dashed var(--border); }
   .season-plan-sub h3 { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .07em; text-transform: uppercase; color: var(--emerald-ink); margin: 0 0 .6rem; }
@@ -241,11 +263,11 @@ graph TD
   forge["The Forge Reopens"]
   shipwreck["Shipwreck &amp;<br/>Treasure"]
   monument["The Drowned Monument"]
-  subgraph villages["Village Milestones: Breaking Bread plus one village of each other kind"]
-    feathered["Feathered Roads<br/><i>Savanna</i>"]
-    woolfrost["Wool and Frost<br/><i>Snowy</i>"]
-    pelts["Pelts and Pines<br/><i>Taiga</i>"]
-    masons["Masons of the Dunes<br/><i>Desert</i>"]
+  subgraph villages["Marked Villages: Breaking Bread plus one village siege of each other kind"]
+    feathered["Feathered Roads<br/><i>Savanna · Seal of the Herd</i>"]
+    woolfrost["Wool and Frost<br/><i>Snowy · Seal of Frost</i>"]
+    pelts["Pelts and Pines<br/><i>Taiga · Seal of the Pines</i>"]
+    masons["Masons of the Dunes<br/><i>Desert · Seal of the Sun</i>"]
     tally["<b>Village tally</b><br/>1 · cleric, cartographer, fletcher<br/>2 · butcher, farmer, <i>tool books</i><br/>3 · shepherd, leatherworker, mason<br/>4 · armorer, toolsmith, weaponsmith, <i>armor + melee books</i>"]
   end
   trial["The Unclaimed Trial"]
@@ -271,7 +293,7 @@ graph TD
   hall -->|legacy tracking| shipwreck
   shipwreck -->|monument map &amp; conduit| atlantis
   hall -->|legacy tracking| monument
-  bread -->|village maps| feathered & woolfrost & pelts & masons
+  bread -->|war maps| feathered & woolfrost & pelts & masons
   feathered & woolfrost & pelts & masons --> tally
   bread -->|first village| tally
   camp -->|village contact| trial
@@ -303,7 +325,7 @@ graph TD
   click woolfrost "#node-woolfrost"
   click pelts "#node-pelts"
   click masons "#node-masons"
-  click tally "#village-milestones"
+  click tally "#marked-villages"
   click shipwreck "#node-shipwreck"
   click monument "#node-monument"
   click trial "#node-trial"
@@ -400,6 +422,11 @@ graph TD
       <div class="chapter-kicker kicker">Requires: <a href="#node-camp">Founding the Camp</a> to start, <a href="#node-hall">Hall of Heroes</a> to finish <span class="complete-badge">Complete</span></div>
       <h3 class="chapter-title">Breaking Bread</h3>
       <p class="chapter-story">The nearest village wants nothing to do with New Haven. Too many wandering bands have come through before with more interest in scavenging than settling, and right now the group looks exactly like one of them. Earning actual trust means showing up and doing something useful without asking for anything back first: a real road connecting the two settlements, and enough reinforcement — walls, lighting, whatever it takes — that the village stops losing its own people to mobs at night. Walls aren't proof, though. Bad Omen was never locked behind anything: any Illager Outpost gives up an Ominous Bottle, and there are always more outposts than raids anyone needs. So the group brings the raids to the village on purpose, three times over and at full intensity, to show the defenses hold under real pressure. Before the first raid, New Haven declares one villager the village leader and gives him a name of its own choosing. Through all of it, the leader matters more than anyone. If he falls, no amount of walls will convince anyone there that New Haven can keep them safe. Only once the village has seen New Haven stand with it does anyone there warm up at all, enough for its cleric, cartographer and fletcher to start trading, and for the cartographer to start pointing the way toward other settlements.</p>
+      <p class="chapter-story">The raids weren't random. When they were over, Walda found the town hall vault empty: the village's seal was gone. The pillagers left war maps behind, with four more villages marked. See <a href="#marked-villages">Marked Villages</a>.</p>
+      <div class="seal-tag">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACeElEQVR42u3dvWsUQRjA4VEEiwiaQrjCUkhxadNE0pymVKxslJQpLFKITWoLGysLi5RBG21EMeBXGk1AbbRQjBiCqBAk+FFoJaz/wbvE2c1css/TLsNeNj92mcncJiUAAACgK/a1fYK5Qa9ymf/f9eXNVn9H+13ibhOAABAAAkAACICuOVD6A5w7fSw8fmR0JDz+88fvXT1+YXHNHQABIAAEgAAQAAJgaNYBcv+enzvP75+5HB5/e+9aPH76Qjz+8c14/NTJePyzp1nrBLMzY3WXsGpzP4E7gEcAAkAACAABIACsA+zsPP9SfIJf77Lm2Wl0PG/83z/x5z87H68T3L3a6jpB7n4CdwCPAASAABAAAkAAWAfYjtx982nrZXz86GTN+Zfi8d+eZ33+dLgfH/90p+j3DtwBEAACQAAIAAEgAHZyHSB3nrvy4GF4/MSprfD40qP18Hh/cDBv/HT8860svyn6fgF3AASAABAAAkAACIDU4P8LqL4/qeLv518p+vfw1VebrV6gyYneUL+H8Pb9L8n7AfAIQAAIAAEgAARAamg/wOf3L4rOc2/c+lj0Ar3+EJ//4vnj9gPgEYAAEAACQAAIgL2zDrDxteg8t26e3fX9AO4ACAABIAAEgAAQAM2uA8T7zquRsvv+6+bppcfbD4BHAAJAAAgAASAA9tJ+gPGpQ0Xn+bnz5Lrxw75O4A6AABAAAkAACAABkBp8T+DcoFflnGB2ZqzovvndPr7uPYB1vCcQjwAEgAAQAAJAAGxnHSBX3TpC19cJct/37w6AABAAAkAACAABkBr8XkDbFhbX/BbcARAAAkAACAABIAAAAAAAmvUPDdHiPt6+z/wAAAAASUVORK5CYII=" width="48" height="48" alt="Seal of the Hearth: a gold seal with a wheat sheaf">
+        <div><b>Seal of the Hearth</b><span>Plains · stolen in the Breaking Bread raids</span></div>
+      </div>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
@@ -443,14 +470,14 @@ graph TD
         <div class="chapter-block chapter-progress">
           <h4>Unlocks</h4>
           <ul>
-            <li>Counts as the first village toward the <a href="#village-milestones">Village Milestones</a></li>
+            <li>Counts as the first village toward the <a href="#marked-villages">Marked Villages</a></li>
             <li>Cleric trades restored</li>
             <li>Cartographer trades restored — Village map goes on sale. <a href="#node-trial">The Unclaimed Trial</a>'s map comes separately, granted directly rather than bought; Ocean Monument waits for <a href="#node-shipwreck">Shipwreck &amp; Treasure</a>; Woodland Mansion waits for <a href="#node-mansionhook">its own story</a> — neither of those two is available this early.</li>
             <li>Fletcher trades restored</li>
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: the other village storylines,<a href="#village-milestones">Village Milestones</a>, <a href="#node-mansionhook">??? — Story TBD</a></p>
+      <p class="leads-to">Leads to: the village sieges in the <a href="#marked-villages">Marked Villages</a>, <a href="#node-mansionhook">??? — Story TBD</a></p>
     </section>
 
     <section class="chapter is-current" id="node-mystic">
@@ -564,16 +591,25 @@ graph TD
         <div class="chapter-block chapter-progress">
           <h4>Unlocks</h4>
           <ul>
-            <li>Fisherman trades restored, no longer tied to the <a href="#village-milestones">Village Milestones</a></li>
+            <li>Fisherman trades restored, no longer tied to the <a href="#marked-villages">Marked Villages</a></li>
             <li>Sponges added to the fisherman's trade list</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <section class="chapter" id="village-milestones">
-      <div class="chapter-kicker kicker">Every village is fortified, raided, and recorded in the <a href="#node-hall">Hall of Heroes</a></div>
-      <h3 class="chapter-title">Village Milestones</h3>
+    <section class="chapter" id="marked-villages">
+      <div class="chapter-kicker kicker">Every village is found, besieged, and recorded in the <a href="#node-hall">Hall of Heroes</a></div>
+      <h3 class="chapter-title">Marked Villages</h3>
+      <p class="chapter-story">The Breaking Bread raids weren't random. Afterwards, Walda found the town hall vault empty: the village's seal, the Seal of the Hearth, was gone. The pillagers left war maps behind with four more villages marked, one of each other kind, and Walda knows them all: her relatives live in every one. Each of those villages keeps a seal of its own, and the pillagers are collecting them. Nobody in New Haven knows what for.</p>
+      <div class="seal-gallery">
+        <figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACeElEQVR42u3dvWsUQRjA4VEEiwiaQrjCUkhxadNE0pymVKxslJQpLFKITWoLGysLi5RBG21EMeBXGk1AbbRQjBiCqBAk+FFoJaz/wbvE2c1css/TLsNeNj92mcncJiUAAACgK/a1fYK5Qa9ymf/f9eXNVn9H+13ibhOAABAAAkAACICuOVD6A5w7fSw8fmR0JDz+88fvXT1+YXHNHQABIAAEgAAQAAJgaNYBcv+enzvP75+5HB5/e+9aPH76Qjz+8c14/NTJePyzp1nrBLMzY3WXsGpzP4E7gEcAAkAACAABIACsA+zsPP9SfIJf77Lm2Wl0PG/83z/x5z87H68T3L3a6jpB7n4CdwCPAASAABAAAkAAWAfYjtx982nrZXz86GTN+Zfi8d+eZ33+dLgfH/90p+j3DtwBEAACQAAIAAEgAHZyHSB3nrvy4GF4/MSprfD40qP18Hh/cDBv/HT8860svyn6fgF3AASAABAAAkAACIDU4P8LqL4/qeLv518p+vfw1VebrV6gyYneUL+H8Pb9L8n7AfAIQAAIAAEgAARAamg/wOf3L4rOc2/c+lj0Ar3+EJ//4vnj9gPgEYAAEAACQAAIgL2zDrDxteg8t26e3fX9AO4ACAABIAAEgAAQAM2uA8T7zquRsvv+6+bppcfbD4BHAAJAAAgAASAA9tJ+gPGpQ0Xn+bnz5Lrxw75O4A6AABAAAkAACAABkBp8T+DcoFflnGB2ZqzovvndPr7uPYB1vCcQjwAEgAAQAAJAAGxnHSBX3TpC19cJct/37w6AABAAAkAACAABkBr8XkDbFhbX/BbcARAAAkAACAABIAAAAAAAmvUPDdHiPt6+z/wAAAAASUVORK5CYII=" width="64" height="64" alt="Seal of the Hearth: a gold seal with a wheat sheaf"><figcaption><b>Seal of the Hearth</b><span>Plains · <a href="#node-bread">Breaking Bread</a></span><span class="seal-status is-stolen">Stolen</span></figcaption></figure>
+        <figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACH0lEQVR42u3dr0sDUQDA8ZvIDIJahiCYrf5I4n/gukmw2oy2oQa7WqxW+wSxujKcGEQQ/BGEiaxosFhmtN0x3567eZ9PfRw3ty/veG8PlyQAAABAUZRi36C2NNP1Nv/eXqsd9TMa8RYXmwAEgAAQAAJAABTN6KBfwMrcZOr41Hg5dfz982uor69fd8wACAABIAAEgAAQALnZBwj9Pn/Y1/kHjZfU8a2V2aD7VxcrWW9hN+Z5AjOARwACQAAIAAEgAOwDWOf/OD47TR3fXF0b6D5B6HkCM4BHAAJAAAgAASAA7AP0YtjP7ceW99dvBvAIQAAIAAEgAASAfYA8rXNDrz+5eUtCvu+/a14med4nMQMgAASAABAAAkAA9HMfYPfiPHW8ub3+r9f5hzuHScxz/84D4BGAABAAAkAACIA87QO0b6+irtM35qejrvOTIT/37zwAAkAACAABIAAEwJ/uAzw8R12nLu8fpY8H/oGh5/qTnP9/BDMAAkAACAABIAAEQD/3AV4fn1LHxyKvU0PX8Vnn+rMM+ty/8wAIAAEgAASAABAAeToPsDBRDjr3n/W7e6Gy7l/03zswA3gEIAAEgAAQAALAPkAv+wDtjOuri5VCr9NDr2/cf5gBEAACQAAIAAEgAPqlFPsGtaWZbsg+QdHX+XutdskMgAAQAAJAAAgAAZD80XmA2OrXHZ+CGQABIAAEgAAQAAIAAAAAoL++Ae3w1TVAMoP9AAAAAElFTkSuQmCC" width="64" height="64" alt="Seal of the Herd: an acacia and terracotta seal with a curved horn"><figcaption><b>Seal of the Herd</b><span>Savanna · <a href="#node-feathered">Feathered Roads</a></span><span class="seal-status is-guarded">Guarded</span></figcaption></figure>
+        <figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACSUlEQVR42u3doUsDURzA8ZtaBBHLQASDWMSoRRA0ajRoNVn0D1oyCaYZFjUqCCajGkRFQYQVEcE4/4P7oW9vd2OfTz0Oj/nlHe/d260oAAAAgFHRyP0HNg9aPR/z/10eH2X9H435iEebAASAABAAAkAAjJqJqi9ga2e79Pj09FTp8a+v76E+v31yZgRAAAgAASAABIAAqM06QOrz/Krn+RvLzdLjV3dFpesEe/u70UfYy7mfwAjgFoAAEAACQAAIAOsAg5zn556nF0VzqNcZonWC1P0ERgC3AASAABAAAkAAWAf4i9Tn4dE8OZpnv39OJV3/ytJs6fG5mcng+ruV7icwAiAABIAAEAACQAAMch0g9zw3dZ0gUvd5fnS+EQABIAAEgAAQAAKgn+sAndZh6fHTm27W5/nRPD1yfftWenx9Zb7S60//3oMRAAEgAASAABAAAqB/6wD3L92sz/Oj8x8Tv58fzfMjqfsBHu0HwC0AASAABIAAEABDtA7w9NYN5qnVvofv/fOnSHkeH51f998bMAIgAASAABAAAkAA9HMd4Pm1fB1gvDmZ+X37ac/j59YWSo/fPnwUOfcj5F4nMAIgAASAABAAAkAADHI/wOricqXfG0idJ+d+j6H9ALgFIAAEgAAQAAJgqNYBgv0AT8Hv1+/t79b69waqft9/dP5F59wIgAAQAAJAAAgAAdAvjdx/YPOg1avzOkHd5/mXx0cNIwACQAAIAAEgAARAMaD9ALm1g/0EGAEQAAJAAAgAASAAAAAAAP7sF5t64o2G9I/uAAAAAElFTkSuQmCC" width="64" height="64" alt="Seal of Frost: a blue ice seal with a snowflake"><figcaption><b>Seal of Frost</b><span>Snowy · <a href="#node-woolfrost">Wool and Frost</a></span><span class="seal-status is-guarded">Guarded</span></figcaption></figure>
+        <figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACQklEQVR42u3cMUsbUQDA8adUQRCFxsnFgFMRoSBFl36Bzk75CLoUnLo4dCkVCqVDPkKnToV2Fl2aIVCQki6BuHQyVYtQsMP1G7zD5l7e2fv91seRcPlzx3t5dyEAAAAATTGT+gO22suF0/zv+qPrpL/RrFPcbAIQAAJAAAgAAdA0D3J/gY3Vpej44sJcdPzm9597fXxvOHYFQAAIAAEgAASAAKjNOsCk/+ennufvdJ9Fx7/sfY6OrxxsRscv3pwl/f7b662yU1ik3E/gCuAWgAAQAAJAAAiA4LmAO6wD1P3//EevnkbHBy9O/+v9BNYBcAtAAAgAASAABECo8LmA3PPkl7slf5f3T+Lju/Hhww/1fu7AFQABIAAEgAAQAAJgmusAuef5ne5NdPz93mLS43OvE7gCIAAEgAAQAAJAAIQKnwsozt5GJ+L7z98lned+Pf+ZdZ5fdvzjtYdZ10m+/fgVPBeAWwACQAAIAAEgAEJF+wEG/eOs89zc83z7AXALQAAIAAEgAARAo9YBRldZ57mdrv0ArgAIAAEgAASAABAA01oH+D66zDrPLZtnh3Cb9ATlnufbD4AAEAACQAAIAAFQp/0AS5nfl3/0aT46/vH1k+j4YXdY63m+/QAIAAEgAASAABAAYYrvCdxqLxeTfMD2eutez7NzH1/2HsAy3hOIWwACQAAIAAEgAO6yDjCpsnWEpq8TTPq+f1cABIAAEAACQAAIgFDhcwGp9YZjv4IrAAJAAAgAASAABAAAAABAtf4CcJz0IObA2ZgAAAAASUVORK5CYII=" width="64" height="64" alt="Seal of the Pines: a spruce and amber seal with a pinecone"><figcaption><b>Seal of the Pines</b><span>Taiga · <a href="#node-pelts">Pelts and Pines</a></span><span class="seal-status is-guarded">Guarded</span></figcaption></figure>
+        <figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACWUlEQVR42u3dMUtbQQDA8Yu4FjtUp1Y7KFSHbga3ClnExY9Q/Rxm9HvUr9BFXAq6hRRKW0SFLCIZbKkguKrxG9xhz3vvmfx+6+ORkPy5x13uvYQAAAAATIpW6RfY766PfMz/b3vvqOh3NOUjnmwCEAACQAAIAAEwaabrfgPtT+3o8Vev30SP3978e9Hnf/t6YARAAAgAASAABIAACE3ZD5D7e37d8/y3S3PR48PB37FeJ0jtJzACuAQgAASAABAAAiDYD1DhPP/h4jB+/vuNrHl2CHNF5+ml339na7PoOoERwCUAASAABIAAEADWAZ4i+/fwxDw5Nc9eXvsYf4O3P+Pnf4ifftmLv/5U5jw/9/MzAiAABIAAEAACQABUuQ5Qep6bnOfP7hT9gObXvkSPn53Xe9+AEQABIAAEgAAQAALgOdcBPu92o8eHJz9Czv35qX37qd/z67a8upJ1/nAQ7AfAJQABIAAEgAAQAI1ZB7ge/sqap+bOc1P79ut29v002A+ASwACQAAIAAEgAMZmHeDqutZ5bur+/NS+/VyXvd9FnwPo+QC4BCAABIAAEAACoFHrAH/i89D7mbuiz9tPPYcvdX9+at9+8vf8zOcYll4nMAIgAASAABAAAkAAVLkf4N3CYtH/Cyg9Ty79fwf2A+ASgAAQAAJAAAiAcVoHSP1/fWdrs9Z5cu7zCUrf95A6v3/cNwIgAASAABAAAkAAPJdW6RfY766PmrxO0PR5/vbeUcsIgAAQAAJAAAgAARAq2g9QWmo/AUYABIAAEAACQAAIAAAAAIAnewQdtNb1ERzLGQAAAABJRU5ErkJggg==" width="64" height="64" alt="Seal of the Sun: a sandstone and gold seal with a sun disc"><figcaption><b>Seal of the Sun</b><span>Desert · <a href="#node-masons">Masons of the Dunes</a></span><span class="seal-status is-guarded">Guarded</span></figcaption></figure>
+      </div>
+      <p class="chapter-story">Each marked village is a race. Find it and hold it through the siege: ten waves, tougher than any vanilla raid, with Seal-seekers that ignore everyone and go straight for the seal. Kill a seeker carrying the seal and it drops where the seeker fell. Touch it and it goes back to its pedestal, but other seekers will try to grab it first. If a seeker gets out of the village with it, the seal is lost and has to be recovered later.</p>
       <p class="chapter-story">Trades come back by how many villages New Haven has stood up for, not by which one. There are five kinds of village: Plains, Desert, Savanna, Taiga and Snowy. Breaking Bread is the first village. Each village after it has to be a kind the group hasn't done yet, in any order. Breaking Bread's village happens to be Plains, so the other four kinds are the storylines below.</p>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
@@ -603,101 +639,211 @@ graph TD
     <section class="chapter" id="node-feathered">
       <div class="chapter-kicker kicker">Requires: <a href="#node-bread">Breaking Bread</a></div>
       <h3 class="chapter-title">Feathered Roads</h3>
-      <p class="chapter-story">Past the plains the land opens into savanna — acacia scrub, exposed hills, and a village that's clearly had to defend itself more than most. It only counts once the group proves this village is worth the trouble: fortify it, call down a raid at full intensity, survive it together, and write the win into the Hall.</p>
+      <div class="seal-tag">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACH0lEQVR42u3dr0sDUQDA8ZvIDIJahiCYrf5I4n/gukmw2oy2oQa7WqxW+wSxujKcGEQQ/BGEiaxosFhmtN0x3567eZ9PfRw3ty/veG8PlyQAAABAUZRi36C2NNP1Nv/eXqsd9TMa8RYXmwAEgAAQAAJAABTN6KBfwMrcZOr41Hg5dfz982uor69fd8wACAABIAAEgAAQALnZBwj9Pn/Y1/kHjZfU8a2V2aD7VxcrWW9hN+Z5AjOARwACQAAIAAEgAOwDWOf/OD47TR3fXF0b6D5B6HkCM4BHAAJAAAgAASAA7AP0YtjP7ceW99dvBvAIQAAIAAEgAASAfYA8rXNDrz+5eUtCvu+/a14med4nMQMgAASAABAAAkAA9HMfYPfiPHW8ub3+r9f5hzuHScxz/84D4BGAABAAAkAACIA87QO0b6+irtM35qejrvOTIT/37zwAAkAACAABIAAEwJ/uAzw8R12nLu8fpY8H/oGh5/qTnP9/BDMAAkAACAABIAAEQD/3AV4fn1LHxyKvU0PX8Vnn+rMM+ty/8wAIAAEgAASAABAAeToPsDBRDjr3n/W7e6Gy7l/03zswA3gEIAAEgAAQAALAPkAv+wDtjOuri5VCr9NDr2/cf5gBEAACQAAIAAEgAPqlFPsGtaWZbsg+QdHX+XutdskMgAAQAAJAAAgAAZD80XmA2OrXHZ+CGQABIAAEgAAQAAIAAAAAoL++Ae3w1TVAMoP9AAAAAElFTkSuQmCC" width="48" height="48" alt="Seal of the Herd: an acacia and terracotta seal with a curved horn">
+        <div><b>Seal of the Herd</b><span>Savanna · guarded</span></div>
+      </div>
+      <p class="chapter-story">Past the plains the land opens into savanna — acacia scrub, exposed hills, and a village that's clearly had to defend itself more than most. It's marked on the pillagers' war map, and it keeps the Seal of the Herd. It only counts once the group proves this village is worth the trouble: find it, hold it through the siege together, and write it into the Hall.</p>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
           <ul>
             <li>A cartographer sells the Savanna Village map</li>
-            <li>A trade route is built to the savanna village found</li>
-            <li>The savanna village is fully fortified against raids</li>
-            <li>The group survives one maximum-intensity raid together at the savanna village</li>
-            <li>The win is recorded in the Hall of Heroes — noting when it happened, who took part, and displaying the cartographer's map that led the group there</li>
+            <li>At least 4 people take part in the siege — see the Commonhold Ethos</li>
+            <li>The group survives every wave of the siege. It passes whether the seal is saved or lost.</li>
+            <li>The siege is recorded in the Hall of Heroes — noting when it happened, who took part, whether the seal was saved or lost, and displaying the cartographer's map that led the group there</li>
           </ul>
         </div>
         <div class="chapter-block chapter-progress">
           <h4>Unlocks</h4>
           <ul>
-            <li>Counts as one village toward the <a href="#village-milestones">Village Milestones</a></li>
+            <li>Counts as one village toward the <a href="#marked-villages">Marked Villages</a></li>
+            <li>Every defender gets an Overseer's Favor and picks one prize from the chest at the seal's pedestal</li>
+            <li>Seal saved: it can be collected from its pedestal. Seal lost: it has to be recovered later.</li>
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: <a href="#village-milestones">Village Milestones</a></p>
+      <div class="chapter-block chapter-teaser">
+        <h4>The Siege</h4>
+        <p>Extra ravagers, charging across the open ground.</p>
+        <p class="siege-note"><strong>Protect the seal.</strong> When the siege starts, the Seal of the Herd appears on a pedestal near the village bell. Seal-seekers, unarmed pillagers that ignore everyone, slip in from any side and head straight for it. A seeker that reaches the pedestal pries the seal loose in 10 seconds, then runs for the edge of the village with it. Kill the thief and the seal drops where it fell; touch it to send it back to its pedestal before another seeker grabs it. If a seeker gets out of the village with it, the seal is lost.</p>
+        <p class="siege-note">Ten waves, one at a time: the next comes 10 seconds after the last mob of the one before falls. Each wave is a full vanilla raid wave (each one twice), plus the village's own mobs, which grow with the number of defenders. Every siege mob is about 1.5× as tough as in a normal raid. Seal-seekers come on their own timer, on top of these.</p>
+        <div class="siege-waves">
+          <table class="ml-table">
+            <thead><tr><th>Waves</th><th>Raiders (every group)</th><th>Extra ravagers (4 / 8 players)</th><th class="num">Mobs a wave (4 / 8)</th></tr></thead>
+            <tbody>
+              <tr><td>1–2</td><td>4 pillagers</td><td>1 / 2</td><td class="num">5 / 6</td></tr>
+              <tr><td>3–4</td><td>3 pillagers, 2 vindicators</td><td>1 / 2</td><td class="num">6 / 7</td></tr>
+              <tr><td>5–6</td><td>3 pillagers, 1 ravager</td><td>2 / 3</td><td class="num">6 / 7</td></tr>
+              <tr><td>7–8</td><td>4 pillagers, 1 vindicator, 3 witches</td><td>2 / 3</td><td class="num">10 / 11</td></tr>
+              <tr><td>9–10</td><td>4 pillagers, 4 vindicators, 1 evoker, 1 ravager with a pillager riding it</td><td>2 / 3</td><td class="num">13 / 14</td></tr>
+              <tr><td>All ten</td><td></td><td></td><td class="num"><b>80 / 90</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Extra ravagers.</strong> One for every 4 defenders in waves 1–4, and one more from wave 5, on top of the raid's own. They start farther out than the rest and charge in across the open ground. Fewer mobs than the other villages, but far heavier ones.</li>
+        </ul>
+      </div>
+      <p class="leads-to">Leads to: <a href="#marked-villages">Marked Villages</a></p>
     </section>
 
     <section class="chapter" id="node-woolfrost">
       <div class="chapter-kicker kicker">Requires: <a href="#node-bread">Breaking Bread</a></div>
       <h3 class="chapter-title">Wool and Frost</h3>
-      <p class="chapter-story">Further out, in terrain the group hasn't bothered mapping yet, is a village buried in snow — practical architecture, warm colors everywhere, and a shepherd with more wool on hand than anyone knows what to do with. It counts once it's stood up to the same test as every other one: fortified, raided at full intensity, survived, and recorded.</p>
+      <div class="seal-tag">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACSUlEQVR42u3doUsDURzA8ZtaBBHLQASDWMSoRRA0ajRoNVn0D1oyCaYZFjUqCCajGkRFQYQVEcE4/4P7oW9vd2OfTz0Oj/nlHe/d260oAAAAgFHRyP0HNg9aPR/z/10eH2X9H435iEebAASAABAAAkAAjJqJqi9ga2e79Pj09FTp8a+v76E+v31yZgRAAAgAASAABIAAqM06QOrz/Krn+RvLzdLjV3dFpesEe/u70UfYy7mfwAjgFoAAEAACQAAIAOsAg5zn556nF0VzqNcZonWC1P0ERgC3AASAABAAAkAAWAf4i9Tn4dE8OZpnv39OJV3/ytJs6fG5mcng+ruV7icwAiAABIAAEAACQAAMch0g9zw3dZ0gUvd5fnS+EQABIAAEgAAQAAKgn+sAndZh6fHTm27W5/nRPD1yfftWenx9Zb7S60//3oMRAAEgAASAABAAAqB/6wD3L92sz/Oj8x8Tv58fzfMjqfsBHu0HwC0AASAABIAAEABDtA7w9NYN5qnVvofv/fOnSHkeH51f998bMAIgAASAABAAAkAA9HMd4Pm1fB1gvDmZ+X37ac/j59YWSo/fPnwUOfcj5F4nMAIgAASAABAAAkAADHI/wOricqXfG0idJ+d+j6H9ALgFIAAEgAAQAAJgqNYBgv0AT8Hv1+/t79b69waqft9/dP5F59wIgAAQAAJAAAgAAdAvjdx/YPOg1avzOkHd5/mXx0cNIwACQAAIAAEgAARAMaD9ALm1g/0EGAEQAAJAAAgAASAAAAAAAP7sF5t64o2G9I/uAAAAAElFTkSuQmCC" width="48" height="48" alt="Seal of Frost: a blue ice seal with a snowflake">
+        <div><b>Seal of Frost</b><span>Snowy · guarded</span></div>
+      </div>
+      <p class="chapter-story">Further out, in terrain the group hasn't bothered mapping yet, is a village buried in snow — practical architecture, warm colors everywhere, and a shepherd with more wool on hand than anyone knows what to do with. It's marked on the pillagers' war map, and it keeps the Seal of Frost. It counts once it's stood up to the same test as every other one: found, held through the siege, and recorded.</p>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
           <ul>
             <li>A cartographer sells the Snowy Village map</li>
-            <li>A trade route is built to the snowy village found</li>
-            <li>The snowy village is fully fortified against raids</li>
-            <li>The group survives one maximum-intensity raid together at the snowy village</li>
-            <li>The win is recorded in the Hall of Heroes — noting when it happened, who took part, and displaying the cartographer's map that led the group there</li>
+            <li>At least 4 people take part in the siege — see the Commonhold Ethos</li>
+            <li>The group survives every wave of the siege. It passes whether the seal is saved or lost.</li>
+            <li>The siege is recorded in the Hall of Heroes — noting when it happened, who took part, whether the seal was saved or lost, and displaying the cartographer's map that led the group there</li>
           </ul>
         </div>
         <div class="chapter-block chapter-progress">
           <h4>Unlocks</h4>
           <ul>
-            <li>Counts as one village toward the <a href="#village-milestones">Village Milestones</a></li>
+            <li>Counts as one village toward the <a href="#marked-villages">Marked Villages</a></li>
+            <li>Every defender gets an Overseer's Favor and picks one prize from the chest at the seal's pedestal</li>
+            <li>Seal saved: it can be collected from its pedestal. Seal lost: it has to be recovered later.</li>
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: <a href="#village-milestones">Village Milestones</a></p>
+      <div class="chapter-block chapter-teaser">
+        <h4>The Siege</h4>
+        <p>Strays that slow you down.</p>
+        <p class="siege-note"><strong>Protect the seal.</strong> When the siege starts, the Seal of Frost appears on a pedestal near the village bell. Seal-seekers, unarmed pillagers that ignore everyone, slip in from any side and head straight for it. A seeker that reaches the pedestal pries the seal loose in 10 seconds, then runs for the edge of the village with it. Kill the thief and the seal drops where it fell; touch it to send it back to its pedestal before another seeker grabs it. If a seeker gets out of the village with it, the seal is lost.</p>
+        <p class="siege-note">Ten waves, one at a time: the next comes 10 seconds after the last mob of the one before falls. Each wave is a full vanilla raid wave (each one twice), plus the village's own mobs, which grow with the number of defenders. Every siege mob is about 1.5× as tough as in a normal raid. Seal-seekers come on their own timer, on top of these.</p>
+        <div class="siege-waves">
+          <table class="ml-table">
+            <thead><tr><th>Waves</th><th>Raiders (every group)</th><th>Strays (4 / 8 players)</th><th class="num">Mobs a wave (4 / 8)</th></tr></thead>
+            <tbody>
+              <tr><td>1–2</td><td>4 pillagers</td><td>4 / 7</td><td class="num">8 / 11</td></tr>
+              <tr><td>3–4</td><td>3 pillagers, 2 vindicators</td><td>5 / 8</td><td class="num">10 / 13</td></tr>
+              <tr><td>5–6</td><td>3 pillagers, 1 ravager</td><td>5 / 8</td><td class="num">9 / 12</td></tr>
+              <tr><td>7–8</td><td>4 pillagers, 1 vindicator, 3 witches</td><td>8 / 13</td><td class="num">16 / 21</td></tr>
+              <tr><td>9–10</td><td>4 pillagers, 4 vindicators, 1 evoker, 1 ravager with a pillager riding it</td><td>9 / 13</td><td class="num">20 / 24</td></tr>
+              <tr><td>All ten</td><td></td><td></td><td class="num"><b>126 / 162</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Strays.</strong> The snowy skeleton. Their arrows slow you. They don't burn in daylight during the siege.</li>
+        </ul>
+      </div>
+      <p class="leads-to">Leads to: <a href="#marked-villages">Marked Villages</a></p>
     </section>
 
     <section class="chapter" id="node-pelts">
       <div class="chapter-kicker kicker">Requires: <a href="#node-bread">Breaking Bread</a></div>
       <h3 class="chapter-title">Pelts and Pines</h3>
-      <p class="chapter-story">The taiga village turns up in thick pine forest, wolves circling the treeline, and a leatherworker who's clearly been busy. It counts on the same proof every other village demands now: fortify it, survive a full-intensity raid as a group, and get the win written into the Hall.</p>
+      <div class="seal-tag">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACQklEQVR42u3cMUsbUQDA8adUQRCFxsnFgFMRoSBFl36Bzk75CLoUnLo4dCkVCqVDPkKnToV2Fl2aIVCQki6BuHQyVYtQsMP1G7zD5l7e2fv91seRcPlzx3t5dyEAAAAATTGT+gO22suF0/zv+qPrpL/RrFPcbAIQAAJAAAgAAdA0D3J/gY3Vpej44sJcdPzm9597fXxvOHYFQAAIAAEgAASAAKjNOsCk/+ennufvdJ9Fx7/sfY6OrxxsRscv3pwl/f7b662yU1ik3E/gCuAWgAAQAAJAAAiA4LmAO6wD1P3//EevnkbHBy9O/+v9BNYBcAtAAAgAASAABECo8LmA3PPkl7slf5f3T+Lju/Hhww/1fu7AFQABIAAEgAAQAAJgmusAuef5ne5NdPz93mLS43OvE7gCIAAEgAAQAAJAAIQKnwsozt5GJ+L7z98lned+Pf+ZdZ5fdvzjtYdZ10m+/fgVPBeAWwACQAAIAAEgAEJF+wEG/eOs89zc83z7AXALQAAIAAEgAARAo9YBRldZ57mdrv0ArgAIAAEgAASAABAA01oH+D66zDrPLZtnh3Cb9ATlnufbD4AAEAACQAAIAAFQp/0AS5nfl3/0aT46/vH1k+j4YXdY63m+/QAIAAEgAASAABAAYYrvCdxqLxeTfMD2eutez7NzH1/2HsAy3hOIWwACQAAIAAEgAO6yDjCpsnWEpq8TTPq+f1cABIAAEAACQAAIgFDhcwGp9YZjv4IrAAJAAAgAASAABAAAAABAtf4CcJz0IObA2ZgAAAAASUVORK5CYII=" width="48" height="48" alt="Seal of the Pines: a spruce and amber seal with a pinecone">
+        <div><b>Seal of the Pines</b><span>Taiga · guarded</span></div>
+      </div>
+      <p class="chapter-story">The taiga village turns up in thick pine forest, wolves circling the treeline, and a leatherworker who's clearly been busy. It's marked on the pillagers' war map, and it keeps the Seal of the Pines. It counts on the same proof every other village demands now: find it, hold it through the siege as a group, and get it written into the Hall.</p>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
           <ul>
             <li>A cartographer sells the Taiga Village map</li>
-            <li>A trade route is built to the taiga village found</li>
-            <li>The taiga village is fully fortified against raids</li>
-            <li>The group survives one maximum-intensity raid together at the taiga village</li>
-            <li>The win is recorded in the Hall of Heroes — noting when it happened, who took part, and displaying the cartographer's map that led the group there</li>
+            <li>At least 4 people take part in the siege — see the Commonhold Ethos</li>
+            <li>The group survives every wave of the siege. It passes whether the seal is saved or lost.</li>
+            <li>The siege is recorded in the Hall of Heroes — noting when it happened, who took part, whether the seal was saved or lost, and displaying the cartographer's map that led the group there</li>
           </ul>
         </div>
         <div class="chapter-block chapter-progress">
           <h4>Unlocks</h4>
           <ul>
-            <li>Counts as one village toward the <a href="#village-milestones">Village Milestones</a></li>
+            <li>Counts as one village toward the <a href="#marked-villages">Marked Villages</a></li>
+            <li>Every defender gets an Overseer's Favor and picks one prize from the chest at the seal's pedestal</li>
+            <li>Seal saved: it can be collected from its pedestal. Seal lost: it has to be recovered later.</li>
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: <a href="#village-milestones">Village Milestones</a></p>
+      <div class="chapter-block chapter-teaser">
+        <h4>The Siege</h4>
+        <p>The pillagers bring wolves of their own: hostile, and they can't be tamed mid-fight. Tamed dogs will fight them.</p>
+        <p class="siege-note"><strong>Protect the seal.</strong> When the siege starts, the Seal of the Pines appears on a pedestal near the village bell. Seal-seekers, unarmed pillagers that ignore everyone, slip in from any side and head straight for it. A seeker that reaches the pedestal pries the seal loose in 10 seconds, then runs for the edge of the village with it. Kill the thief and the seal drops where it fell; touch it to send it back to its pedestal before another seeker grabs it. If a seeker gets out of the village with it, the seal is lost.</p>
+        <p class="siege-note">Ten waves, one at a time: the next comes 10 seconds after the last mob of the one before falls. Each wave is a full vanilla raid wave (each one twice), plus the village's own mobs, which grow with the number of defenders. Every siege mob is about 1.5× as tough as in a normal raid. Seal-seekers come on their own timer, on top of these.</p>
+        <div class="siege-waves">
+          <table class="ml-table">
+            <thead><tr><th>Waves</th><th>Raiders (every group)</th><th>Pillager Hounds (4 / 8 players)</th><th class="num">Mobs a wave (4 / 8)</th></tr></thead>
+            <tbody>
+              <tr><td>1–2</td><td>4 pillagers</td><td>4 / 7</td><td class="num">8 / 11</td></tr>
+              <tr><td>3–4</td><td>3 pillagers, 2 vindicators</td><td>5 / 8</td><td class="num">10 / 13</td></tr>
+              <tr><td>5–6</td><td>3 pillagers, 1 ravager</td><td>5 / 8</td><td class="num">9 / 12</td></tr>
+              <tr><td>7–8</td><td>4 pillagers, 1 vindicator, 3 witches</td><td>8 / 13</td><td class="num">16 / 21</td></tr>
+              <tr><td>9–10</td><td>4 pillagers, 4 vindicators, 1 evoker, 1 ravager with a pillager riding it</td><td>9 / 13</td><td class="num">20 / 24</td></tr>
+              <tr><td>All ten</td><td></td><td></td><td class="num"><b>126 / 162</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Pillager Hounds.</strong> Black wolves, always angry. They're fast, bite hard, and hunt players and iron golems from up to 48 blocks away, but leave villagers alone. They can't be tamed or fed. Your own wolves and dogs are unaffected and will fight them.</li>
+        </ul>
+      </div>
+      <p class="leads-to">Leads to: <a href="#marked-villages">Marked Villages</a></p>
     </section>
 
     <section class="chapter" id="node-masons">
       <div class="chapter-kicker kicker">Requires: <a href="#node-bread">Breaking Bread</a></div>
       <h3 class="chapter-title">Masons of the Dunes</h3>
-      <p class="chapter-story">Out past the savanna, sandstone walls rise from the dunes — a desert village, and a stone mason with more chiseled sandstone and quartz on hand than New Haven's own builders have ever had the patience for. It counts on the same terms as everywhere else: fortify the village, survive a full-intensity raid together, and record the win in the Hall.</p>
+      <div class="seal-tag">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACWUlEQVR42u3dMUtbQQDA8Yu4FjtUp1Y7KFSHbga3ClnExY9Q/Rxm9HvUr9BFXAq6hRRKW0SFLCIZbKkguKrxG9xhz3vvmfx+6+ORkPy5x13uvYQAAAAATIpW6RfY766PfMz/b3vvqOh3NOUjnmwCEAACQAAIAAEwaabrfgPtT+3o8Vev30SP3978e9Hnf/t6YARAAAgAASAABIAACE3ZD5D7e37d8/y3S3PR48PB37FeJ0jtJzACuAQgAASAABAAAiDYD1DhPP/h4jB+/vuNrHl2CHNF5+ml339na7PoOoERwCUAASAABIAAEADWAZ4i+/fwxDw5Nc9eXvsYf4O3P+Pnf4ifftmLv/5U5jw/9/MzAiAABIAAEAACQABUuQ5Qep6bnOfP7hT9gObXvkSPn53Xe9+AEQABIAAEgAAQAALgOdcBPu92o8eHJz9Czv35qX37qd/z67a8upJ1/nAQ7AfAJQABIAAEgAAQAI1ZB7ge/sqap+bOc1P79ut29v002A+ASwACQAAIAAEgAMZmHeDqutZ5bur+/NS+/VyXvd9FnwPo+QC4BCAABIAAEAACoFHrAH/i89D7mbuiz9tPPYcvdX9+at9+8vf8zOcYll4nMAIgAASAABAAAkAAVLkf4N3CYtH/Cyg9Ty79fwf2A+ASgAAQAAJAAAiAcVoHSP1/fWdrs9Z5cu7zCUrf95A6v3/cNwIgAASAABAAAkAAPJdW6RfY766PmrxO0PR5/vbeUcsIgAAQAAJAAAgAARAq2g9QWmo/AUYABIAAEAACQAAIAAAAAIAnewQdtNb1ERzLGQAAAABJRU5ErkJggg==" width="48" height="48" alt="Seal of the Sun: a sandstone and gold seal with a sun disc">
+        <div><b>Seal of the Sun</b><span>Desert · guarded</span></div>
+      </div>
+      <p class="chapter-story">Out past the savanna, sandstone walls rise from the dunes — a desert village, and a stone mason with more chiseled sandstone and quartz on hand than New Haven's own builders have ever had the patience for. It's marked on the pillagers' war map, and it keeps the Seal of the Sun. It counts on the same terms as everywhere else: find the village, hold it through the siege together, and record it in the Hall.</p>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
           <ul>
             <li>A cartographer sells the Desert Village map</li>
-            <li>A trade route is built to the desert village found</li>
-            <li>The desert village is fully fortified against raids</li>
-            <li>The group survives one maximum-intensity raid together at the desert village</li>
-            <li>The win is recorded in the Hall of Heroes — noting when it happened, who took part, and displaying the cartographer's map that led the group there</li>
+            <li>At least 4 people take part in the siege — see the Commonhold Ethos</li>
+            <li>The group survives every wave of the siege. It passes whether the seal is saved or lost.</li>
+            <li>The siege is recorded in the Hall of Heroes — noting when it happened, who took part, whether the seal was saved or lost, and displaying the cartographer's map that led the group there</li>
           </ul>
         </div>
         <div class="chapter-block chapter-progress">
           <h4>Unlocks</h4>
           <ul>
-            <li>Counts as one village toward the <a href="#village-milestones">Village Milestones</a></li>
+            <li>Counts as one village toward the <a href="#marked-villages">Marked Villages</a></li>
+            <li>Every defender gets an Overseer's Favor and picks one prize from the chest at the seal's pedestal</li>
+            <li>Seal saved: it can be collected from its pedestal. Seal lost: it has to be recovered later.</li>
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: <a href="#village-milestones">Village Milestones</a></p>
+      <div class="chapter-block chapter-teaser">
+        <h4>The Siege</h4>
+        <p>The desert's own undead join the raid: husks and parched in every wave, and camel husks charging in the last. Seal-seekers come in over the dunes.</p>
+        <p class="siege-note"><strong>Protect the seal.</strong> When the siege starts, the Seal of the Sun appears on a pedestal near the village bell. Seal-seekers, unarmed pillagers that ignore everyone, slip in from any side and head straight for it. A seeker that reaches the pedestal pries the seal loose in 10 seconds, then runs for the edge of the village with it. Kill the thief and the seal drops where it fell; touch it to send it back to its pedestal before another seeker grabs it. If a seeker gets out of the village with it, the seal is lost.</p>
+        <p class="siege-note">Ten waves, one at a time: the next comes 10 seconds after the last mob of the one before falls. Each wave is a full vanilla raid wave (each one twice), plus the village's own mobs, which grow with the number of defenders. Every siege mob is about 1.5× as tough as in a normal raid. Seal-seekers come on their own timer, on top of these.</p>
+        <div class="siege-waves">
+          <table class="ml-table">
+            <thead><tr><th>Waves</th><th>Raiders (every group)</th><th>Desert undead (4 / 8 players)</th><th class="num">Mobs a wave (4 / 8)</th></tr></thead>
+            <tbody>
+              <tr><td>1–2</td><td>4 pillagers</td><td>3 husks, 1 parched / 5 husks, 2 parched</td><td class="num">8 / 11</td></tr>
+              <tr><td>3–4</td><td>3 pillagers, 2 vindicators</td><td>3 husks, 2 parched / 5 husks, 3 parched</td><td class="num">10 / 13</td></tr>
+              <tr><td>5–6</td><td>3 pillagers, 1 ravager</td><td>3 husks, 2 parched / 5 husks, 3 parched</td><td class="num">9 / 12</td></tr>
+              <tr><td>7–8</td><td>4 pillagers, 1 vindicator, 3 witches</td><td>5 husks, 3 parched / 8 husks, 5 parched</td><td class="num">16 / 21</td></tr>
+              <tr><td>9–10</td><td>4 pillagers, 4 vindicators, 1 evoker, 1 ravager with a pillager riding it</td><td>4 husks, 2 parched, 2 camel husks / 6 husks, 3 parched, 3 camel husks</td><td class="num">21 / 26</td></tr>
+              <tr><td>All ten</td><td></td><td></td><td class="num"><b>128 / 166</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Husks.</strong> Desert zombies. They don't burn in daylight, and their hits make you hungry.</li>
+          <li><strong>Parched.</strong> The desert skeleton, an archer.</li>
+          <li><strong>Camel husks.</strong> Undead camels in the last two waves, each carrying a husk and a parched. Their riders count toward the wave; the camel doesn't.</li>
+        </ul>
+      </div>
+      <p class="leads-to">Leads to: <a href="#marked-villages">Marked Villages</a></p>
     </section>
 
     <section class="chapter is-complete" id="node-trial">
@@ -820,7 +966,7 @@ graph TD
     </section>
 
     <section class="chapter is-tentative" id="node-ancient">
-      <div class="chapter-kicker kicker">Requires: all five kinds of village in the <a href="#village-milestones">Village Milestones</a> and <a href="#node-mansion">Woodland Mansion</a> <span class="tentative-badge">Story &amp; Unlocks TBD</span></div>
+      <div class="chapter-kicker kicker">Requires: all five kinds of village in the <a href="#marked-villages">Marked Villages</a> and <a href="#node-mansion">Woodland Mansion</a> <span class="tentative-badge">Story &amp; Unlocks TBD</span></div>
       <h3 class="chapter-title">Ancient City</h3>
       <p class="chapter-story">Everything New Haven has settled and everything it's dug up so far all points the same direction once the Mansion's map is followed down. The City itself is guarded by wardens and worth raiding for the Silence trim alone — but what the group actually finds down there is knowledge of how the old world forged its gear, knowledge nobody in New Haven has had reason to use until now.</p>
       <div class="chapter-grid">

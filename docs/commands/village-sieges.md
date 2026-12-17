@@ -2,11 +2,14 @@
 
 [All commands](../../COMMANDS.md) · details in the [README](../../README.md#usage).
 
-A scripted raid on a village to steal its seal. Only Desert is built.
+A scripted raid on a village to steal its seal: Desert, Snowy, Taiga or Savanna, each with its own twist.
 
 | Command | What it does |
 |---|---|
-| `/function season/siege_desert` | Starts the Desert siege. Stand near the village centre: the pedestal and seal go up near the bell. |
+| `/function season/siege_desert` | Starts the Desert siege (husks, parched, camel husks). Stand near the village centre: the pedestal and seal go up near the bell. |
+| `/function season/siege_snowy` | Starts the Snowy siege (strays). |
+| `/function season/siege_taiga` | Starts the Taiga siege (Pillager Hounds). |
+| `/function season/siege_savanna` | Starts the Savanna siege (extra ravagers). |
 | `/scriptevent season:siege status` | Each seal's result (with its prize chest and how many prizes are taken), and the running siege (wave, mobs left, where the seal is). |
 | `/scriptevent season:siege wave <n>` | Jumps the running siege to wave n (testing): the current wave's mobs and any seekers are removed, and wave n lands at once. |
 | `/scriptevent season:siege end` | Finishes the running siege now. Stragglers removed; the seal is saved unless already lost. |
@@ -21,22 +24,24 @@ A scripted raid on a village to steal its seal. Only Desert is built.
    build has the same version number as the last clean one, so Minecraft
    may load the cached pack. Open the `.mcaddon` from `dist/` and turn on
    both packs (behaviour and resource) for the test world.
-2. **Go to a desert village.** Bedrock's `/locate` only knows
-   `village` (any type), so find a desert first, then a village from
-   there:
+2. **Go to a village of the right kind.** Bedrock's `/locate` only knows
+   `village` (any type), so find the biome first, then a village from
+   there (`minecraft:desert`, `minecraft:snowy_plains` (snowy villages
+   are in snowy plains), `minecraft:taiga` or `minecraft:savanna`):
    ```
    /locate biome minecraft:desert
    /tp @s <x> ~ <z>
    /locate structure village
    /tp @s <x> ~ <z>
    ```
-   If that village isn't a desert one, go further into the desert and
+   If that village isn't the right kind, go further into the biome and
    locate again. Walk to the middle of the village, near the bell.
 3. **Optional:** `/tag @s add season:operator` to see the siege's admin
    notes in chat.
 4. **Switch to survival:** `/gamemode survival`. Mobs ignore players in
    creative, and creative players can break the seal.
-5. **Start:** `/function season/siege_desert`. Chat says it found the
+5. **Start:** `/function season/siege_desert` (or `siege_snowy`,
+   `siege_taiga`, `siege_savanna`). Chat says it found the
    bell, the pedestal and seal appear, and the first wave comes 10
    seconds later.
 6. **Watch for:**
@@ -49,10 +54,14 @@ A scripted raid on a village to steal its seal. Only Desert is built.
      both refused;
    - at the end, an Overseer's Favor for you and a prize chest by the
      pedestal that gives one prize, then refuses a second.
+   - Snowy: strays not burning in daylight. Taiga: Pillager Hounds
+     (black, angry, named) coming for you, and your own tamed dogs
+     unaffected. Savanna: the extra ravagers charging in from far out.
 7. **While it runs:** `/scriptevent season:siege status` shows the wave,
    the mobs left (with where the first few are) and where the seal is.
 8. **Run it again:** `/scriptevent season:siege cancel` while it's
-   running, or `/scriptevent season:siege clear desert` after it has
+   running, or `/scriptevent season:siege clear desert` (or the village
+   you ran) after it has
    finished, then start again.
 9. **If something breaks:** turn on the content log (Settings > Creator >
    Content Log GUI) and note any red or yellow lines.

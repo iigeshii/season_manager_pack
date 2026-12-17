@@ -78,3 +78,5 @@ item.newhaven:wyatt_token=Overseer's Favor
 entity.season:walda.name=Walda
 item.spawn_egg.entity.season:walda.name=Spawn Walda
 entity.season:seal_marker.name=Seal marker
+entity.season:siege_hound.name=Pillager Hound
+item.spawn_egg.entity.season:siege_hound.name=Spawn Pillager Hound

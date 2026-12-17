@@ -7,7 +7,7 @@ import { choosePrize, freeSlots } from "./prizes.js";
 //  See docs/brainstorm/2026-12-15-village-sieges.md for the story.
 //
 //  Starting one (an admin, standing near the village centre):
-//    /function season/siege_desert
+//    /function season/siege_<village>   (desert, snowy, taiga or savanna)
 //  The pack looks for the village bell within SEARCH_RADIUS blocks and
 //  builds a pedestal with the village's seal on it a few blocks from the
 //  bell (or near the admin, if there's no bell). Then the waves come.
@@ -148,9 +148,72 @@ const VILLAGES = {
     spawnArc: 100, // degrees: how wide the side a wave comes from is
     approach: "over the dunes", // "Wave 2 of 10 is coming <approach> from the east"
   },
+  // The other three follow the Desert pattern: the same ten waves of
+  // vanilla raid illagers, plus the village's own twist on top, growing
+  // with the group by about as much as the desert undead.
+  snowy: {
+    name: "Snowy",
+    seal: "newhaven:seal_frost",
+    sealName: "Seal of Frost",
+    pedestal: "minecraft:packed_ice",
+    // Twist: strays (the snowy skeleton), whose arrows slow you. They
+    // take the desert undead's place, camel husk riders included.
+    waves: [
+      ...twice([W("pillager", 4), W("stray", 1, 0.75)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), W("stray", 2, 0.75)]),
+      ...twice([W("pillager", 3), W("ravager", 1), W("stray", 2, 0.75)]),
+      ...twice([W("pillager", 4), W("vindicator", 1), W("witch", 3), W("stray", 3, 1.25)]),
+      ...twice([W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1), W("stray", 5, 1)]),
+    ],
+    spawnArc: 100,
+    approach: "across the snow",
+  },
+  taiga: {
+    name: "Taiga",
+    seal: "newhaven:seal_pines",
+    sealName: "Seal of the Pines",
+    pedestal: "minecraft:stripped_spruce_wood",
+    // Twist: Pillager Hounds (entities/siege_hound.json), wolves that came
+    // with the pillagers. Same numbers as the desert undead.
+    waves: [
+      ...twice([W("pillager", 4), W("hound", 1, 0.75)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), W("hound", 2, 0.75)]),
+      ...twice([W("pillager", 3), W("ravager", 1), W("hound", 2, 0.75)]),
+      ...twice([W("pillager", 4), W("vindicator", 1), W("witch", 3), W("hound", 3, 1.25)]),
+      ...twice([W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1), W("hound", 5, 1)]),
+    ],
+    spawnArc: 100,
+    approach: "through the trees",
+  },
+  savanna: {
+    name: "Savanna",
+    seal: "newhaven:seal_herd",
+    sealName: "Seal of the Herd",
+    pedestal: "minecraft:orange_terracotta",
+    // Twist: extra ravagers, charging across the open ground from farther
+    // out than usual. A ravager is worth about four smaller mobs, so they
+    // come one per 4 players (two in waves 7–10), on top of the raid's own.
+    waves: [
+      ...twice([W("pillager", 4), W("ravager", 0, 0.25)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), W("ravager", 0, 0.25)]),
+      ...twice([W("pillager", 3), W("ravager", 1, 0.25)]),
+      ...twice([W("pillager", 4), W("vindicator", 1), W("witch", 3), W("ravager", 1, 0.25)]),
+      ...twice([W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1), W("ravager", 1, 0.25)]),
+    ],
+    spawnArc: 120,
+    approach: "across the grassland",
+    distances: { ravager: [36, 44] }, // overrides SPAWN_DISTANCE
+  },
 };
 
-// For status. Plains (New Haven) has no siege: its seal was taken in
+// Wave types that aren't minecraft:<type>.
+const MOB_IDS = { hound: "season:siege_hound" };
+const MOB_NAMES = { hound: "§cPillager Hound" };
+// Undead that burn in daylight get Fire Resistance, so a daytime siege
+// doesn't kill them off.
+const BURNS_IN_SUN = new Set(["stray"]);
+
+// For status. Plains (the Breaking Bread village) has no siege: its seal was taken in
 // Breaking Bread.
 const SEAL_ORDER = [
   ["plains", "Seal of the Hearth"],
@@ -167,6 +230,8 @@ const SEAL_ORDER = [
 // village.
 const SPAWN_DISTANCE = {
   husk: [22, 28],
+  stray: [22, 28],
+  hound: [30, 38], // they hunt from 48 blocks, and run
   parched: [22, 28],
   // Unlike our pillagers, these use vanilla targeting (short range), so
   // they start closer in, at the village's outskirts.
@@ -181,7 +246,7 @@ const SPAWN_DISTANCE = {
 const RAID_EVENT_TYPES = new Set(["pillager", "vindicator", "evoker", "witch", "ravager"]);
 // Siege mobs are about 1.5× a vanilla raid's (see toughen()). Strength
 // only helps melee hits, so only these get it.
-const MELEE_TYPES = new Set(["vindicator", "husk", "ravager"]);
+const MELEE_TYPES = new Set(["vindicator", "husk", "ravager", "hound"]);
 
 let siege = null;
 let searching = false; // a bell search is under way
@@ -682,7 +747,7 @@ function spawnWave() {
 // The wave's side first; if that's water or not loaded, any side, then
 // closer in. False if there's nowhere to put it yet.
 function placeMob(dimension, type) {
-  const range = SPAWN_DISTANCE[type] ?? SPAWN_DISTANCE.default;
+  const range = siege.config.distances?.[type] ?? SPAWN_DISTANCE[type] ?? SPAWN_DISTANCE.default;
   const spot =
     spawnSpot(dimension, siege.side, siege.config.spawnArc, range) ??
     spawnSpot(dimension, siege.side, 360, range) ??
@@ -733,7 +798,7 @@ function spawnSiegeMob(dimension, type, spot) {
   }
   let mob;
   try {
-    mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : `minecraft:${type}`, spot);
+    mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : (MOB_IDS[type] ?? `minecraft:${type}`), spot);
     lastSpawned = mob;
   } catch (error) {
     // Ground not loaded: the mob waits and is tried again (placePending).
@@ -756,6 +821,7 @@ function spawnSiegeMob(dimension, type, spot) {
     }
   }
   if (type === "pillager") mob.triggerEvent("season:become_siege_raider");
+  if (MOB_NAMES[type]) mob.nameTag = MOB_NAMES[type];
   if (seeker) {
     mob.addTag(SEEKER_TAG);
     mob.triggerEvent("season:become_siege_seeker");
@@ -787,6 +853,7 @@ function toughen(mob, type) {
   mob.addEffect("health_boost", EFFECT_TICKS, { ...quiet, amplifier: levels - 1 });
   mob.addEffect("resistance", EFFECT_TICKS, { ...quiet, amplifier: 0 });
   if (MELEE_TYPES.has(type)) mob.addEffect("strength", EFFECT_TICKS, { ...quiet, amplifier: 0 });
+  if (BURNS_IN_SUN.has(type)) mob.addEffect("fire_resistance", EFFECT_TICKS, quiet);
   // Health Boost raises the maximum only; fill it up.
   system.runTimeout(() => {
     try {
