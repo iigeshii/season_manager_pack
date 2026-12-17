@@ -54,8 +54,9 @@ Decided 2026-12-16, when the Desert siege was built:
 - **The pedestal and seal appear when the siege starts**, near the
   village centre: the pack finds the village bell and builds them a few
   blocks from it.
-- **Desert first**, since its twist (husks) is the simplest; the other
-  three reuse the same core.
+- **Desert first**, since its twist (the desert's own undead: husks,
+  parched and camel husks) is the simplest; the other three reuse the
+  same core.
 - Defaults taken: 3 waves plus a final wave, grown by the number of
   players; raiders hurt villagers and ravagers trample crops as in a
   vanilla raid; nobody near the pedestal for 60 seconds means the siege
@@ -78,7 +79,7 @@ Working names; the art brief is in
 | Village | Seal | Look | Siege twist |
 |---|---|---|---|
 | Plains (New Haven) | Seal of the Hearth | Wheat sheaf, warm gold | Already stolen |
-| Desert | Seal of the Sun | Sandstone and gold, a sun disc | Husks join, seekers come over the dunes |
+| Desert | Seal of the Sun | Sandstone and gold, a sun disc | Husks and parched join, camel husks charge in the last wave, seekers come over the dunes |
 | Snowy | Seal of Frost | Blue ice, a snowflake | Strays slow you, powder snow at the approaches |
 | Taiga | Seal of the Pines | Spruce and amber, a pinecone or wolf | A siege at dusk, with hostile wolves |
 | Savanna | Seal of the Herd | Acacia and terracotta, a horn or a horse | Extra ravagers charging across open ground |
