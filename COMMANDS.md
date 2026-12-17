@@ -170,6 +170,18 @@ Placeable story blocks, one per village, for the temple gate (not built yet).
 | `/give <player> newhaven:seal_pines` | Seal of the Pines (Taiga). |
 | `/give <player> newhaven:seal_herd` | Seal of the Herd (Savanna). |
 
+## Village sieges
+
+A scripted raid on a village to steal its seal. Only Desert is built.
+
+| Command | What it does |
+|---|---|
+| `/function season/siege_desert` | Starts the Desert siege. Stand near the village centre: the pedestal and seal go up near the bell. |
+| `/scriptevent season:siege status` | Each seal's result, and the running siege (wave, mobs left, where the seal is). |
+| `/scriptevent season:siege end` | Finishes the running siege now. Stragglers removed; the seal is saved unless already lost. |
+| `/scriptevent season:siege cancel` | Stops the running siege and removes its mobs, pedestal and seal. Nothing recorded. |
+| `/scriptevent season:siege clear <village>` | Forgets a village's result and removes its pedestal and seal, so it can run again (testing). |
+
 ## Always on (no command)
 
 - Banned mobs (iron golems, piglins, brutes, zombified piglins) removed on spawn.

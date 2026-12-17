@@ -465,6 +465,157 @@
           "value": 64,
           "max": 64
         }
+      },
+      "season:siege_raider": {
+        "minecraft:type_family": {
+          "family": ["pillager", "monster", "illager", "mob", "season_siege"]
+        },
+        "minecraft:persistent": {},
+        "minecraft:damage_sensor": {
+          "triggers": [
+            {
+              "on_damage": {
+                "filters": { "test": "is_family", "subject": "other", "value": "season_siege" }
+              },
+              "deals_damage": "no"
+            }
+          ]
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "entity_types": {
+            "filters": {
+              "all_of": [
+                { "operator": "!=", "test": "is_family", "subject": "other", "value": "illager" },
+                { "operator": "!=", "test": "is_family", "subject": "other", "value": "season_siege" }
+              ]
+            },
+            "max_dist": 64
+          },
+          "priority": 1
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 2,
+          "reselect_targets": true,
+          "must_see": false,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "any_of": [
+                  { "test": "is_family", "subject": "other", "value": "player" },
+                  { "test": "is_family", "subject": "other", "value": "irongolem" },
+                  {
+                    "all_of": [
+                      { "test": "is_family", "subject": "other", "value": "villager" },
+                      { "test": "has_component", "subject": "other", "operator": "!=", "value": "minecraft:is_baby" }
+                    ]
+                  }
+                ]
+              },
+              "max_dist": 48
+            }
+          ]
+        },
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        }
+      },
+      "season:siege_seeker": {
+        "minecraft:type_family": {
+          "family": ["pillager", "monster", "illager", "mob", "season_siege", "season_seal_seeker"]
+        },
+        "minecraft:persistent": {},
+        "minecraft:damage_sensor": {
+          "triggers": [
+            {
+              "on_damage": {
+                "filters": { "test": "is_family", "subject": "other", "value": "season_siege" }
+              },
+              "deals_damage": "no"
+            }
+          ]
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "entity_types": {
+            "filters": { "test": "is_family", "subject": "other", "value": "season_seal_anchor" }
+          },
+          "priority": 1
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "reselect_targets": true,
+          "must_see": false,
+          "within_radius": 96,
+          "entity_types": [
+            {
+              "filters": { "test": "is_family", "subject": "other", "value": "season_seal_anchor" },
+              "max_dist": 96
+            },
+            {
+              "filters": { "test": "is_family", "subject": "other", "value": "season_seal_carrier" },
+              "max_dist": 96
+            }
+          ]
+        },
+        "minecraft:attack": {
+          "damage": 1
+        },
+        "minecraft:behavior.melee_box_attack": {
+          "priority": 2,
+          "track_target": true,
+          "speed_multiplier": 1.1
+        },
+        "minecraft:follow_range": {
+          "value": 96,
+          "max": 96
+        }
+      },
+      "season:siege_carrier": {
+        "minecraft:type_family": {
+          "family": ["pillager", "monster", "illager", "mob", "season_siege", "season_seal_carrier"]
+        },
+        "minecraft:persistent": {},
+        "minecraft:damage_sensor": {
+          "triggers": [
+            {
+              "on_damage": {
+                "filters": { "test": "is_family", "subject": "other", "value": "season_siege" }
+              },
+              "deals_damage": "no"
+            }
+          ]
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "entity_types": {
+            "filters": { "test": "is_family", "subject": "other", "value": "season_seal_exit" }
+          },
+          "priority": 1
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "reselect_targets": true,
+          "must_see": false,
+          "within_radius": 128,
+          "entity_types": [
+            {
+              "filters": { "test": "is_family", "subject": "other", "value": "season_seal_exit" },
+              "max_dist": 128
+            }
+          ]
+        },
+        "minecraft:attack": {
+          "damage": 1
+        },
+        "minecraft:behavior.melee_box_attack": {
+          "priority": 2,
+          "track_target": true,
+          "speed_multiplier": 1.2
+        },
+        "minecraft:follow_range": {
+          "value": 128,
+          "max": 128
+        }
       }
     },
     "events": {
@@ -607,6 +758,30 @@
           "component_groups": [
             "season:dungeon_mob"
           ]
+        }
+      },
+      "season:become_siege_raider": {
+        "remove": {
+          "component_groups": ["season:siege_seeker", "season:siege_carrier", "minecraft:melee_attack"]
+        },
+        "add": {
+          "component_groups": ["season:siege_raider", "minecraft:ranged_attack"]
+        }
+      },
+      "season:become_siege_seeker": {
+        "remove": {
+          "component_groups": ["season:siege_raider", "season:siege_carrier", "minecraft:ranged_attack", "minecraft:melee_attack"]
+        },
+        "add": {
+          "component_groups": ["season:siege_seeker"]
+        }
+      },
+      "season:become_siege_carrier": {
+        "remove": {
+          "component_groups": ["season:siege_raider", "season:siege_seeker", "minecraft:ranged_attack", "minecraft:melee_attack"]
+        },
+        "add": {
+          "component_groups": ["season:siege_carrier"]
         }
       }
     }

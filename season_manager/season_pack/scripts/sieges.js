@@ -1,0 +1,917 @@
+import { world, system, BlockPermutation, GameMode } from "@minecraft/server";
+
+// ─────────────────────────────────────────────
+//  VILLAGE SIEGES
+//  A scripted, beefed-up raid on a village, aimed at stealing its seal.
+//  See docs/brainstorm/2026-12-15-village-sieges.md for the story.
+//
+//  Starting one (an admin, standing near the village centre):
+//    /function season/siege_desert
+//  The pack looks for the village bell within SEARCH_RADIUS blocks and
+//  builds a pedestal with the village's seal on it a few blocks from the
+//  bell (or near the admin, if there's no bell). Then the waves come.
+//
+//  The seal:
+//  - Seal-seekers (unarmed pillagers named "Seal-seeker") ignore players
+//    and walk to the seal. They find their way by "attacking" an
+//    invisible marker on it (entities/seal_marker.json).
+//  - A seeker standing at the seal pries it loose over PRY_TICKS, with
+//    progress shown to everyone nearby. Killing it stops the prying.
+//  - A seeker that gets the seal becomes the thief: it carries the seal
+//    and runs for the village edge (another marker, VILLAGE_RADIUS + a
+//    bit out, on the side the last wave came from). If it gets more than
+//    VILLAGE_RADIUS blocks from the pedestal, the seal is lost.
+//  - Kill the thief and the seal drops where it fell. Other seekers go
+//    for it there and can take it again (PICKUP_TICKS).
+//  - Players can never pick the seal up. The pedestal and the seal can't
+//    be broken by anyone outside creative, and during a siege nobody can
+//    place blocks right next to the seal, so it can't be walled in.
+//  - When the last wave is beaten, a seal that didn't escape goes back on
+//    its pedestal: saved.
+//
+//  The siege ends:
+//  - Saved or lost, when every wave has been spawned and every siege mob
+//    is dead. It goes on after a seal is lost, to the last wave.
+//  - Lost, if nobody is within PRESENCE_RADIUS of the pedestal for
+//    ABANDON_TICKS: the siege mobs and the seal are removed.
+//  - By an admin (see Commands below).
+//
+//  Each result is saved with the world (RECORDS_PROPERTY): saved or lost,
+//  the date, and who took part. A village that has a result can't be
+//  sieged again until an admin clears it.
+//
+//  Commands (/scriptevent needs operator permission):
+//    /scriptevent season:siege start <village>   (or /function season/siege_<village>)
+//    /scriptevent season:siege status            seals, and the running siege
+//    /scriptevent season:siege end               finish now: stragglers removed, saved unless already lost
+//    /scriptevent season:siege cancel            stop, remove mobs, pedestal and seal; nothing recorded
+//    /scriptevent season:siege clear <village>   forget its result, remove its pedestal and seal (testing)
+//
+//  If the world reloads during a siege, the siege doesn't resume: its
+//  mobs and markers are removed as they load, the seal goes back on its
+//  pedestal (unless it was already lost), and nothing is recorded. Start
+//  it again; the same pedestal is reused.
+// ─────────────────────────────────────────────
+
+const OVERWORLD = "minecraft:overworld";
+const MARKER = "season:seal_marker";
+const MOB_TAG = "season:siege_mob";
+const SEEKER_TAG = "season:siege_seeker";
+const START_TAG = "season:siege_start_pending";
+
+const STATE_PROPERTY = "season:siege_active"; // the running siege, for clean-up after a reload
+const RECORDS_PROPERTY = "season:seal_records"; // results, by village
+const PEDESTALS_PROPERTY = "season:seal_pedestals"; // pedestal and seal positions, by village
+
+const SEARCH_RADIUS = 32; // bell search, around the admin
+const SEARCH_HEIGHT = 10; // blocks above and below the admin
+const SEARCH_BLOCKS_PER_TICK = 4000;
+const VILLAGE_RADIUS = 48; // a thief this far from the pedestal has escaped
+const PRESENCE_RADIUS = 64; // players this close take part
+const ABANDON_TICKS = 1200; // 60 s with nobody near
+const PRY_TICKS = 100; // 5 s to pry the seal off its pedestal
+const PICKUP_TICKS = 60; // 3 s to pick up a dropped seal
+const REACH = 2.2; // horizontal blocks from the seal to pry it
+const FIRST_WAVE_TICKS = 200; // 10 s after the start
+const WAVE_BREAK_TICKS = 200; // 10 s warning before the next wave
+const WAVE_TIMEOUT_TICKS = 2400; // the next wave comes after 2 min regardless
+const WAVE_LEFT_FOR_NEXT = 2; // the next wave is called when this few are left
+const MAX_PLAYERS_SCALED = 8;
+const EFFECT_TICKS = 36000; // 30 min: lasts the whole siege
+const LOOP_TICKS = 5;
+
+// Wave contents: base + perPlayer × (players near the pedestal), rounded
+// down. "seeker" is a seal-seeker pillager; the rest are vanilla mobs.
+const W = (type, base, perPlayer = 0) => ({ type, base, perPlayer });
+
+const VILLAGES = {
+  desert: {
+    name: "Desert",
+    seal: "newhaven:seal_sun",
+    sealName: "Seal of the Sun",
+    pedestal: "minecraft:chiseled_sandstone",
+    // Twist: husks join, and each wave comes over the dunes from one side.
+    waves: [
+      [W("pillager", 2, 1), W("vindicator", 1), W("husk", 2, 1), W("seeker", 1)],
+      [W("pillager", 3, 1), W("vindicator", 1, 0.5), W("husk", 3, 1), W("witch", 1), W("seeker", 2)],
+      [W("pillager", 3, 1), W("vindicator", 2, 0.5), W("husk", 4, 1), W("ravager", 1), W("seeker", 2)],
+      [W("pillager", 4, 1), W("vindicator", 3, 0.5), W("husk", 5, 1), W("evoker", 1), W("ravager", 1), W("seeker", 3)],
+    ],
+    spawnArc: 100, // degrees: how wide the side a wave comes from is
+    approach: "over the dunes", // "Wave 2 of 4 is coming <approach> from the east"
+  },
+};
+
+// For status. Plains (New Haven) has no siege: its seal was taken in
+// Breaking Bread.
+const SEAL_ORDER = [
+  ["plains", "Seal of the Hearth"],
+  ["desert", "Seal of the Sun"],
+  ["snowy", "Seal of Frost"],
+  ["taiga", "Seal of the Pines"],
+  ["savanna", "Seal of the Herd"],
+];
+
+// How far out each mob type appears. Husks start closer: vanilla zombies
+// only notice what's near them. Illagers, witches and ravagers get the
+// vanilla raid setup (minecraft:spawn_for_raid), which walks them into the
+// village.
+const SPAWN_DISTANCE = { husk: [22, 28], default: [36, 44] };
+const RAID_EVENT_TYPES = new Set(["pillager", "vindicator", "evoker", "witch", "ravager"]);
+const HELMET_TYPES = new Set(["pillager", "vindicator", "seeker"]);
+
+let siege = null;
+let searching = false; // a bell search is under way
+let loops = 0; // counts loop runs, for things done every few
+
+// ── Small helpers ───────────────────────────
+
+const overworld = () => world.getDimension(OVERWORLD);
+const now = () => system.currentTick;
+const floorPos = (p) => ({ x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) });
+const samePos = (a, b) => a && b && a.x === b.x && a.y === b.y && a.z === b.z;
+const centre = (p, dy = 0) => ({ x: p.x + 0.5, y: p.y + dy, z: p.z + 0.5 });
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const alive = (e) => e?.isValid() && (e.getComponent("minecraft:health")?.currentValue ?? 1) > 0;
+const posText = (p) => `${Math.floor(p.x)} ${Math.floor(p.y)} ${Math.floor(p.z)}`;
+
+function readJson(property, fallback) {
+  const raw = world.getDynamicProperty(property);
+  if (typeof raw !== "string") return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(property, value) {
+  world.setDynamicProperty(property, value === undefined ? undefined : JSON.stringify(value));
+}
+
+function getBlock(dimension, pos) {
+  try {
+    return dimension.getBlock(pos);
+  } catch {
+    return undefined; // not loaded
+  }
+}
+
+function setBlock(dimension, pos, typeId) {
+  const block = getBlock(dimension, pos);
+  if (!block) return false;
+  block.setPermutation(BlockPermutation.resolve(typeId));
+  return true;
+}
+
+// Blocks a mob or a pedestal can stand in: air and small plants.
+const PLANT = /short_grass|tall_grass|fern|deadbush|dandelion|poppy|orchid|allium|bluet|tulip|daisy|cornflower|lily_of_the_valley|wither_rose|torchflower|snow_layer|^minecraft:vine$/;
+function isOpen(block) {
+  if (!block) return false;
+  const id = block.typeId;
+  return id === "minecraft:air" || id === "minecraft:cave_air" || PLANT.test(id);
+}
+
+// Blocks a mob or a pedestal can stand on.
+const NOT_GROUND = /water|lava|leaves|fence|wall|door|glass_pane|iron_bars|sign|banner|bed$|carpet|rail|pressure_plate|button|lantern|chain|campfire|cactus|bell|fire|torch|scaffolding|^minecraft:farmland$|crop|wheat|carrots|potatoes|beetroot/;
+function isGround(block) {
+  if (!block || isOpen(block)) return false;
+  return !NOT_GROUND.test(block.typeId);
+}
+
+function particle(dimension, id, pos) {
+  try {
+    dimension.spawnParticle(id, pos);
+  } catch {
+    // not loaded
+  }
+}
+
+function sound(dimension, id, pos) {
+  try {
+    dimension.playSound(id, pos);
+  } catch {
+    // not loaded
+  }
+}
+
+function isCreative(player) {
+  try {
+    return player.getGameMode() === GameMode.creative;
+  } catch {
+    return false;
+  }
+}
+
+function playersNear(pos, radius = PRESENCE_RADIUS) {
+  return overworld().getPlayers({ location: pos, maxDistance: radius });
+}
+
+// Everyone who's around the siege (a bit wider than taking part).
+function tell(message) {
+  if (!siege) return;
+  for (const player of playersNear(centre(siege.pedestal), PRESENCE_RADIUS + 32)) player.sendMessage(message);
+}
+
+function title(text, subtitle) {
+  if (!siege) return;
+  for (const player of playersNear(centre(siege.pedestal), PRESENCE_RADIUS + 32)) {
+    try {
+      player.onScreenDisplay.setTitle(text, { subtitle, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 });
+    } catch {
+      player.sendMessage(`${text}${subtitle ? ` §r— ${subtitle}` : ""}`);
+    }
+  }
+}
+
+function actionBar(text) {
+  if (!siege) return;
+  for (const player of playersNear(centre(siege.pedestal))) {
+    try {
+      player.onScreenDisplay.setActionBar(text);
+    } catch {
+      // older client
+    }
+  }
+}
+
+function tellOperators(message) {
+  console.warn(`[Siege] ${message}`);
+  for (const player of world.getAllPlayers()) {
+    if (player.hasTag("season:operator")) player.sendMessage(`§8[Siege] ${message}`);
+  }
+}
+
+// Compass name for a direction (angle in radians, 0 = east, +z = south).
+function directionName(angle) {
+  const names = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
+  const i = Math.round(angle / (Math.PI / 4));
+  return names[((i % 8) + 8) % 8];
+}
+
+function entityById(id) {
+  if (!id) return undefined;
+  try {
+    const entity = world.getEntity(id);
+    return entity?.isValid() ? entity : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// ── Saved records ───────────────────────────
+
+const records = () => readJson(RECORDS_PROPERTY, {});
+const pedestals = () => readJson(PEDESTALS_PROPERTY, {});
+
+function setPedestal(village, entry) {
+  const all = pedestals();
+  if (entry) all[village] = entry;
+  else delete all[village];
+  writeJson(PEDESTALS_PROPERTY, all);
+}
+
+function persist() {
+  if (!siege) return writeJson(STATE_PROPERTY, undefined);
+  const { village, pedestal, sealPos, sealState, wave } = siege;
+  writeJson(STATE_PROPERTY, { village, pedestal, sealPos, sealState, wave });
+  setPedestal(village, { pedestal, seal: sealState === "lost" ? null : sealPos });
+}
+
+// ── Finding the village centre and the pedestal spot ──
+
+// Scans for bells around the admin a few thousand blocks a tick, then
+// calls done(bell position or undefined).
+function findBell(dimension, origin, done) {
+  const o = floorPos(origin);
+  const size = SEARCH_RADIUS * 2 + 1;
+  const height = SEARCH_HEIGHT * 2 + 1;
+  const total = size * size * height;
+  let index = 0;
+  let best;
+  const job = system.runInterval(() => {
+    const end = Math.min(total, index + SEARCH_BLOCKS_PER_TICK);
+    for (; index < end; index++) {
+      const dy = (index % height) - SEARCH_HEIGHT;
+      const dz = (Math.floor(index / height) % size) - SEARCH_RADIUS;
+      const dx = Math.floor(index / (height * size)) - SEARCH_RADIUS;
+      const pos = { x: o.x + dx, y: o.y + dy, z: o.z + dz };
+      if (getBlock(dimension, pos)?.typeId !== "minecraft:bell") continue;
+      if (!best || flat(pos, o) < flat(best, o)) best = pos;
+    }
+    if (index >= total) {
+      system.clearRun(job);
+      done(best);
+    }
+  }, 1);
+}
+
+// A spot near the centre with ground under it and room for the pedestal,
+// the seal and a mob's head above, that mobs can walk up to.
+function findPedestalSpot(dimension, c, minR) {
+  const directions = [
+    [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1],
+  ];
+  for (const r of [3, 4, 2, 5, 6, 1, 0].filter((n) => n >= minR)) {
+    for (const [dx, dz] of r === 0 ? [[0, 0]] : directions) {
+      const x = c.x + dx * r;
+      const z = c.z + dz * r;
+      for (let y = c.y + 4; y >= c.y - 5; y--) {
+        if (!isGround(getBlock(dimension, { x, y, z }))) continue;
+        const clear = [1, 2, 3].every((h) => isOpen(getBlock(dimension, { x, y: y + h, z })));
+        if (!clear) break;
+        const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([sx, sz]) =>
+          isOpen(getBlock(dimension, { x: x + sx, y: y + 1, z: z + sz })),
+        );
+        if (sides.length >= 2) return { x, y: y + 1, z };
+        break;
+      }
+    }
+  }
+  return undefined;
+}
+
+// Ground level near (x, z), searching from yHint up and down.
+function surfaceAt(dimension, x, z, yHint, range = 24) {
+  for (let y = yHint + range; y >= yHint - range; y--) {
+    const below = getBlock(dimension, { x, y, z });
+    if (below === undefined) return undefined; // not loaded
+    if (!isGround(below)) continue;
+    if (isOpen(getBlock(dimension, { x, y: y + 1, z })) && isOpen(getBlock(dimension, { x, y: y + 2, z }))) {
+      return { x, y: y + 1, z };
+    }
+  }
+  return undefined;
+}
+
+// A spawn spot on the given side, between rMin and rMax from the pedestal.
+function spawnSpot(dimension, side, arcDegrees, [rMin, rMax]) {
+  const p = siege.pedestal;
+  const arc = (arcDegrees * Math.PI) / 180;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const angle = side + (Math.random() - 0.5) * arc;
+    const r = rMin + Math.random() * (rMax - rMin);
+    const x = Math.floor(p.x + Math.cos(angle) * r);
+    const z = Math.floor(p.z + Math.sin(angle) * r);
+    const spot = surfaceAt(dimension, x, z, p.y);
+    if (spot) return centre(spot);
+  }
+  return undefined;
+}
+
+// ── Markers (what the seekers and the thief walk to) ──
+
+function removeEntity(id) {
+  const entity = entityById(id);
+  if (entity) entity.remove();
+}
+
+function placeAnchor(dimension, sealPos) {
+  removeEntity(siege.anchorId);
+  const anchor = dimension.spawnEntity(MARKER, centre(sealPos, 0.2));
+  siege.anchorId = anchor.id;
+}
+
+function placeExit(dimension) {
+  removeEntity(siege.exitId);
+  const spot =
+    spawnSpot(dimension, siege.side, 30, [VILLAGE_RADIUS + 8, VILLAGE_RADIUS + 12]) ??
+    spawnSpot(dimension, siege.side, 360, [VILLAGE_RADIUS + 4, VILLAGE_RADIUS + 16]);
+  if (!spot) {
+    tellOperators("No exit spot found for the thief; it has nowhere to run.");
+    siege.exitId = undefined;
+    return;
+  }
+  const exit = dimension.spawnEntity(MARKER, spot);
+  exit.triggerEvent("season:as_exit");
+  siege.exitId = exit.id;
+}
+
+// ── Starting ────────────────────────────────
+
+function start(player, village) {
+  const config = VILLAGES[village];
+  if (!config) {
+    player.sendMessage(`§cNo siege for "${village}". Built so far: ${Object.keys(VILLAGES).join(", ")}.`);
+    return;
+  }
+  if (siege || searching) {
+    player.sendMessage("§cA siege is already running. Use /scriptevent season:siege status.");
+    return;
+  }
+  if (player.dimension.id !== OVERWORLD) {
+    player.sendMessage("§cSieges happen in the Overworld.");
+    return;
+  }
+  const done = records()[village];
+  if (done) {
+    player.sendMessage(`§cThe ${config.name} siege already happened (seal ${done.result}). Clear it first: /scriptevent season:siege clear ${village}`);
+    return;
+  }
+
+  const dimension = player.dimension;
+  const kept = pedestals()[village];
+  if (kept) {
+    // An unfinished siege left its pedestal: reuse it.
+    begin(player, village, dimension, kept.pedestal);
+    return;
+  }
+
+  searching = true;
+  player.sendMessage(`§7Looking for the village bell within ${SEARCH_RADIUS} blocks…`);
+  const origin = player.location;
+  findBell(dimension, origin, (bell) => {
+    searching = false;
+    if (!player.isValid()) return;
+    const c = bell ?? floorPos(origin);
+    if (bell) player.sendMessage(`§7Found the bell at ${posText(bell)}.`);
+    else player.sendMessage("§eNo bell found nearby; building the pedestal next to you.");
+    const spot = findPedestalSpot(dimension, c, bell ? 2 : 1);
+    if (!spot) {
+      player.sendMessage("§cCouldn't find a clear, flat spot for the pedestal. Stand somewhere open near the village centre and try again.");
+      return;
+    }
+    begin(player, village, dimension, spot);
+  });
+}
+
+function begin(player, village, dimension, pedestal) {
+  const config = VILLAGES[village];
+  const sealPos = { x: pedestal.x, y: pedestal.y + 1, z: pedestal.z };
+  if (!setBlock(dimension, pedestal, config.pedestal) || !setBlock(dimension, sealPos, config.seal)) {
+    player.sendMessage("§cThe pedestal spot isn't loaded. Stand closer and try again.");
+    return;
+  }
+
+  siege = {
+    village,
+    config,
+    pedestal,
+    sealPos,
+    sealState: "home", // home | carried | dropped | lost
+    wave: 0, // next wave to spawn
+    nextWaveAt: now() + FIRST_WAVE_TICKS,
+    breakCalled: true,
+    side: Math.random() * Math.PI * 2,
+    pry: undefined, // { id, ticks }
+    carrierId: undefined,
+    carrierLast: undefined,
+    carrierDied: false,
+    anchorId: undefined,
+    exitId: undefined,
+    emptyTicks: 0,
+    participants: new Set(),
+  };
+  placeAnchor(dimension, sealPos);
+  persist();
+
+  sound(dimension, "raid.horn", centre(pedestal));
+  title(`§6The siege of the ${config.name} village`, `§eProtect the ${config.sealName}`);
+  tell(
+    `§6The ${config.sealName} stands at ${posText(sealPos)}. §7Seal-seekers will come for it. ` +
+      `If one gets out of the village with it, it's lost. First wave in ${FIRST_WAVE_TICKS / 20} seconds.`,
+  );
+  tellOperators(`${player.name} started the ${config.name} siege; pedestal at ${posText(pedestal)}.`);
+}
+
+// ── Waves ───────────────────────────────────
+
+function spawnWave() {
+  const dimension = overworld();
+  const config = siege.config;
+  const entries = config.waves[siege.wave];
+  const scale = Math.min(MAX_PLAYERS_SCALED, Math.max(1, playersNear(centre(siege.pedestal)).length));
+  // Each wave comes from a different side, at least 90° from the last.
+  siege.side += Math.PI / 2 + Math.random() * Math.PI;
+  let spawned = 0;
+  let missed = 0;
+  for (const { type, base, perPlayer } of entries) {
+    const count = base + Math.floor(perPlayer * scale);
+    for (let i = 0; i < count; i++) {
+      const spot = spawnSpot(dimension, siege.side, config.spawnArc, SPAWN_DISTANCE[type] ?? SPAWN_DISTANCE.default);
+      if (!spot) {
+        missed++;
+        continue;
+      }
+      spawnSiegeMob(dimension, type, spot);
+      spawned++;
+    }
+  }
+  siege.wave++;
+  siege.nextWaveAt = now() + WAVE_TIMEOUT_TICKS;
+  siege.breakCalled = false;
+  persist();
+
+  const total = config.waves.length;
+  const from = directionName(siege.side);
+  title(`§cWave ${siege.wave} of ${total}`, `§7From the ${from}`);
+  tell(`§cWave ${siege.wave} of ${total} is coming ${config.approach} from the ${from}.`);
+  sound(dimension, "raid.horn", centre(siege.pedestal));
+  if (missed) tellOperators(`Wave ${siege.wave}: ${missed} of ${spawned + missed} mobs found no spawn spot (unloaded or no ground).`);
+}
+
+function spawnSiegeMob(dimension, type, spot) {
+  const seeker = type === "seeker";
+  const mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : `minecraft:${type}`, spot);
+  mob.addTag(MOB_TAG);
+  if (RAID_EVENT_TYPES.has(type) || seeker) {
+    try {
+      mob.triggerEvent("minecraft:spawn_for_raid"); // vanilla raid walk-to-village
+    } catch {
+      // no such event
+    }
+  }
+  if (type === "pillager") mob.triggerEvent("season:become_siege_raider");
+  if (seeker) {
+    mob.addTag(SEEKER_TAG);
+    mob.triggerEvent("season:become_siege_seeker");
+    mob.nameTag = "§6Seal-seeker";
+    mob.addEffect("speed", EFFECT_TICKS, { amplifier: 0, showParticles: false });
+  }
+  mob.addEffect("resistance", EFFECT_TICKS, { amplifier: 0, showParticles: false });
+  // Gear goes on a moment later, after the mob's own spawn equipment.
+  system.runTimeout(() => {
+    if (!mob.isValid()) return;
+    try {
+      if (HELMET_TYPES.has(type)) mob.runCommand("replaceitem entity @s slot.armor.head 0 iron_helmet");
+      if (seeker) mob.runCommand("replaceitem entity @s slot.weapon.mainhand 0 air");
+    } catch {
+      // gone
+    }
+  }, 2);
+}
+
+function siegeMobs(dimension) {
+  return dimension.getEntities({ tags: [MOB_TAG] });
+}
+
+// ── The seal ────────────────────────────────
+
+function takeSeal(dimension, seeker) {
+  const config = siege.config;
+  setBlock(dimension, siege.sealPos, "minecraft:air");
+  removeEntity(siege.anchorId);
+  siege.anchorId = undefined;
+  siege.pry = undefined;
+  siege.sealState = "carried";
+  siege.carrierId = seeker.id;
+  siege.carrierLast = seeker.location;
+  siege.carrierDied = false;
+  seeker.removeTag(SEEKER_TAG);
+  seeker.triggerEvent("season:become_siege_carrier");
+  seeker.nameTag = "§cSeal thief";
+  seeker.addEffect("speed", EFFECT_TICKS, { amplifier: 1, showParticles: false });
+  try {
+    seeker.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${config.seal}`);
+  } catch {
+    // cosmetic only
+  }
+  placeExit(dimension);
+  persist();
+
+  sound(dimension, "mob.evocation_illager.prepare_attack", seeker.location);
+  title(`§cThe ${config.sealName} is taken!`, "§eStop the thief before it leaves the village");
+  tell(`§cA seal thief has the ${config.sealName} and is running for the ${directionName(siege.side)} edge of the village!`);
+}
+
+function dropSeal(dimension, where) {
+  const config = siege.config;
+  const p = floorPos(where);
+  let spot;
+  for (let y = p.y + 2; y >= p.y - 6 && !spot; y--) {
+    const below = getBlock(dimension, { x: p.x, y: y - 1, z: p.z });
+    const here = getBlock(dimension, { x: p.x, y, z: p.z });
+    if (isGround(below) && isOpen(here)) spot = { x: p.x, y, z: p.z };
+  }
+  spot ??= p;
+  setBlock(dimension, spot, config.seal);
+  removeEntity(siege.exitId);
+  siege.exitId = undefined;
+  siege.carrierId = undefined;
+  siege.sealState = "dropped";
+  siege.sealPos = spot;
+  placeAnchor(dimension, spot);
+  persist();
+
+  sound(dimension, "random.anvil_land", centre(spot));
+  title(`§aThe thief is down!`, `§eHold the ${config.sealName} until the siege ends`);
+  tell(`§aThe ${config.sealName} fell at ${posText(spot)}. §7Seekers will try to take it again. It goes back on its pedestal when the siege is over.`);
+}
+
+function loseSeal(dimension, carrier) {
+  const config = siege.config;
+  if (carrier) {
+    particle(dimension, "minecraft:huge_explosion_emitter", carrier.location);
+    carrier.remove();
+  }
+  removeEntity(siege.exitId);
+  siege.exitId = undefined;
+  siege.carrierId = undefined;
+  siege.sealState = "lost";
+  siege.sealPos = undefined;
+  // The remaining seekers have nothing left to steal: they arm and fight.
+  for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
+    seeker.removeTag(SEEKER_TAG);
+    seeker.triggerEvent("season:become_siege_raider");
+    seeker.nameTag = "";
+    try {
+      seeker.runCommand("replaceitem entity @s slot.weapon.mainhand 0 crossbow");
+    } catch {
+      // gone
+    }
+  }
+  persist();
+
+  sound(dimension, "raid.horn", centre(siege.pedestal));
+  title(`§4The ${config.sealName} is lost`, "§7The thief got away");
+  tell(`§4The thief escaped with the ${config.sealName}. §7The siege goes on: survive the remaining waves.`);
+}
+
+// Seekers at the seal pry it loose; one at a time.
+function tickPrying(dimension) {
+  const config = siege.config;
+  const need = siege.sealState === "home" ? PRY_TICKS : PICKUP_TICKS;
+  const seal = centre(siege.sealPos);
+  const inReach = (e) => flat(e.location, seal) <= REACH && Math.abs(e.location.y - siege.sealPos.y) <= 3;
+
+  let pryer = entityById(siege.pry?.id);
+  if (!alive(pryer) || !inReach(pryer)) {
+    pryer = dimension
+      .getEntities({ tags: [SEEKER_TAG], location: seal, maxDistance: REACH + 3 })
+      .find((e) => alive(e) && inReach(e));
+    siege.pry = pryer ? { id: pryer.id, ticks: 0 } : undefined;
+  }
+  if (!pryer) return;
+
+  siege.pry.ticks += LOOP_TICKS;
+  pryer.addEffect("slowness", 20, { amplifier: 6, showParticles: false });
+  if (siege.pry.ticks % 10 === 0) {
+    sound(dimension, "dig.stone", seal);
+    particle(dimension, "minecraft:villager_angry", { x: seal.x, y: seal.y + 0.6, z: seal.z });
+  }
+  const filled = Math.min(10, Math.floor((siege.pry.ticks / need) * 10));
+  actionBar(`§cA seal-seeker is ${siege.sealState === "home" ? "prying" : "grabbing"} the ${config.sealName}! §f${"■".repeat(filled)}§8${"■".repeat(10 - filled)}`);
+  if (siege.pry.ticks >= need) takeSeal(dimension, pryer);
+}
+
+function tickCarrier(dimension) {
+  // Killed: the seal drops where it fell.
+  if (siege.carrierDied) return dropSeal(dimension, siege.carrierLast);
+  // Gone some other way (unloaded, despawned): it got away.
+  const carrier = entityById(siege.carrierId);
+  if (!carrier) return loseSeal(dimension, undefined);
+  siege.carrierLast = carrier.location;
+  if (flat(carrier.location, centre(siege.pedestal)) > VILLAGE_RADIUS) {
+    loseSeal(dimension, carrier);
+    return;
+  }
+  if (loops % 2 === 0) {
+    const { x, y, z } = carrier.location;
+    particle(dimension, "minecraft:basic_flame_particle", { x, y: y + 2.2, z });
+  }
+}
+
+world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
+  if (siege && deadEntity.id === siege.carrierId) {
+    siege.carrierDied = true;
+    try {
+      siege.carrierLast = deadEntity.location;
+    } catch {
+      // keep the last known spot
+    }
+  }
+});
+
+// ── Ending ──────────────────────────────────
+
+function removeSiegeEntities(dimension) {
+  for (const mob of siegeMobs(dimension)) mob.remove();
+  for (const marker of dimension.getEntities({ type: MARKER })) marker.remove();
+}
+
+function record(result) {
+  const all = records();
+  all[siege.village] = {
+    result,
+    date: new Date().toISOString().slice(0, 10),
+    players: [...siege.participants].sort(),
+  };
+  writeJson(RECORDS_PROPERTY, all);
+}
+
+function finish(byAdmin) {
+  const dimension = overworld();
+  const config = siege.config;
+  if (byAdmin) removeSiegeEntities(dimension);
+  removeEntity(siege.anchorId);
+  removeEntity(siege.exitId);
+
+  const lost = siege.sealState === "lost";
+  if (!lost) {
+    if (siege.sealState === "dropped") setBlock(dimension, siege.sealPos, "minecraft:air");
+    if (siege.sealState === "carried") removeEntity(siege.carrierId);
+    siege.sealPos = { x: siege.pedestal.x, y: siege.pedestal.y + 1, z: siege.pedestal.z };
+    setBlock(dimension, siege.sealPos, config.seal);
+    siege.sealState = "home";
+  }
+  record(lost ? "lost" : "saved");
+  setPedestal(siege.village, { pedestal: siege.pedestal, seal: lost ? null : siege.sealPos });
+
+  sound(dimension, lost ? "raid.horn" : "random.levelup", centre(siege.pedestal));
+  if (lost) title("§6The siege is over", `§7The ${config.sealName} is lost`);
+  else title(`§aThe ${config.sealName} is safe!`, "§7The siege is over");
+  const who = [...siege.participants].sort().join(", ") || "nobody";
+  tell(`§6The ${config.name} siege is over. The ${config.sealName} was ${lost ? "§4lost" : "§asaved"}§6. §7Defenders: ${who}.`);
+  tellOperators(`${config.name} siege finished${byAdmin ? " by an admin" : ""}: seal ${lost ? "lost" : "saved"}.`);
+  siege = null;
+  persist();
+}
+
+function abandon() {
+  const dimension = overworld();
+  const config = siege.config;
+  removeSiegeEntities(dimension);
+  if (siege.sealState === "home" || siege.sealState === "dropped") setBlock(dimension, siege.sealPos, "minecraft:air");
+  siege.sealState = "lost";
+  record("lost");
+  setPedestal(siege.village, { pedestal: siege.pedestal, seal: null });
+  const message = `The ${config.name} village was left undefended. The pillagers took the ${config.sealName}.`;
+  for (const player of world.getAllPlayers()) player.sendMessage(`§4${message}`);
+  tellOperators(`${config.name} siege abandoned (nobody within ${PRESENCE_RADIUS} blocks for ${ABANDON_TICKS / 20} s): seal lost.`);
+  siege = null;
+  persist();
+}
+
+function cancel() {
+  const dimension = overworld();
+  removeSiegeEntities(dimension);
+  if (siege.sealState === "dropped") setBlock(dimension, siege.sealPos, "minecraft:air");
+  setBlock(dimension, { x: siege.pedestal.x, y: siege.pedestal.y + 1, z: siege.pedestal.z }, "minecraft:air");
+  setBlock(dimension, siege.pedestal, "minecraft:air");
+  setPedestal(siege.village, undefined);
+  tell(`§7The ${siege.config.name} siege was called off.`);
+  siege = null;
+  persist();
+}
+
+// ── The loop ────────────────────────────────
+
+system.runInterval(() => {
+  if (!siege) return;
+  loops++;
+  const dimension = overworld();
+  const here = centre(siege.pedestal);
+
+  const near = playersNear(here);
+  for (const player of near) siege.participants.add(player.name);
+  siege.emptyTicks = near.length ? 0 : siege.emptyTicks + LOOP_TICKS;
+  if (siege.emptyTicks >= ABANDON_TICKS) return abandon();
+
+  if (siege.sealState === "home" || siege.sealState === "dropped") tickPrying(dimension);
+  else if (siege.sealState === "carried") tickCarrier(dimension);
+  if (!siege) return;
+
+  if (loops % 4 === 0) {
+    for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
+      const { x, y, z } = seeker.location;
+      particle(dimension, "minecraft:villager_angry", { x, y: y + 2.3, z });
+    }
+  }
+
+  const total = siege.config.waves.length;
+  const alive = siegeMobs(dimension).length;
+  if (siege.wave < total) {
+    if (siege.wave > 0 && !siege.breakCalled && alive <= WAVE_LEFT_FOR_NEXT) {
+      siege.breakCalled = true;
+      if (siege.nextWaveAt - now() > WAVE_BREAK_TICKS) siege.nextWaveAt = now() + WAVE_BREAK_TICKS;
+      tell(`§eWave ${siege.wave + 1} of ${total} in ${Math.round((siege.nextWaveAt - now()) / 20)} seconds.`);
+    }
+    if (now() >= siege.nextWaveAt) spawnWave();
+  } else if (alive === 0) {
+    finish(false);
+  }
+}, LOOP_TICKS);
+
+// ── Protecting the seal ─────────────────────
+
+function isProtected(pos) {
+  if (siege && (samePos(pos, siege.pedestal) || (siege.sealState !== "carried" && samePos(pos, siege.sealPos)))) return true;
+  for (const entry of Object.values(pedestals())) {
+    if (samePos(pos, entry.pedestal) || samePos(pos, entry.seal)) return true;
+  }
+  return false;
+}
+
+world.beforeEvents.playerBreakBlock.subscribe((event) => {
+  if (!isProtected(event.block.location) || isCreative(event.player)) return;
+  event.cancel = true;
+  const player = event.player;
+  system.run(() => player.sendMessage("§cThe seal and its pedestal can't be moved."));
+});
+
+// No walling the seal in: no placing blocks within 2 of it during a siege.
+world.beforeEvents.playerPlaceBlock?.subscribe((event) => {
+  if (!siege || !siege.sealPos || siege.sealState === "carried" || isCreative(event.player)) return;
+  const b = event.block.location;
+  const s = siege.sealPos;
+  if (Math.abs(b.x - s.x) > 2 || Math.abs(b.z - s.z) > 2 || b.y < s.y - 1 || b.y > s.y + 3) return;
+  event.cancel = true;
+  const player = event.player;
+  system.run(() => player.sendMessage("§cYou can't build right next to the seal during the siege."));
+});
+
+// ── After a reload ──────────────────────────
+
+// Siege mobs and markers that load with no siege running are leftovers.
+world.afterEvents.entityLoad.subscribe(({ entity }) => {
+  if (siege || !entity.isValid()) return;
+  if (entity.typeId === MARKER || entity.hasTag(MOB_TAG)) entity.remove();
+});
+
+system.runTimeout(() => {
+  const saved = readJson(STATE_PROPERTY, undefined);
+  if (!saved) return;
+  const dimension = overworld();
+  const config = VILLAGES[saved.village];
+  removeSiegeEntities(dimension);
+  if (config && saved.sealState !== "lost") {
+    if (saved.sealState === "dropped" && saved.sealPos) setBlock(dimension, saved.sealPos, "minecraft:air");
+    setBlock(dimension, { x: saved.pedestal.x, y: saved.pedestal.y + 1, z: saved.pedestal.z }, config.seal);
+  }
+  writeJson(STATE_PROPERTY, undefined);
+  tellOperators(`The ${config?.name ?? saved.village} siege was interrupted by a reload and has stopped. Nothing was recorded; start it again when ready.`);
+}, 40);
+
+// ── Commands ────────────────────────────────
+
+function status() {
+  const all = records();
+  const lines = ["§6Village seals:"];
+  for (const [village, sealName] of SEAL_ORDER) {
+    const r = all[village];
+    let text;
+    if (village === "plains") text = "§4lost§7 (taken in Breaking Bread)";
+    else if (siege?.village === village) text = `§esiege running`;
+    else if (r) text = `${r.result === "saved" ? "§asaved" : "§4lost"}§7 on ${r.date} (${r.players.join(", ") || "nobody"})`;
+    else text = VILLAGES[village] ? "§7not yet" : "§8not yet (siege not built)";
+    lines.push(`§f ${sealName}: ${text}`);
+  }
+  if (siege) {
+    const dimension = overworld();
+    const mobs = siegeMobs(dimension);
+    lines.push(
+      `§6Running: ${siege.config.name}§7, wave ${siege.wave} of ${siege.config.waves.length} spawned, ` +
+        `${mobs.length} siege mobs left, seal ${siege.sealState}${siege.sealPos && siege.sealState !== "lost" ? ` at ${posText(siege.sealPos)}` : ""}.`,
+    );
+    for (const mob of mobs.slice(0, 6)) lines.push(`§7  ${mob.typeId.replace("minecraft:", "")} at ${posText(mob.location)}`);
+  }
+  return lines.join("\n");
+}
+
+function clear(village) {
+  const config = VILLAGES[village];
+  if (!config) return `§cNo siege for "${village}".`;
+  if (siege?.village === village) return "§cThat siege is running; cancel it first.";
+  const entry = pedestals()[village];
+  if (entry) {
+    const dimension = overworld();
+    if (entry.seal) setBlock(dimension, entry.seal, "minecraft:air");
+    setBlock(dimension, { x: entry.pedestal.x, y: entry.pedestal.y + 1, z: entry.pedestal.z }, "minecraft:air");
+    setBlock(dimension, entry.pedestal, "minecraft:air");
+    setPedestal(village, undefined);
+  }
+  const all = records();
+  delete all[village];
+  writeJson(RECORDS_PROPERTY, all);
+  return `§aCleared the ${config.name} siege: result forgotten, pedestal and seal removed.`;
+}
+
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id !== "season:siege") return;
+  const [command = "status", arg = ""] = event.message.trim().toLowerCase().split(/\s+/);
+  const source = event.sourceEntity?.typeId === "minecraft:player" ? event.sourceEntity : undefined;
+  const reply = (text) => (source ? source.sendMessage(text) : console.warn(text.replace(/§./g, "")));
+
+  if (command === "start") {
+    // From /function season/siege_<village> (tagged) or straight from chat.
+    const starters = world.getPlayers({ tags: [START_TAG] });
+    for (const player of starters) player.removeTag(START_TAG);
+    const player = starters[0] ?? source;
+    if (!player) return reply("§cRun this as a player, standing near the village centre.");
+    start(player, arg);
+    return;
+  }
+  if (command === "status") return reply(status());
+  if (command === "end") {
+    if (!siege) return reply("§7No siege is running.");
+    finish(true);
+    return;
+  }
+  if (command === "cancel") {
+    if (!siege) return reply("§7No siege is running.");
+    cancel();
+    return reply("§7Siege cancelled: mobs, pedestal and seal removed, nothing recorded.");
+  }
+  if (command === "clear") return reply(clear(arg));
+  reply("§7Usage: /scriptevent season:siege start <village> | status | end | cancel | clear <village>");
+});

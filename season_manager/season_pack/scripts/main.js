@@ -16,6 +16,7 @@ import "./dungeon/room8.js";
 import "./library/commands.js";
 import "./library/librarians.js";
 import "./walda.js";
+import "./sieges.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES

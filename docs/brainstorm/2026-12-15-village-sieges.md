@@ -21,7 +21,7 @@ village's seal, it's lost, and the group has to recover it later.
 2. **Prepare.** Fortify the village and stock up. When the siege happens
    is part of event planning.
 3. **The siege.** An admin starts it when the group is ready (for
-   example `/scriptevent season:siege start snowy`).
+   example `/function season/siege_desert`).
 4. **Saved or lost.** The story goes on either way.
 
 ## The siege
@@ -43,15 +43,24 @@ Decided:
   edge of the village. Killing it in time is the group's last chance.
 - **Every village's siege is different** (see the seals below).
 
-Leaning (recommended, not confirmed):
+Decided 2026-12-16, when the Desert siege was built:
 
-- **A dropped seal is a race.** When a fleeing seeker dies, the seal
-  drops where it fell, glowing, and chat says where. Other seekers head
-  for it; the first player to reach it recovers it, and it goes back on
-  the pedestal. A seeker that reaches it first flees with it again. The
-  seal is lost only if a seeker carrying it gets out of the village.
-  (Considered and set aside: the seal snapping straight back, too quiet;
-  a player carrying it home, which opens loopholes like chests and lava.)
+- **Players can't pick the seal up.** When a thief dies, the seal drops
+  where it fell and chat says where. Other seekers go for it there and
+  can take it again. The seal is lost only if a seeker carrying it gets
+  out of the village. When the siege is over, a seal that didn't escape
+  goes back on its pedestal. (This replaces the earlier lean, where the
+  first player to reach a dropped seal recovered it.)
+- **The pedestal and seal appear when the siege starts**, near the
+  village centre: the pack finds the village bell and builds them a few
+  blocks from it.
+- **Desert first**, since its twist (husks) is the simplest; the other
+  three reuse the same core.
+- Defaults taken: 3 waves plus a final wave, grown by the number of
+  players; raiders hurt villagers and ravagers trample crops as in a
+  vanilla raid; nobody near the pedestal for 60 seconds means the siege
+  is abandoned and the seal lost. Details are in the README under
+  "Village sieges".
 
 ## Lost seals
 
@@ -103,7 +112,5 @@ the cartographer's map and a trade route; whether those stay is open.
 
 - Should hostile wolves attack villagers too, or only players?
 - Who Walda's relative is in each village.
-- How the seals are shown in the game: an item, a small model on the
-  pedestal, or both.
 - Whether saving a seal also unlocks something (as Breaking Bread
   restored trades).

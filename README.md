@@ -2054,7 +2054,7 @@ sharing one model
 ([`models/blocks/season_seal.geo.json`](season_manager/season_resource_pack/models/blocks/season_seal.geo.json)).
 They're story items, so they're handed out with `/give` and aren't in
 the creative menu. Anyone can mine one (it drops itself) and place it
-again. Explosions don't destroy them, and they glow faintly (light 5).
+again, except a seal a siege put on its pedestal (see below). Explosions don't destroy them, and they glow faintly (light 5).
 
 **They're animated.** A glimmer runs around every seal's rim, and each
 symbol moves in its own way: the sun's rays take turns to shine while
@@ -2074,6 +2074,81 @@ Real art can replace a top as a single 16×16 image (then take its entry
 out of `flipbook_textures.json`) or as its own 16-frame strip. The
 symbol has to fit the rounded shape: the top 2 and bottom 2 rows and the
 outer 2 columns are cut off at the corners.
+
+### Village sieges
+
+A scripted, tougher raid on one village, aimed at stealing its seal (the
+story is in
+[`docs/brainstorm/2026-12-15-village-sieges.md`](docs/brainstorm/2026-12-15-village-sieges.md)).
+Code: [`scripts/sieges.js`](season_manager/season_pack/scripts/sieges.js).
+Only the Desert siege is built so far.
+
+**Starting.** An admin stands near the village centre and runs
+`/function season/siege_desert`. The pack looks for the village bell
+within 32 blocks and builds a pedestal (chiseled sandstone) with the
+Seal of the Sun on it, 2–6 blocks from the bell. With no bell, it builds
+next to the admin. The first wave comes 10 seconds later.
+
+**Waves.** Four waves, each from a different side, announced on screen
+with the direction. Each wave grows with the number of players within
+64 blocks of the pedestal (up to 8):
+
+| Wave | Pillagers | Vindicators | Husks | Also | Seal-seekers |
+|---|---|---|---|---|---|
+| 1 | 2 + 1 per player | 1 | 2 + 1 per player | | 1 |
+| 2 | 3 + 1 per player | 1 + 1 per 2 players | 3 + 1 per player | a witch | 2 |
+| 3 | 3 + 1 per player | 2 + 1 per 2 players | 4 + 1 per player | a ravager | 2 |
+| 4 | 4 + 1 per player | 3 + 1 per 2 players | 5 + 1 per player | an evoker, a ravager | 3 |
+
+Every siege mob has Resistance I, and pillagers, vindicators and
+seekers wear iron helmets. Husks appear 22–28 blocks out; the rest
+36–44 blocks out, and walk into the village like a vanilla raid.
+Pillagers look for players, iron golems and adult villagers up to 48
+blocks away. Siege mobs don't hurt each other. The next wave comes when
+2 or fewer are left (10 seconds' warning), or after 2 minutes anyway.
+
+**The seal.**
+- **Seal-seekers** are unarmed pillagers named "Seal-seeker", with
+  angry-villager particles over their heads. They ignore players and
+  walk to the seal (they're aiming at an invisible marker on it,
+  `season:seal_marker`).
+- A seeker at the seal **pries it loose in 5 seconds**, with a progress
+  bar for everyone nearby. Kill it and the prying stops.
+- A seeker that gets the seal becomes the **seal thief**: it holds the
+  seal, runs faster, and heads for the village edge on the side the
+  last wave came from. Other seekers follow it. If it gets **more than
+  48 blocks** from the pedestal, the seal is lost.
+- Kill the thief and **the seal drops** where it fell. Seekers go for it
+  there and can grab it again (3 seconds).
+- **Players can't pick the seal up.** Outside creative, nobody can break
+  a siege's seal or pedestal, during the siege or after it. During the
+  siege nobody can place blocks within 2 blocks of the seal, so it can't
+  be walled in.
+
+**The end.**
+- When all four waves are beaten, a seal that didn't escape goes back
+  on its pedestal: **saved**. A siege goes on after its seal is lost,
+  to the last wave.
+- If nobody is within 64 blocks of the pedestal for 60 seconds, the
+  siege is **abandoned**: the mobs and the seal are removed, and the
+  seal is lost.
+- The result is saved with the world: saved or lost, the date, and
+  everyone who was within 64 blocks during the siege. A village with a
+  result can't be sieged again until it's cleared.
+- If the world reloads mid-siege, the siege stops: its mobs are removed,
+  the seal goes back on its pedestal (unless already lost), and nothing
+  is recorded. Starting it again reuses the same pedestal.
+
+**Admin commands:**
+- `/scriptevent season:siege status`: each seal's result, and the
+  running siege (wave, mobs left with where the first few are, where the
+  seal is).
+- `/scriptevent season:siege end`: finish now. Stragglers are removed;
+  the seal is saved unless it was already lost.
+- `/scriptevent season:siege cancel`: stop and remove the mobs, the
+  pedestal and the seal. Nothing is recorded.
+- `/scriptevent season:siege clear desert`: forget the Desert result and
+  remove its pedestal and seal, to run it again (for testing).
 
 ### Pausing/resuming
 

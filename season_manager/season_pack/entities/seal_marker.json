@@ -1,0 +1,61 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "season:seal_marker",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    // An invisible target for the village sieges (scripts/sieges.js).
+    // Pillager seal-seekers "attack" the one sitting on the seal, which
+    // makes them walk through the village to it; a seal thief "attacks"
+    // the exit one, out at the village edge. It can't be hurt and doesn't
+    // move. Only the siege script makes them, and it removes them again.
+    "components": {
+      "minecraft:type_family": {
+        "family": ["season_seal_anchor"]
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:persistent": {},
+      "minecraft:collision_box": {
+        "width": 0.4,
+        "height": 0.4
+      },
+      // No gravity and no pushable_by_*, so it stays exactly where the
+      // script put it.
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      }
+    },
+    "component_groups": {
+      "season:exit": {
+        "minecraft:type_family": {
+          "family": ["season_seal_exit"]
+        }
+      }
+    },
+    "events": {
+      "season:as_exit": {
+        "add": {
+          "component_groups": ["season:exit"]
+        }
+      }
+    }
+  }
+}
