@@ -72,13 +72,15 @@ const SEARCH_BLOCKS_PER_TICK = 4000;
 const VILLAGE_RADIUS = 48; // a thief this far from the pedestal has escaped
 const PRESENCE_RADIUS = 64; // players this close take part
 const ABANDON_TICKS = 1200; // 60 s with nobody near
-const PRY_TICKS = 100; // 5 s to pry the seal off its pedestal
-const PICKUP_TICKS = 60; // 3 s to pick up a dropped seal
+const PRY_TICKS = 200; // 10 s to pry the seal off its pedestal
+const PICKUP_TICKS = 120; // 6 s to pick up a dropped seal
 const REACH = 2.2; // horizontal blocks from the seal to pry it
+const TOUCH = 1.0; // horizontal blocks from a dropped seal to touch it
 const FIRST_WAVE_TICKS = 200; // 10 s after the start
-const WAVE_BREAK_TICKS = 200; // 10 s warning before the next wave
-const WAVE_TIMEOUT_TICKS = 2400; // the next wave comes after 2 min regardless
-const WAVE_LEFT_FOR_NEXT = 2; // the next wave is called when this few are left
+const WAVE_BREAK_TICKS = 200; // 10 s after a wave is cleared, the next comes
+const LAST_FEW = 3; // this few left: each is marked with particles
+const STRAGGLERS_AFTER_TICKS = 1200; // a wave older than 60 s...
+const STRAGGLERS_EVERY_LOOPS = 120; // ...has its last few's positions told every 30 s
 const MAX_PLAYERS_SCALED = 8;
 const EFFECT_TICKS = 36000; // 30 min: lasts the whole siege
 const LOOP_TICKS = 5;
@@ -212,6 +214,16 @@ function sound(dimension, id, pos) {
     dimension.playSound(id, pos);
   } catch {
     // not loaded
+  }
+}
+
+// Spectators can't touch the seal; dead players aren't standing anywhere.
+function canTouch(player) {
+  try {
+    if (player.getGameMode() === GameMode.spectator) return false;
+    return (player.getComponent("minecraft:health")?.currentValue ?? 1) > 0;
+  } catch {
+    return false;
   }
 }
 
@@ -407,6 +419,51 @@ function placeExit(dimension) {
   siege.exitId = exit.id;
 }
 
+// The raid-style bar at the top of the screen: a marker in its boss mode
+// (entities/seal_marker.json), buried 2 blocks under the pedestal so its
+// name never shows in the world. Everyone within 64 blocks of it sees the
+// bar; its health is the share of the wave still standing.
+function placeBar(dimension) {
+  removeEntity(siege.barId);
+  const bar = dimension.spawnEntity(MARKER, centre(siege.pedestal, -2));
+  bar.triggerEvent("season:as_bar");
+  bar.nameTag = `Siege of the ${siege.config.name} village`;
+  siege.barId = bar.id;
+  siege.barShown = "";
+}
+
+function updateBar(dimension, alive) {
+  const total = siege.config.waves.length;
+  let name;
+  let share;
+  if (siege.wave === 0 || siege.breakCalled) {
+    name = `Wave ${siege.wave + 1} of ${total} is coming`;
+    share = 1;
+  } else {
+    name = `Wave ${siege.wave} of ${total}`;
+    share = siege.waveSize ? (alive + siege.pending.length) / siege.waveSize : 0;
+  }
+  const health = Math.max(1, Math.min(100, Math.round(share * 100)));
+  const shown = `${name}|${health}`;
+  if (shown === siege.barShown) return;
+  let bar = entityById(siege.barId);
+  if (!bar) {
+    placeBar(dimension);
+    bar = entityById(siege.barId);
+    if (!bar) return;
+  }
+  try {
+    bar.nameTag = name;
+    const component = bar.getComponent("minecraft:health");
+    component?.setCurrentValue(health);
+    // Right after spawning, the bar's 100 maximum may not be in place yet;
+    // only call it done once the value took.
+    if (component?.currentValue === health) siege.barShown = shown;
+  } catch {
+    // not ready yet: try again next loop
+  }
+}
+
 // ── Starting ────────────────────────────────
 
 function start(player, village) {
@@ -471,6 +528,7 @@ function begin(player, village, dimension, pedestal) {
     sealState: "home", // home | carried | dropped | lost
     wave: 0, // next wave to spawn
     nextWaveAt: now() + FIRST_WAVE_TICKS,
+    waveStartedAt: now(),
     breakCalled: true,
     side: Math.random() * Math.PI * 2,
     pry: undefined, // { id, ticks }
@@ -482,10 +540,14 @@ function begin(player, village, dimension, pedestal) {
     emptyTicks: 0,
     participants: new Set(),
     pending: [], // mob types still to place (see placePending)
+    waveSize: 0, // mobs in the current wave, for the bar
+    barId: undefined,
+    barShown: "", // last name/health set on the bar
     pendingSince: 0,
     pendingWarned: false,
   };
   placeAnchor(dimension, sealPos);
+  placeBar(dimension);
   persist();
 
   sound(dimension, "raid.horn", centre(pedestal));
@@ -506,15 +568,19 @@ function spawnWave() {
   const scale = Math.min(MAX_PLAYERS_SCALED, Math.max(1, playersNear(centre(siege.pedestal)).length));
   // Each wave comes from a different side, at least 90° from the last.
   siege.side += Math.PI / 2 + Math.random() * Math.PI;
+  siege.waveSize = 0;
   for (const { type, base, perPlayer } of entries) {
     const count = base + Math.floor(perPlayer * scale);
+    // A camel husk brings two riders: they're what's counted.
+    siege.waveSize += count * (type === "camel_husk" ? 2 : 1);
     for (let i = 0; i < count; i++) {
       if (!placeMob(dimension, type)) siege.pending.push(type);
     }
   }
   if (siege.pending.length) siege.pendingSince = now();
   siege.wave++;
-  siege.nextWaveAt = now() + WAVE_TIMEOUT_TICKS;
+  siege.nextWaveAt = Infinity; // set when this wave is cleared
+  siege.waveStartedAt = now();
   siege.breakCalled = false;
   persist();
 
@@ -671,6 +737,13 @@ function takeSeal(dimension, seeker) {
   seeker.removeTag(SEEKER_TAG);
   seeker.triggerEvent("season:become_siege_carrier");
   seeker.nameTag = "§cSeal thief";
+  // Slower than a seeker (entities/pillager.json, season:siege_carrier):
+  // the group should be able to run it down.
+  try {
+    seeker.removeEffect("speed");
+  } catch {
+    // none to remove
+  }
   try {
     seeker.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${config.seal}`);
   } catch {
@@ -704,8 +777,32 @@ function dropSeal(dimension, where) {
   persist();
 
   sound(dimension, "random.anvil_land", centre(spot));
-  title("§aThief down!", "§eGuard the seal");
-  tell(`§aThe ${config.sealName} fell at ${posText(spot)}. §7Seekers will try to take it again. It goes back on its pedestal when the siege is over.`);
+  title("§aThief down!", "§eTouch the seal to return it");
+  tell(`§aThe ${config.sealName} fell at ${posText(spot)}. §7Touch it to send it back to its pedestal, before a seeker grabs it again.`);
+}
+
+// A player touching a dropped seal (standing on it, or right-clicking it)
+// sends it straight back to its pedestal. It never goes into an inventory.
+function returnSeal(dimension, player) {
+  const config = siege.config;
+  setBlock(dimension, siege.sealPos, "minecraft:air");
+  siege.sealPos = { x: siege.pedestal.x, y: siege.pedestal.y + 1, z: siege.pedestal.z };
+  setBlock(dimension, siege.sealPos, config.seal);
+  siege.sealState = "home";
+  siege.pry = undefined;
+  placeAnchor(dimension, siege.sealPos);
+  persist();
+
+  sound(dimension, "random.levelup", centre(siege.sealPos));
+  particle(dimension, "minecraft:totem_particle", centre(siege.sealPos, 0.5));
+  title("§aSeal returned!", `§7${player.name} sent it back`);
+  tell(`§a${player.name} returned the ${config.sealName} to its pedestal.`);
+}
+
+function touchingSeal(player) {
+  const seal = centre(siege.sealPos);
+  const dy = player.location.y - siege.sealPos.y;
+  return flat(player.location, seal) <= TOUCH && dy >= -1 && dy <= 1.5;
 }
 
 function loseSeal(dimension, carrier) {
@@ -740,6 +837,10 @@ function loseSeal(dimension, carrier) {
 // Seekers at the seal pry it loose; one at a time.
 function tickPrying(dimension) {
   const config = siege.config;
+  if (siege.sealState === "dropped") {
+    const toucher = playersNear(centre(siege.sealPos), 3).find((p) => touchingSeal(p) && canTouch(p));
+    if (toucher) return returnSeal(dimension, toucher);
+  }
   const need = siege.sealState === "home" ? PRY_TICKS : PICKUP_TICKS;
   const seal = centre(siege.sealPos);
   const inReach = (e) => flat(e.location, seal) <= REACH && Math.abs(e.location.y - siege.sealPos.y) <= 3;
@@ -816,6 +917,7 @@ function finish(byAdmin) {
   if (byAdmin) removeSiegeEntities(dimension);
   removeEntity(siege.anchorId);
   removeEntity(siege.exitId);
+  removeEntity(siege.barId);
 
   // Camel husks left without riders go with the siege.
   for (const mount of dimension.getEntities({ tags: [MOUNT_TAG] })) mount.remove();
@@ -868,6 +970,22 @@ function cancel() {
   persist();
 }
 
+// The last few of a wave are easy to lose. Bedrock has no glowing, so a
+// column of particles marks each one every second, and once the wave is a
+// minute old chat says where they are every 30 seconds.
+function markStragglers(dimension, mobs) {
+  if (loops % 4 === 0) {
+    for (const mob of mobs) {
+      const { x, y, z } = mob.location;
+      for (let h = 2; h <= 6; h += 2) particle(dimension, "minecraft:basic_flame_particle", { x, y: y + h, z });
+    }
+  }
+  if (now() - siege.waveStartedAt > STRAGGLERS_AFTER_TICKS && loops % STRAGGLERS_EVERY_LOOPS === 0) {
+    const where = mobs.map((m) => `${m.typeId.replace("minecraft:", "")} at ${posText(m.location)}`).join(", ");
+    tell(`§7Still standing: ${where}.`);
+  }
+}
+
 // ── The loop ────────────────────────────────
 
 system.runInterval(() => {
@@ -893,24 +1011,26 @@ system.runInterval(() => {
   }
 
   // With nobody near, the ground around the village may not be loaded:
-  // the siege holds (no mobs placed, the next wave's clock stopped) until
+  // the siege holds (no mobs placed, the next wave's countdown stopped) until
   // someone is back, or it's abandoned.
   if (!near.length) {
     siege.nextWaveAt += LOOP_TICKS;
     return;
   }
-  if (siege.pending.length) {
-    if (loops % 4 === 0) placePending(dimension);
-    if (siege.pending.length) return;
-  }
+  if (siege.pending.length && loops % 4 === 0) placePending(dimension);
 
   const total = siege.config.waves.length;
-  const alive = siegeMobs(dimension).length;
+  const mobs = siegeMobs(dimension);
+  const alive = mobs.length;
+  if (alive > 0 && alive <= LAST_FEW) markStragglers(dimension, mobs);
+  updateBar(dimension, alive);
+  if (siege.pending.length) return; // the wave isn't all in yet
   if (siege.wave < total) {
-    if (siege.wave > 0 && !siege.breakCalled && alive <= WAVE_LEFT_FOR_NEXT) {
+    // The next wave comes only once every mob of this one is dead.
+    if (siege.wave > 0 && !siege.breakCalled && alive === 0) {
       siege.breakCalled = true;
-      if (siege.nextWaveAt - now() > WAVE_BREAK_TICKS) siege.nextWaveAt = now() + WAVE_BREAK_TICKS;
-      tell(`§eWave ${siege.wave + 1} of ${total} in ${Math.round((siege.nextWaveAt - now()) / 20)} seconds.`);
+      siege.nextWaveAt = now() + WAVE_BREAK_TICKS;
+      tell(`§eWave ${siege.wave} cleared! Wave ${siege.wave + 1} of ${total} in ${WAVE_BREAK_TICKS / 20} seconds.`);
     }
     if (now() >= siege.nextWaveAt) spawnWave();
   } else if (alive === 0) {
@@ -933,6 +1053,12 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
   event.cancel = true;
   const player = event.player;
   system.run(() => player.sendMessage("§cThe seal and its pedestal can't be moved."));
+});
+
+// Right-clicking a dropped seal also returns it.
+world.afterEvents.playerInteractWithBlock?.subscribe(({ player, block }) => {
+  if (!siege || siege.sealState !== "dropped" || !samePos(block.location, siege.sealPos) || !canTouch(player)) return;
+  returnSeal(overworld(), player);
 });
 
 // No walling the seal in: no placing blocks within 2 of it during a siege.

@@ -2128,25 +2128,45 @@ any side instead, and failing that 16–28 blocks out. If there's still
 nowhere (usually because nobody is near enough to keep that ground
 loaded), the mob waits and is tried again every second; a wave isn't
 over until all its mobs are in. While nobody is within 64 blocks of the
-pedestal, the siege holds: no mobs appear and the next wave's clock
-stops (after 60 seconds it's abandoned, below).
+pedestal, the siege holds: no mobs appear and the countdown to the next
+wave stops (after 60 seconds it's abandoned, below).
 Pillagers look for players, iron golems and adult villagers up to 48
-blocks away. Siege mobs don't hurt each other. The next wave comes when
-2 or fewer are left (10 seconds' warning), or after 2 minutes anyway.
+blocks away. Siege mobs don't hurt each other.
+
+**The wave bar.** Like a vanilla raid, a bar at the top of the screen
+shows the wave ("Wave 3 of 10") and empties as its mobs die; between
+waves it's full and says the next one is coming. Anyone within 64
+blocks of the pedestal sees it. It's a `season:seal_marker` in its boss
+mode, buried 2 blocks under the pedestal so its name never shows in the
+world; its health (out of 100) is the share of the wave still standing,
+counting mobs still waiting for a spawn spot.
+
+**One wave at a time.** The next wave comes only when every mob of the
+current one is dead (camel husks without riders don't count), 10
+seconds after the last falls. To help find stragglers (Bedrock has no
+glowing): with 3 or fewer left, a column of flame particles marks each
+one every second, and once a wave is a minute old chat lists where they
+are every 30 seconds. A mob stuck somewhere unreachable holds the siege
+up; `status` shows where it is, and `end` finishes the siege.
 
 **The seal.**
 - **Seal-seekers** are unarmed pillagers named "Seal-seeker", with
   angry-villager particles over their heads. They ignore players and
   walk to the seal (they're aiming at an invisible marker on it,
   `season:seal_marker`).
-- A seeker at the seal **pries it loose in 5 seconds**, with a progress
+- A seeker at the seal **pries it loose in 10 seconds**, with a progress
   bar for everyone nearby. Kill it and the prying stops.
 - A seeker that gets the seal becomes the **seal thief**: it holds the
-  seal, keeps the seekers' Speed I, and heads for the village edge on the side the
+  seal, loses the seekers' Speed I and slows to a bit under a normal
+  pillager's pace (movement 0.28 against 0.35), so a sprinting player
+  can catch it, and heads for the village edge on the side the
   last wave came from. Other seekers follow it. If it gets **more than
   48 blocks** from the pedestal, the seal is lost.
 - Kill the thief and **the seal drops** where it fell. Seekers go for it
-  there and can grab it again (3 seconds).
+  there and can grab it again (6 seconds).
+- **Touch a dropped seal to send it home.** A player who walks onto it
+  or right-clicks it (not in spectator) sends it straight back to its
+  pedestal, where seekers have to pry it loose again (10 seconds).
 - **Players can't pick the seal up.** Outside creative, nobody can break
   a siege's seal or pedestal, during the siege or after it. During the
   siege nobody can place blocks within 2 blocks of the seal, so it can't

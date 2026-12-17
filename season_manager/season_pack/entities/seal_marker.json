@@ -11,6 +11,9 @@
     // makes them walk through the village to it; a seal thief "attacks"
     // the exit one, out at the village edge. It can't be hurt and doesn't
     // move. Only the siege script makes them, and it removes them again.
+    // A third kind, the wave bar, sits under the pedestal and shows the
+    // raid-style bar at the top of the screen: its health is how much of
+    // the wave is left (the script sets it).
     "components": {
       "minecraft:type_family": {
         "family": ["season_seal_anchor"]
@@ -48,12 +51,30 @@
         "minecraft:type_family": {
           "family": ["season_seal_exit"]
         }
+      },
+      "season:bar": {
+        "minecraft:type_family": {
+          "family": ["season_siege_bar"]
+        },
+        "minecraft:health": {
+          "value": 100,
+          "max": 100
+        },
+        "minecraft:boss": {
+          "hud_range": 64,
+          "should_darken_sky": false
+        }
       }
     },
     "events": {
       "season:as_exit": {
         "add": {
           "component_groups": ["season:exit"]
+        }
+      },
+      "season:as_bar": {
+        "add": {
+          "component_groups": ["season:bar"]
         }
       }
     }

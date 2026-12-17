@@ -572,6 +572,9 @@
         }
       },
       "season:siege_carrier": {
+        "minecraft:movement": {
+          "value": 0.28
+        },
         "minecraft:type_family": {
           "family": ["pillager", "monster", "illager", "mob", "season_siege", "season_seal_carrier"]
         },

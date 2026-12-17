@@ -51,6 +51,11 @@ Decided 2026-12-16, when the Desert siege was built:
   out of the village. When the siege is over, a seal that didn't escape
   goes back on its pedestal. (This replaces the earlier lean, where the
   first player to reach a dropped seal recovered it.)
+- **Touching a dropped seal sends it home** (decided the same day, after
+  the first test). A player who walks onto it or right-clicks it sends
+  it straight back to its pedestal; it still never goes into an
+  inventory. So a dropped seal is a race after all: seekers grab it in
+  6 seconds, a player returns it with a touch.
 - **The pedestal and seal appear when the siege starts**, near the
   village centre: the pack finds the village bell and builds them a few
   blocks from it.
