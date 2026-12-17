@@ -2201,6 +2201,14 @@ up; `status` shows where it is, and `end` finishes the siege.
     outside creative. Once every defender has taken theirs, it goes. Who
     has taken a prize is saved with the world, so a reload doesn't reset
     it; `status` shows how many have.
+- **Replacement villagers.** The villagers within 48 blocks of the
+  pedestal are counted when the siege starts. When it ends saved or
+  lost, the village gets new villagers near the pedestal until it's back
+  to that number, and never fewer than 3 ("villagers come out of
+  hiding"). They're ordinary new villagers and find beds and jobs
+  themselves. Not
+  after an abandoned siege: with nobody near, villagers out in unloaded
+  ground can't be counted.
 - If the world reloads mid-siege, the siege stops: its mobs are removed,
   the seal goes back on its pedestal (unless already lost), and nothing
   is recorded. Starting it again reuses the same pedestal.

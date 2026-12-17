@@ -69,6 +69,8 @@ const START_TAG = "season:siege_start_pending";
 const STATE_PROPERTY = "season:siege_active"; // the running siege, for clean-up after a reload
 const RECORDS_PROPERTY = "season:seal_records"; // results, by village
 const PEDESTALS_PROPERTY = "season:seal_pedestals"; // pedestal and seal positions, by village
+const VILLAGER_TYPES = ["minecraft:villager_v2", "minecraft:villager"];
+const MIN_VILLAGERS = 3; // after a siege, never fewer than this
 const OWED_PROPERTY = "season:siege_tokens_owed"; // defender name → Overseer's Favors owed (offline at the end)
 const TOKEN_ID = "newhaven:wyatt_token"; // the Overseer's Favor
 
@@ -561,6 +563,7 @@ function begin(player, village, dimension, pedestal) {
     exitId: undefined,
     emptyTicks: 0,
     participants: new Set(),
+    villagersAtStart: countVillagers(dimension, pedestal),
     pending: [], // mob types still to place (see placePending)
     waveSize: 0, // mobs in the current wave, for the bar
     barId: undefined,
@@ -578,7 +581,7 @@ function begin(player, village, dimension, pedestal) {
     `§6The ${config.sealName} stands at ${posText(sealPos)}. §7Seal-seekers will come for it. ` +
       `If one gets out of the village with it, it's lost. First wave in ${FIRST_WAVE_TICKS / 20} seconds.`,
   );
-  tellOperators(`${player.name} started the ${config.name} siege; pedestal at ${posText(pedestal)}.`);
+  tellOperators(`${player.name} started the ${config.name} siege; pedestal at ${posText(pedestal)}, ${siege.villagersAtStart} villagers.`);
 }
 
 // ── Waves ───────────────────────────────────
@@ -978,6 +981,7 @@ function finish(byAdmin) {
   record(lost ? "lost" : "saved");
   setPedestal(siege.village, { pedestal: siege.pedestal, seal: lost ? null : siege.sealPos });
   rewardDefenders(dimension);
+  replaceVillagers(dimension);
 
   sound(dimension, lost ? "raid.horn" : "random.levelup", centre(siege.pedestal));
   if (lost) title("§6Siege over", "§7The seal is lost");
@@ -1014,6 +1018,40 @@ function cancel() {
   tell(`§7The ${siege.config.name} siege was called off.`);
   siege = null;
   persist();
+}
+
+// ── Villagers ───────────────────────────────
+// The villagers within VILLAGE_RADIUS of the pedestal are counted when the
+// siege starts. When it ends saved or lost (not when abandoned: with
+// nobody near, villagers out in unloaded ground can't be counted; not when
+// cancelled), the village is topped back up to that number (and at least
+// MIN_VILLAGERS) with new villagers near the pedestal. They're ordinary new villagers: they find
+// beds and jobs themselves.
+function countVillagers(dimension, pedestal) {
+  let count = 0;
+  for (const type of VILLAGER_TYPES) {
+    count += dimension.getEntities({ type, location: centre(pedestal), maxDistance: VILLAGE_RADIUS }).length;
+  }
+  return count;
+}
+
+function replaceVillagers(dimension) {
+  const count = countVillagers(dimension, siege.pedestal);
+  const missing = Math.max(siege.villagersAtStart, MIN_VILLAGERS) - count;
+  if (missing <= 0) return;
+  let placed = 0;
+  for (let i = 0; i < missing; i++) {
+    const spot = spawnSpot(dimension, Math.random() * Math.PI * 2, 360, [3, 10]);
+    if (!spot) continue;
+    try {
+      dimension.spawnEntity("minecraft:villager_v2", spot);
+      placed++;
+    } catch {
+      // not loaded
+    }
+  }
+  if (placed) tell(`§a${placed === 1 ? "A villager comes" : `${placed} villagers come`} out of hiding.`);
+  tellOperators(`${siege.config.name}: ${siege.villagersAtStart} villagers at the start, ${count} left; added ${placed}.`);
 }
 
 // ── Rewards ─────────────────────────────────
