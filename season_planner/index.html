@@ -100,7 +100,7 @@
   .tentative-badge { background: var(--amber); color: var(--surface); }
   .complete-badge { font-family: var(--font-mono); font-size: .63rem; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; padding: .15rem .55rem; border-radius: 999px; background: var(--emerald-bg); color: var(--emerald-ink); }
   .chapter.is-complete .chapter-kicker { color: var(--emerald-ink); }
-  .chapter-criteria li.met::marker { content: "✓  "; color: var(--emerald); font-weight: 600; }
+  .chapter-criteria li.met::marker, .chapter-progress li.met::marker { content: "✓  "; color: var(--emerald); font-weight: 600; }
   .chapter-criteria .outcome { display: block; font-size: .8rem; color: var(--ink-faint); margin-top: .15rem; }
 
   .chapter-kicker a, .leads-to a, .chapter-block a, .chapter-story a { color: var(--emerald-ink); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
@@ -615,7 +615,7 @@ graph TD
         <div class="chapter-block chapter-criteria">
           <h4>Villages</h4>
           <ul>
-            <li>First village: <a href="#node-bread">Breaking Bread</a></li>
+            <li class="met">First village: <a href="#node-bread">Breaking Bread</a></li>
             <li>Savanna: <a href="#node-feathered">Feathered Roads</a></li>
             <li>Snowy: <a href="#node-woolfrost">Wool and Frost</a></li>
             <li>Taiga: <a href="#node-pelts">Pelts and Pines</a></li>
@@ -625,7 +625,7 @@ graph TD
         <div class="chapter-block chapter-progress">
           <h4>Unlocks</h4>
           <ul>
-            <li><strong>1 village:</strong> Cleric, Cartographer, Fletcher</li>
+            <li class="met"><strong>1 village:</strong> Cleric, Cartographer, Fletcher</li>
             <li><strong>2 villages:</strong> Butcher, Farmer. The Fisherman comes back through <a href="#node-monument">The Drowned Monument</a> instead. Farmer specials: Golden Carrots and Glistering Melon Slices. Tools books open in the <a href="#mystic-library">Mystic Library</a>.</li>
             <li><strong>3 villages:</strong> Shepherd, Leatherworker, Stone Mason</li>
             <li><strong>4 villages:</strong> Armorer, Toolsmith, Weaponsmith, with diamond gear sales restricted. Armor and Melee books open in the <a href="#mystic-library">Mystic Library</a>.</li>
