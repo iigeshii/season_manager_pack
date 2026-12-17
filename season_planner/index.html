@@ -348,8 +348,8 @@ graph TD
   classDef inprogress fill:#ffffff,stroke:#1f9d63,stroke-width:3px,color:#0d6b40;
   style villages fill:none,stroke:#8b9080,stroke-width:1px,stroke-dasharray: 6 4
   class archery,forge,mansionhook,mansion,mechanisms,ancient,nether,porko,gibliria,endm,twisty,lorre,finale tentative
-  class camp,trial,hall,monument,mending,bread complete
-  class mystic inprogress
+  class camp,trial,hall,monument,mending,bread,mystic complete
+  class feathered,woolfrost,pelts,masons,tally inprogress
     </pre>
   </div>
   <div class="diagram-legend">
@@ -364,7 +364,7 @@ graph TD
     <h2>The Storylines</h2>
   </div>
 
-  <!-- The Mystic Library is the current node. To move one, add/remove
+  <!-- The Marked Villages is the current node. To move one, add/remove
        is-current on the relevant <section class="chapter"> and move the
        "Current" badge span — the nav's "Current" link follows automatically.
        A finished node gets is-complete, a "Complete" badge, and class="met"
@@ -480,15 +480,15 @@ graph TD
       <p class="leads-to">Leads to: the village sieges in the <a href="#marked-villages">Marked Villages</a>, <a href="#node-mansionhook">??? — Story TBD</a></p>
     </section>
 
-    <section class="chapter is-current" id="node-mystic">
-      <div class="chapter-kicker kicker">Requires: <a href="#node-mending">Rescue the Librarian</a> <span class="current-badge">In Progress</span></div>
+    <section class="chapter is-complete" id="node-mystic">
+      <div class="chapter-kicker kicker">Requires: <a href="#node-mending">Rescue the Librarian</a> <span class="complete-badge">Complete</span></div>
       <h3 class="chapter-title">The Mystic Library</h3>
       <p class="chapter-story">There are no enchanting tables in New Haven. Whatever the old world knew about enchanting didn't survive the crossing intact. With the Mending Librarian home from the Nether, the village's librarians admit they've kept what's left of that knowledge, but have nowhere fit to study it, and he has nowhere to teach. Building them a proper library, a place to learn and focus, is how enchanted books become something New Haven can count on instead of a lucky find: not from a table, but from people. From then on, the community decides together which books the librarians learn next.</p>
       <div class="chapter-grid">
         <div class="chapter-block chapter-criteria">
           <h4>Pass Criteria</h4>
           <ul>
-            <li>The Mystic Library is built for the librarians, with the Mending Librarian as its head librarian (design and requirements still to be written)</li>
+            <li class="met">The Mystic Library is built for the librarians, with the Mending Librarian as its head librarian<span class="outcome">Done.</span></li>
           </ul>
         </div>
         <div class="chapter-block chapter-progress">
@@ -598,8 +598,8 @@ graph TD
       </div>
     </section>
 
-    <section class="chapter" id="marked-villages">
-      <div class="chapter-kicker kicker">Every village is found, besieged, and recorded in the <a href="#node-hall">Hall of Heroes</a></div>
+    <section class="chapter is-current" id="marked-villages">
+      <div class="chapter-kicker kicker">Every village is found, besieged, and recorded in the <a href="#node-hall">Hall of Heroes</a> <span class="current-badge">In Progress</span></div>
       <h3 class="chapter-title">Marked Villages</h3>
       <p class="chapter-story">The Breaking Bread raids weren't random. Afterwards, Walda found the town hall vault empty: the village's seal, the Seal of the Hearth, was gone. The pillagers left war maps behind with four more villages marked, one of each other kind, and Walda knows them all: her relatives live in every one. Each of those villages keeps a seal of its own, and the pillagers are collecting them. Nobody in New Haven knows what for.</p>
       <div class="seal-gallery">
