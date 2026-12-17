@@ -57,10 +57,14 @@ Decided 2026-12-16, when the Desert siege was built:
 - **Desert first**, since its twist (the desert's own undead: husks,
   parched and camel husks) is the simplest; the other three reuse the
   same core.
-- Defaults taken: 3 waves plus a final wave, grown by the number of
-  players; raiders hurt villagers and ravagers trample crops as in a
-  vanilla raid; nobody near the pedestal for 60 seconds means the siege
-  is abandoned and the seal lost. Details are in the README under
+- Defaults taken: raiders hurt villagers and ravagers trample crops as
+  in a vanilla raid; nobody near the pedestal for 60 seconds means the
+  siege is abandoned and the seal lost.
+- **Size: twice a vanilla Normal raid.** Ten waves (vanilla has 5; in Breaking Bread
+  the group fought 3 waves back to back), each about twice
+  a vanilla wave for 4 players, growing with the number of players.
+  About 1.5x as strong: Resistance I and Health Boost on every siege
+  mob, Strength I on the melee ones. Details are in the README under
   "Village sieges".
 
 ## Lost seals

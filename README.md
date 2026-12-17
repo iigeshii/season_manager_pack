@@ -2090,19 +2090,34 @@ within 32 blocks and builds a pedestal (chiseled sandstone) with the
 Seal of the Sun on it, 2–6 blocks from the bell. With no bell, it builds
 next to the admin. The first wave comes 10 seconds later.
 
-**Waves.** Four waves, each from a different side, announced on screen
-with the direction. Each wave grows with the number of players within
-64 blocks of the pedestal (up to 8):
+**Waves.** Ten waves, each from a different side, announced on screen
+with the direction. The aim is about twice a vanilla raid on Normal: it
+has 5 waves of 4, 5, 4, 8 and 10 mobs and doesn't grow with players. The
+siege has twice as many waves, each about twice that size for 4 players,
+and grows with the number of players within 64 blocks of the pedestal
+(up to 8):
 
-| Wave | Pillagers | Vindicators | Husks | Parched | Also | Seal-seekers |
-|---|---|---|---|---|---|---|
-| 1 | 2 + 1 per player | 1 | 2 + 1 per player | 1 + 1 per 2 players | | 1 |
-| 2 | 3 + 1 per player | 1 + 1 per 2 players | 3 + 1 per player | 1 + 1 per 2 players | a witch | 2 |
-| 3 | 3 + 1 per player | 2 + 1 per 2 players | 4 + 1 per player | 1 + 1 per 2 players | a ravager | 2 |
-| 4 | 4 + 1 per player | 3 + 1 per 2 players | 5 + 1 per player | 1 + 1 per 2 players | 2 camel husks with riders, an evoker, a ravager | 3 |
+| Wave | Pillagers | Vindicators | Husks | Parched | Also | Seal-seekers | Total (1 / 4 / 8 players) |
+|---|---|---|---|---|---|---|---|
+| 1 | 2 + 1 per 2 players | – | 1 + 1 per 4 players | 1 |  | 1 | 5 / 8 / 11 |
+| 2 | 2 + 1 per 2 players | 1 | 1 + 1 per 4 players | 1 |  | 1 | 6 / 9 / 12 |
+| 3 | 2 + 1 per 2 players | 1 | 1 + 1 per 2 players | – | a ravager | 1 | 6 / 10 / 14 |
+| 4 | 2 + 1 per 2 players | 1 + 1 per 4 players | 1 + 1 per 2 players | – | a witch | 1 | 6 / 11 / 16 |
+| 5 | 2 + 1 per 2 players | 1 + 1 per 4 players | 1 + 1 per 2 players | 1 + 1 per 4 players |  | 1 | 6 / 12 / 18 |
+| 6 | 3 + 1 per 2 players | 1 + 1 per 4 players | 2 + 1 per 2 players | 1 | a ravager | 1 | 9 / 14 / 19 |
+| 7 | 3 + 1 per 2 players | 1 + 1 per 4 players | 2 + 1 per 2 players | 1 | a witch | 2 | 10 / 15 / 20 |
+| 8 | 3 + 1 per 2 players | 2 + 1 per 4 players | 2 + 1 per 2 players | 1 | an evoker | 2 | 11 / 16 / 21 |
+| 9 | 3 + 1 per 2 players | 2 + 1 per 4 players | 2 + 1 per 2 players | 1 + 1 per 4 players | a camel husk (2 riders) | 2 | 12 / 18 / 24 |
+| 10 | 3 + 1 per 2 players | 2 + 1 per 2 players | 2 + 1 per 2 players | 1 + 1 per 4 players | a camel husk (2 riders), an evoker, a ravager | 2 | 14 / 21 / 28 |
+| **All** | | | | | | | **85 / 134 / 183** |
 
-Every siege mob has Resistance I, and pillagers, vindicators and
-seekers wear iron helmets. Husks and parched (the desert skeleton)
+**Strength: about 1.5× a vanilla mob.** Every siege mob has Resistance I
+(20% less damage taken) and Health Boost worth a fifth of its health
+(+4 per level: 1 level for most, 5 for a ravager), filled on spawn, so
+it takes about 1.5× as much to kill. Vindicators, husks and ravagers
+also have Strength I (+3 a hit); ranged mobs hit as in vanilla.
+
+Husks and parched (the desert skeleton)
 appear 22–28 blocks out; the rest 36–44 blocks out, and walk into the
 village like a vanilla raid. A camel husk comes with a husk and a
 parched riding it (if it arrives alone, the pack seats them). The riders
@@ -2133,7 +2148,7 @@ blocks away. Siege mobs don't hurt each other. The next wave comes when
   be walled in.
 
 **The end.**
-- When all four waves are beaten, a seal that didn't escape goes back
+- When all ten waves are beaten, a seal that didn't escape goes back
   on its pedestal: **saved**. A siege goes on after its seal is lost,
   to the last wave.
 - If nobody is within 64 blocks of the pedestal for 60 seconds, the

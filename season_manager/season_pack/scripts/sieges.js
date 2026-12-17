@@ -96,14 +96,24 @@ const VILLAGES = {
     // Twist: the desert's own undead join (husks, parched, and camel
     // husks with their riders in the last wave), and each wave comes over
     // the dunes from one side.
+    // Ten waves, twice a vanilla Normal raid's five, each about twice the
+    // size of a vanilla wave for 4 players (vanilla: 4, 5, 4, 8, 10).
+    // Totals per wave are in the README.
     waves: [
-      [W("pillager", 2, 1), W("vindicator", 1), W("husk", 2, 1), W("parched", 1, 0.5), W("seeker", 1)],
-      [W("pillager", 3, 1), W("vindicator", 1, 0.5), W("husk", 3, 1), W("parched", 1, 0.5), W("witch", 1), W("seeker", 2)],
-      [W("pillager", 3, 1), W("vindicator", 2, 0.5), W("husk", 4, 1), W("parched", 1, 0.5), W("ravager", 1), W("seeker", 2)],
+      [W("pillager", 2, 0.5), W("husk", 1, 0.25), W("parched", 1), W("seeker", 1)],
+      [W("pillager", 2, 0.5), W("vindicator", 1), W("husk", 1, 0.25), W("parched", 1), W("seeker", 1)],
+      [W("pillager", 2, 0.5), W("vindicator", 1), W("husk", 1, 0.5), W("ravager", 1), W("seeker", 1)],
+      [W("pillager", 2, 0.5), W("vindicator", 1, 0.25), W("husk", 1, 0.5), W("witch", 1), W("seeker", 1)],
+      [W("pillager", 2, 0.5), W("vindicator", 1, 0.25), W("husk", 1, 0.5), W("parched", 1, 0.25), W("seeker", 1)],
+      [W("pillager", 3, 0.5), W("vindicator", 1, 0.25), W("husk", 2, 0.5), W("parched", 1), W("ravager", 1), W("seeker", 1)],
+      [W("pillager", 3, 0.5), W("vindicator", 1, 0.25), W("husk", 2, 0.5), W("parched", 1), W("witch", 1), W("seeker", 2)],
+      [W("pillager", 3, 0.5), W("vindicator", 2, 0.25), W("husk", 2, 0.5), W("parched", 1), W("evoker", 1), W("seeker", 2)],
+      [W("pillager", 3, 0.5), W("vindicator", 2, 0.25), W("husk", 2, 0.5), W("parched", 1, 0.25), W("camel_husk", 1), W("seeker", 2)],
       [
-        W("pillager", 4, 1), W("vindicator", 3, 0.5), W("husk", 5, 1), W("parched", 1, 0.5),
-        W("camel_husk", 2), W("evoker", 1), W("ravager", 1), W("seeker", 3),
+        W("pillager", 3, 0.5), W("vindicator", 2, 0.5), W("husk", 2, 0.5), W("parched", 1, 0.25),
+        W("camel_husk", 1), W("evoker", 1), W("ravager", 1), W("seeker", 2),
       ],
+    ],
     ],
     spawnArc: 100, // degrees: how wide the side a wave comes from is
     approach: "over the dunes", // "Wave 2 of 4 is coming <approach> from the east"
@@ -126,7 +136,9 @@ const SEAL_ORDER = [
 // village.
 const SPAWN_DISTANCE = { husk: [22, 28], parched: [22, 28], default: [36, 44], fallback: [16, 28] };
 const RAID_EVENT_TYPES = new Set(["pillager", "vindicator", "evoker", "witch", "ravager"]);
-const HELMET_TYPES = new Set(["pillager", "vindicator", "seeker"]);
+// Siege mobs are about 1.5× a vanilla raid's (see toughen()). Strength
+// only helps melee hits, so only these get it.
+const MELEE_TYPES = new Set(["vindicator", "husk", "ravager"]);
 
 let siege = null;
 let searching = false; // a bell search is under way
@@ -554,18 +566,39 @@ function spawnSiegeMob(dimension, type, spot) {
     mob.nameTag = "§6Seal-seeker";
     mob.addEffect("speed", EFFECT_TICKS, { amplifier: 0, showParticles: false });
   }
-  mob.addEffect("resistance", EFFECT_TICKS, { amplifier: 0, showParticles: false });
-  // Gear goes on a moment later, after the mob's own spawn equipment.
+  toughen(mob, type);
+  // Seekers lose their crossbow a moment later, after their spawn equipment.
+  if (seeker) {
+    system.runTimeout(() => {
+      try {
+        if (mob.isValid()) mob.runCommand("replaceitem entity @s slot.weapon.mainhand 0 air");
+      } catch {
+        // gone
+      }
+    }, 2);
+  }
+  return true;
+}
+
+// About 1.5× a vanilla mob: Resistance I (20% less damage taken) plus
+// Health Boost worth a fifth of its health (+4 per level) comes to about
+// 1.5× as hard to kill, from a 20-health husk to a 100-health ravager.
+// Melee mobs also hit harder (Strength I, +3 a hit).
+function toughen(mob, type) {
+  const quiet = { showParticles: false };
+  const maxHealth = mob.getComponent("minecraft:health")?.effectiveMax ?? 20;
+  const levels = Math.max(1, Math.round(maxHealth / 20));
+  mob.addEffect("health_boost", EFFECT_TICKS, { ...quiet, amplifier: levels - 1 });
+  mob.addEffect("resistance", EFFECT_TICKS, { ...quiet, amplifier: 0 });
+  if (MELEE_TYPES.has(type)) mob.addEffect("strength", EFFECT_TICKS, { ...quiet, amplifier: 0 });
+  // Health Boost raises the maximum only; fill it up.
   system.runTimeout(() => {
-    if (!mob.isValid()) return;
     try {
-      if (HELMET_TYPES.has(type)) mob.runCommand("replaceitem entity @s slot.armor.head 0 iron_helmet");
-      if (seeker) mob.runCommand("replaceitem entity @s slot.weapon.mainhand 0 air");
+      if (mob.isValid()) mob.getComponent("minecraft:health")?.resetToMaxValue();
     } catch {
       // gone
     }
-  }, 2);
-  return true;
+  }, 1);
 }
 
 // A camel husk normally arrives with a husk and a parched riding it. Tag
@@ -593,7 +626,7 @@ function mountRiders(dimension, camel) {
   for (const rider of riders) {
     if (!rider.isValid() || rider.hasTag(MOB_TAG)) continue;
     rider.addTag(MOB_TAG);
-    rider.addEffect("resistance", EFFECT_TICKS, { amplifier: 0, showParticles: false });
+    toughen(rider, rider.typeId.replace("minecraft:", ""));
   }
 }
 
