@@ -286,9 +286,11 @@ function tell(message) {
   for (const player of playersNear(centre(siege.pedestal), PRESENCE_RADIUS + 32)) player.sendMessage(message);
 }
 
-function title(text, subtitle) {
+// subtitle may be a function of the player, for a line meant for some.
+function title(text, subtitleFor) {
   if (!siege) return;
   for (const player of playersNear(centre(siege.pedestal), PRESENCE_RADIUS + 32)) {
+    const subtitle = typeof subtitleFor === "function" ? subtitleFor(player) : subtitleFor;
     try {
       player.onScreenDisplay.setTitle(text, { subtitle, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 });
     } catch {
@@ -1093,8 +1095,11 @@ function finish(byAdmin) {
 
   if (lost) horn();
   else sound(dimension, "random.levelup", centre(siege.pedestal));
-  if (lost) title("§6Siege over", "§7The seal is lost");
-  else title("§aSeal saved!", "§7The siege is over");
+  // Defenders with a prize waiting are told on screen to go and claim it.
+  const chest = records()[siege.village]?.chest;
+  const claim = (plain) => (player) => (chest && siege.participants.has(player.name) ? "§eClaim your prize at the pedestal" : plain);
+  if (lost) title("§6Siege over", claim("§7The seal is lost"));
+  else title("§aSeal saved!", claim("§7The siege is over"));
   const who = [...siege.participants].sort().join(", ") || "nobody";
   tell(
     `§6The ${config.name} siege is over. The ${config.sealName} was ${lost ? "§4lost" : "§asaved"}§6. §7Defenders: ${who}.` +
@@ -1362,6 +1367,22 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
 });
 
 // Favors owed to defenders who were offline when the siege ended.
+// A defender who left before taking their prize is reminded on joining,
+// while the chest is still there.
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  const waiting = Object.entries(records()).filter(
+    ([, r]) => r.chest && r.players?.includes(player.name) && !r.taken?.includes(player.name),
+  );
+  if (!waiting.length) return;
+  system.runTimeout(() => {
+    if (!player.isValid()) return;
+    for (const [village, r] of waiting) {
+      player.sendMessage(`§eYour prize from the ${VILLAGES[village]?.name ?? village} siege is waiting in the chest by its pedestal (${posText(r.chest)}).`);
+    }
+  }, 80);
+});
+
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
   const owed = readJson(OWED_PROPERTY, {});

@@ -2251,6 +2251,10 @@ up; `status` shows where it is, and `end` finishes the siege.
     outside creative. Once every defender has taken theirs, it goes. Who
     has taken a prize is saved with the world, so a reload doesn't reset
     it; `status` shows how many have.
+  - Defenders are told to claim it: the end-of-siege title reads "Claim
+    your prize at the pedestal" for them, and a defender who left without
+    taking theirs is reminded (with the chest's coordinates) when they
+    next join, while the chest is still there.
 - **Replacement villagers.** The villagers within 48 blocks of the
   pedestal are counted when the siege starts. When it ends saved or
   lost, the village gets new villagers near the pedestal until it's back
