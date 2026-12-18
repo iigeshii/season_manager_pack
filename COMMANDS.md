@@ -16,4 +16,6 @@ All commands need cheats enabled; `/scriptevent` and `/function` need operator p
 | [Wakestones (chunk loaders)](docs/commands/wakestones.md) | Wakestone blocks and their ticking areas. |
 | [Village seals](docs/commands/village-seals.md) | The five seal blocks. |
 | [Village sieges](docs/commands/village-sieges.md) | Scripted raids to steal a village's seal. |
+| [Village dishes](docs/commands/village-dishes.md) | Foods each marked village teaches when its siege is won. |
+| [Starter chest](docs/commands/starter-chest.md) | A beginner-kit chest that refills itself. |
 | [Always on (no command)](docs/commands/always-on.md) | What runs with no command. |

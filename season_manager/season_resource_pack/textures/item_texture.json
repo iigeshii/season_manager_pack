@@ -191,6 +191,21 @@
     },
     "newhaven:wyatt_token": {
       "textures": "textures/items/wyatt_token"
+    },
+    "newhaven:sushi_roll": {
+      "textures": "textures/items/sushi_roll"
+    },
+    "newhaven:burger": {
+      "textures": "textures/items/burger"
+    },
+    "newhaven:stew": {
+      "textures": "textures/items/stew"
+    },
+    "newhaven:taco": {
+      "textures": "textures/items/taco"
+    },
+    "newhaven:chili_powder": {
+      "textures": "textures/items/chili_powder"
     }
   }
 }

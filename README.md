@@ -2303,6 +2303,8 @@ up; `status` shows where it is, and `end` finishes the siege.
     your prize at the pedestal" for them, and a defender who left without
     taking theirs is reminded (with the chest's coordinates) when they
     next join, while the chest is still there.
+- **The village teaches its dish** (Burger, Stew, Sushi Roll, or Chili
+  Powder and Taco): see [Village dishes](#village-dishes).
 - **Replacement villagers.** The villagers within 48 blocks of the
   pedestal are counted when the siege starts. When it ends saved or
   lost, the village gets new villagers near the pedestal until it's back
@@ -2332,7 +2334,86 @@ up; `status` shows where it is, and `end` finishes the siege.
   result stays.
 - `/scriptevent season:siege clear desert`: forget the Desert result
   (and who has taken a prize) and remove its pedestal, seal and prize
-  chest, to run it again (for testing).
+  chest, and lock its dishes again, to run it again (for testing).
+
+### Village dishes
+
+Five foods, each taught by one of the [marked villages](#village-sieges)
+when its siege is won. Code:
+[`scripts/dishes.js`](season_manager/season_pack/scripts/dishes.js);
+items in `items/`, recipes in `recipes/newhaven_*.json` (shapeless, on a
+crafting table).
+
+| Dish | Recipe | Hunger | Buff | Taught by |
+|---|---|---|---|---|
+| Burger | 2 wheat + steak | 10 | Absorption I, 60 s | Savanna |
+| Stew | potato + carrot + beetroot + bowl | 10, bowl back (stacks to 1) | Regeneration I, 8 s | Snowy |
+| Sushi Roll | 2 dried kelp + raw cod | 6 | Water Breathing, 60 s | Taiga |
+| Chili Powder (makes 2) | spider eye + beetroot | 1, can be eaten when full | Fire Resistance, 10 s | Desert |
+| Taco | wheat + steak + chili powder | 12 | Fire Resistance 45 s + Speed I 60 s | Desert |
+
+**Locked until the siege is won.** A script can't switch a recipe on or
+off, so the recipes are always in the pack. Until a village's siege is
+won, its dishes are taken back within a second from anyone holding one
+(crafted, given or found), with the ingredients returned and a chat note
+("The Desert village hasn't taught you the Taco yet. Defend it to learn
+it."). Chili Powder comes 2 to a craft, so it's refunded one set of
+ingredients per 2, rounded down, so a pair can't be split for two refunds.
+
+**Unlocking.** A siege that ends saved or lost (including with `siege
+end`) unlocks its village's dishes for good, and chat tells everyone
+("The Desert village taught you to make Chili Powder and Tacos!"). Not
+an abandoned or cancelled siege. The unlocked villages are saved with
+the world (`season:dishes_unlocked`). `siege clear <village>` locks them
+again.
+
+**Buffs** are given when the dish is eaten (the item files give only the
+hunger).
+
+**Art.** The five icons come from one combined image,
+[`images/village_dishes.png`](images/village_dishes.png) (Burger, Chili
+Powder, Stew, Sushi Roll, Taco, side by side on a transparent
+background). [`scripts/food_textures.py`](scripts/food_textures.py) cuts
+it apart and scales each dish to a 32×32 icon in `textures/items/`. The
+Sushi Roll has its own image instead,
+[`images/sushi_roll.png`](images/sushi_roll.png) (see `OVERRIDES` in the
+script). To change the art, replace an image (the combined one in the
+same order) and re-run the script.
+
+**Admin commands:**
+- `/scriptevent season:dishes status`: which villages' dishes are
+  unlocked.
+- `/scriptevent season:dishes unlock desert`: unlock the Desert dishes
+  now (or `savanna`, `snowy`, `taiga`).
+- `/scriptevent season:dishes lock desert`: lock them again (testing).
+
+### Starter chest
+
+A chest of beginner kits that refills itself. Code:
+[`scripts/starter_chest.js`](season_manager/season_pack/scripts/starter_chest.js).
+
+**Setting it up.** Fill the chest the way it should always look, then
+stand on it and run `/scriptevent season:starterchest set` (or give its
+`x y z`). That saves each filled slot's item and amount as the kit. Run
+it again whenever the kit changes. A large chest is saved whole.
+
+**Refilling.** Every 60 seconds, each saved slot is topped back up: an
+empty slot gets its item back, and a short stack of the same item is
+filled to its saved amount. A slot holding something else is left alone,
+and slots that were empty when saved are never touched, so players can
+leave things there. Nothing happens while the chest isn't loaded.
+
+Only the item type and amount are saved, not enchantments, names or dye
+colours. The kit is saved with the world (`season:starter_chest`).
+
+**Admin commands:**
+- `/scriptevent season:starterchest set [x y z]`: save the chest as the
+  kit.
+- `/scriptevent season:starterchest refill`: refill it now.
+- `/scriptevent season:starterchest status`: where it is and the full
+  kit.
+- `/scriptevent season:starterchest clear`: stop refilling (the chest is
+  left as it is).
 
 ### Pausing/resuming
 

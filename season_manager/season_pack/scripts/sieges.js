@@ -1,5 +1,6 @@
 import { world, system, BlockPermutation, GameMode, ItemStack } from "@minecraft/server";
 import { choosePrize, freeSlots } from "./prizes.js";
+import { unlockVillageDishes, lockVillageDishes } from "./dishes.js";
 
 // ─────────────────────────────────────────────
 //  VILLAGE SIEGES
@@ -38,7 +39,8 @@ import { choosePrize, freeSlots } from "./prizes.js";
 //  - By an admin (see Commands below).
 //
 //  When it ends saved or lost, every defender gets an Overseer's Favor and
-//  a prize chest appears by the pedestal: one prize each (see Rewards).
+//  a prize chest appears by the pedestal: one prize each (see Rewards),
+//  and the village teaches its dish (dishes.js).
 //
 //  Each result is saved with the world (RECORDS_PROPERTY): saved or lost,
 //  the date, and who took part. A village that has a result can't be
@@ -1158,6 +1160,7 @@ function finish(byAdmin) {
   record(lost ? "lost" : "saved");
   setPedestal(siege.village, { pedestal: siege.pedestal, seal: lost ? null : siege.sealPos });
   rewardDefenders(dimension);
+  unlockVillageDishes(siege.village); // the village teaches its dish (dishes.js)
   replaceVillagers(dimension);
 
   if (lost) horn();
@@ -1767,7 +1770,8 @@ function clear(village) {
   if (all[village]?.chest) setBlock(overworld(), all[village].chest, "minecraft:air");
   delete all[village];
   writeJson(RECORDS_PROPERTY, all);
-  return `§aCleared the ${config.name} siege: result, pedestal, seal and prize chest removed.`;
+  const relocked = lockVillageDishes(village);
+  return `§aCleared the ${config.name} siege: result, pedestal, seal and prize chest removed${relocked ? ", and its dishes locked again" : ""}.`;
 }
 
 system.afterEvents.scriptEventReceive.subscribe((event) => {

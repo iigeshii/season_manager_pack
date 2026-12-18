@@ -1,0 +1,31 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "newhaven:taco"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:wheat"
+      },
+      {
+        "item": "minecraft:cooked_beef"
+      },
+      {
+        "item": "newhaven:chili_powder"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "newhaven:chili_powder"
+      }
+    ],
+    "result": {
+      "item": "newhaven:taco",
+      "count": 1
+    }
+  }
+}

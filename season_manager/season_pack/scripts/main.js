@@ -17,6 +17,7 @@ import "./library/commands.js";
 import "./library/librarians.js";
 import "./walda.js";
 import "./sieges.js";
+import "./starter_chest.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES
