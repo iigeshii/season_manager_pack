@@ -299,3 +299,47 @@ regardless of when each piece was actually added:
   village has to be a kind the group hasn't done yet: Savanna, Snowy,
   Taiga or Desert.
 - **New character: Walda,** stationed in the Town Hall.
+
+## Season Manager v2.0.195 — The Marked Villages
+
+- **The village sieges.** The pillagers' war maps mark four more
+  villages: Savanna, Snowy, Taiga and Desert. Each keeps a seal, and the
+  pillagers are coming for them. When the group is ready, the admins
+  start a village's siege: the seal appears on a pedestal near the
+  village bell, and ten waves of raiders come at it, tougher than any
+  vanilla raid. Seal-seekers slip in and go straight for the seal; if
+  one gets out of the village with it, the seal is lost. Details are
+  best discovered in person.
+- **Every village fights differently.** The desert brings its own undead,
+  strays come in from the snow, Pillager Hounds hunt through the taiga,
+  and extra ravagers charge across the savanna.
+- **During a siege, keep inventory is on** and your spawn point moves
+  next to the pedestal, so a death puts you straight back in the fight.
+  Both go back to normal when the siege ends.
+- **Siege rewards.** When a siege is over, saved or lost, every defender
+  gets an Overseer's Favor and picks one prize from the chest at the
+  pedestal (the same prizes as the Librarian Rescue). If you leave before
+  taking yours, you're reminded when you next log in. A saved seal can
+  then be collected from its pedestal, and the village gets its
+  villagers back, at least 3.
+- **Village dishes.** Each village teaches the group a dish once its
+  siege is over:
+  - **Savanna, Burger:** 2 Wheat + Steak. Absorption I for 60 seconds.
+  - **Snowy, Stew:** Potato + Carrot + Beetroot + Bowl. Regeneration I
+    for 8 seconds, and you keep the bowl.
+  - **Taiga, Sushi Roll:** 2 Dried Kelp + Raw Cod. Water Breathing for
+    60 seconds.
+  - **Desert, Chili Powder:** Spider Eye + Beetroot makes 2. Eat it
+    plain any time for Fire Resistance (10 seconds).
+  - **Desert, Taco:** Wheat + Steak + Chili Powder. Fire Resistance for
+    45 seconds and Speed I for 60 seconds.
+
+  All the recipes go in the crafting table, in any arrangement. Until a
+  village's siege is over, its dishes can't be kept: they're taken back
+  and you get the ingredients back.
+- **The village seals.** Five seal blocks, one for each village, each
+  with its own animated symbol. They're story items, handed out by the
+  admins.
+- **A starter chest for new players.** A chest of beginner kits (leather
+  armor, a stone sword and pickaxe, torches, bread and a bed) that
+  refills itself every minute.
