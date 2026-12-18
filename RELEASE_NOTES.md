@@ -300,7 +300,7 @@ regardless of when each piece was actually added:
   Taiga or Desert.
 - **New character: Walda,** stationed in the Town Hall.
 
-## Season Manager v2.0.195 — The Marked Villages
+## Season Manager v2.0.195–v2.0.197 — The Marked Villages
 
 - **The village sieges.** The pillagers' war maps mark four more
   villages: Savanna, Snowy, Taiga and Desert. Each keeps a seal, and the
@@ -340,6 +340,3 @@ regardless of when each piece was actually added:
 - **The village seals.** Five seal blocks, one for each village, each
   with its own animated symbol. They're story items, handed out by the
   admins.
-- **A starter chest for new players.** A chest of beginner kits, kept
-  stocked by the admins. Each kit is a full set of leather armor,
-  a stone sword and pickaxe, 16 torches, 16 bread and a bed.
