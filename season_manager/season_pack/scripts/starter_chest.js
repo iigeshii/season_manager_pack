@@ -2,37 +2,56 @@ import { world, system, ItemStack } from "@minecraft/server";
 
 // ─────────────────────────────────────────────
 //  STARTER CHEST
-//  A chest of beginner kits that refills itself. An admin fills the chest
-//  the way it should look and saves it; from then on, every REFILL_TICKS
-//  each saved slot is topped back up: an empty slot gets its item back, a
-//  short stack of the same item is filled to the saved amount. A slot
-//  holding something else is left alone, and slots that were empty when
-//  saved are never touched, so players can leave things in them.
+//  A chest of beginner kits, refilled on demand. Every row holds one
+//  kit, one item per column (COLUMNS): leather helmet, chestplate,
+//  leggings and boots, a stone sword, a stone pickaxe, 16 torches, 16
+//  bread and a white bed. A large chest has 6 rows, so 6 kits.
 //
-//  What's saved per slot is the item type and amount (not enchantments,
-//  names or dye colours). Saved with the world (KIT_PROPERTY).
+//  An admin marks the chest once; it's filled straight away. After that,
+//  a keeper (KEEPERS by name, or anyone tagged KEEPER_TAG) refills it by
+//  crouching and right-clicking it, so no operator is needed. (Chat can't
+//  trigger it: chatSend isn't in the stable script API this pack uses.)
+//  A refill tops every slot back up: an empty slot gets its item back,
+//  and a short stack of the same item is filled again. A slot holding
+//  something else is left alone. Its position is saved with the world
+//  (CHEST_PROPERTY).
 //
 //  Commands (/scriptevent needs operator permission):
-//    /scriptevent season:starterchest set [x y z]   save the chest you're standing on (or at x y z) as the kit
-//    /scriptevent season:starterchest refill        refill it now
-//    /scriptevent season:starterchest status        where it is and what's in the kit
-//    /scriptevent season:starterchest clear         stop refilling (the chest itself is left alone)
+//    /scriptevent season:starterchest set [x y z]   make the chest you're standing on (or at x y z) the starter chest
+//    /scriptevent season:starterchest refill        refill it now (or a keeper crouch-right-clicks it)
+//    /scriptevent season:starterchest status        where it is
+//    /scriptevent season:starterchest clear         forget it (the chest itself is left alone)
 // ─────────────────────────────────────────────
 
-const KIT_PROPERTY = "season:starter_chest"; // JSON { dim, pos: {x,y,z}, slots: { "<slot>": [typeId, amount] } }
-const REFILL_TICKS = 1200; // every 60 s
+const CHEST_PROPERTY = "season:starter_chest"; // JSON { dim, pos: {x,y,z} }
+const KEEPERS = ["GeshGiezel"]; // may refill it by crouch-right-clicking
+const KEEPER_TAG = "season:starter_keeper"; // or anyone with this tag
+const ROW = 9;
 
-function readKit() {
+// One kit per row: column → [item, amount]. Bed with no colour is white.
+const COLUMNS = [
+  ["minecraft:leather_helmet", 1],
+  ["minecraft:leather_chestplate", 1],
+  ["minecraft:leather_leggings", 1],
+  ["minecraft:leather_boots", 1],
+  ["minecraft:stone_sword", 1],
+  ["minecraft:stone_pickaxe", 1],
+  ["minecraft:torch", 16],
+  ["minecraft:bread", 16],
+  ["minecraft:bed", 1],
+];
+
+function readChest() {
   try {
-    return JSON.parse(world.getDynamicProperty(KIT_PROPERTY) ?? "null");
+    return JSON.parse(world.getDynamicProperty(CHEST_PROPERTY) ?? "null");
   } catch {
     return null;
   }
 }
 
-function chestContainer(kit) {
+function chestContainer(chest) {
   try {
-    const block = world.getDimension(kit.dim).getBlock(kit.pos);
+    const block = world.getDimension(chest.dim).getBlock(chest.pos);
     return block?.getComponent("minecraft:inventory")?.container;
   } catch {
     return undefined; // not loaded
@@ -40,13 +59,12 @@ function chestContainer(kit) {
 }
 
 // Returns how many slots were topped up, or -1 if the chest isn't there.
-function refill(kit) {
-  const container = chestContainer(kit);
+function refill(chest) {
+  const container = chestContainer(chest);
   if (!container) return -1;
   let filled = 0;
-  for (const [slot, [typeId, amount]] of Object.entries(kit.slots)) {
-    const index = Number(slot);
-    if (index >= container.size) continue;
+  for (let index = 0; index < container.size; index++) {
+    const [typeId, amount] = COLUMNS[index % ROW];
     const current = container.getItem(index);
     try {
       if (!current) {
@@ -58,16 +76,34 @@ function refill(kit) {
         filled++;
       }
     } catch {
-      // an item type the game no longer knows: skip it
+      // an item type the game doesn't know: skip it
     }
   }
   return filled;
 }
 
-system.runInterval(() => {
-  const kit = readKit();
-  if (kit) refill(kit);
-}, REFILL_TICKS);
+const isKeeper = (player) => KEEPERS.includes(player.name) || player.hasTag(KEEPER_TAG);
+const sameBlock = (a, b) => a.x === b.x && a.y === b.y && a.z === b.z;
+const lastRefill = new Map(); // player id → tick, since the event repeats while held
+
+// A keeper crouching and right-clicking either half of the chest refills it.
+world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
+  const player = event.player;
+  if (!player.isSneaking || !isKeeper(player)) return;
+  const chest = readChest();
+  if (!chest || chest.dim !== event.block.dimension.id) return;
+  const at = event.block.location;
+  const near = [chest.pos, ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => ({ x: chest.pos.x + dx, y: chest.pos.y, z: chest.pos.z + dz }))];
+  if (!near.some((p) => sameBlock(p, at)) || !event.block.typeId.includes("chest")) return;
+  event.cancel = true;
+  const tick = system.currentTick;
+  if (tick - (lastRefill.get(player.id) ?? -100) < 20) return;
+  lastRefill.set(player.id, tick);
+  system.run(() => {
+    const filled = refill(chest);
+    if (player.isValid()) player.sendMessage(filled < 0 ? "§cThe starter chest isn't loaded." : `§aStarter chest refilled (${filled} slots).`);
+  });
+});
 
 // The chest at the player's feet, or the block under them.
 function chestUnder(player) {
@@ -95,40 +131,31 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     }
     const container = block?.getComponent("minecraft:inventory")?.container;
     if (!container) return reply("§cNo chest there. Stand on it, or give its x y z.");
-    const slots = {};
-    const kinds = new Set();
-    for (let i = 0; i < container.size; i++) {
-      const item = container.getItem(i);
-      if (!item) continue;
-      slots[i] = [item.typeId, item.amount];
-      kinds.add(item.typeId.replace("minecraft:", ""));
-    }
-    const kit = { dim: block.dimension.id, pos: block.location, slots };
-    world.setDynamicProperty(KIT_PROPERTY, JSON.stringify(kit));
+    const chest = { dim: block.dimension.id, pos: block.location };
+    world.setDynamicProperty(CHEST_PROPERTY, JSON.stringify(chest));
+    const filled = refill(chest);
     const { x, y, z } = block.location;
     return reply(
-      `§aSaved the starter chest at ${x} ${y} ${z}: ${Object.keys(slots).length} slots of ${container.size}. §7It refills every ${REFILL_TICKS / 20} s. Items: ${[...kinds].join(", ")}.`,
+      `§aThe starter chest is at ${x} ${y} ${z}: ${container.size / ROW} kits (${container.size} slots), ${filled} slots filled now. §7Refill it by crouching and right-clicking it (${KEEPERS.join(", ")} or tag ${KEEPER_TAG}).`,
     );
   }
-  const kit = readKit();
+  const chest = readChest();
   if (command === "refill") {
-    if (!kit) return reply("§7No starter chest saved.");
-    const filled = refill(kit);
+    if (!chest) return reply("§7No starter chest set.");
+    const filled = refill(chest);
     return reply(filled < 0 ? "§cThe starter chest isn't loaded or isn't there any more." : `§aRefilled ${filled} slots.`);
   }
   if (command === "status") {
-    if (!kit) return reply("§7No starter chest saved.");
-    const counts = {};
-    for (const [typeId, amount] of Object.values(kit.slots)) {
-      const name = typeId.replace("minecraft:", "");
-      counts[name] = (counts[name] ?? 0) + amount;
-    }
-    const list = Object.entries(counts).map(([name, n]) => `${n} ${name}`).join(", ");
-    return reply(`§6Starter chest at ${kit.pos.x} ${kit.pos.y} ${kit.pos.z}, refilled every ${REFILL_TICKS / 20} s. §7Full kit: ${list}.`);
+    if (!chest) return reply("§7No starter chest set.");
+    const size = chestContainer(chest)?.size;
+    return reply(
+      `§6Starter chest at ${chest.pos.x} ${chest.pos.y} ${chest.pos.z}, refilled by a crouch-right-click from ${KEEPERS.join(", ")} or anyone tagged ${KEEPER_TAG}. ` +
+        (size ? `§7${size / ROW} kits.` : "§7Not loaded right now."),
+    );
   }
   if (command === "clear") {
-    world.setDynamicProperty(KIT_PROPERTY, undefined);
-    return reply("§aThe starter chest won't refill any more. The chest and its contents are left as they are.");
+    world.setDynamicProperty(CHEST_PROPERTY, undefined);
+    return reply("§aForgot the starter chest. The chest and its contents are left as they are.");
   }
   reply("§7Usage: /scriptevent season:starterchest set [x y z] | refill | status | clear");
 });

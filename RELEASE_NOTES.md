@@ -340,6 +340,6 @@ regardless of when each piece was actually added:
 - **The village seals.** Five seal blocks, one for each village, each
   with its own animated symbol. They're story items, handed out by the
   admins.
-- **A starter chest for new players.** A chest of beginner kits (leather
-  armor, a stone sword and pickaxe, torches, bread and a bed) that
-  refills itself every minute.
+- **A starter chest for new players.** A chest of beginner kits, kept
+  stocked by the admins. Each kit is a full set of leather armor,
+  a stone sword and pickaxe, 16 torches, 16 bread and a bed.

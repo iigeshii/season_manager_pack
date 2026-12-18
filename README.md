@@ -2389,31 +2389,35 @@ same order) and re-run the script.
 
 ### Starter chest
 
-A chest of beginner kits that refills itself. Code:
+A chest of beginner kits, refilled on demand. Code:
 [`scripts/starter_chest.js`](season_manager/season_pack/scripts/starter_chest.js).
 
-**Setting it up.** Fill the chest the way it should always look, then
-stand on it and run `/scriptevent season:starterchest set` (or give its
-`x y z`). That saves each filled slot's item and amount as the kit. Run
-it again whenever the kit changes. A large chest is saved whole.
+**The kits.** Every row of the chest is one kit, one item per column:
+leather helmet, leather chestplate, leather leggings, leather boots,
+stone sword, stone pickaxe, 16 torches, 16 bread and a white bed. A
+large chest holds 6 kits. The layout is in `COLUMNS` in the script.
 
-**Refilling.** Every 60 seconds, each saved slot is topped back up: an
-empty slot gets its item back, and a short stack of the same item is
-filled to its saved amount. A slot holding something else is left alone,
-and slots that were empty when saved are never touched, so players can
-leave things there. Nothing happens while the chest isn't loaded.
+**Setting it up.** Stand on the chest and run
+`/scriptevent season:starterchest set` (or give its `x y z`). It's
+filled straight away.
 
-Only the item type and amount are saved, not enchantments, names or dye
-colours. The kit is saved with the world (`season:starter_chest`).
+**Refilling.** GeshGiezel refills it by crouching and right-clicking it
+(either half), so no operator is needed. Anyone else can be allowed by
+tagging them `season:starter_keeper`; the names are in `KEEPERS` in the
+script. (A chat phrase can't do it: `chatSend` isn't in the stable script
+API this pack uses.) A refill tops every slot back up: an empty slot gets
+its item back, and a short stack of torches or bread is filled again. A
+slot holding something else is left alone. The chest's position is saved
+with the world (`season:starter_chest`).
 
 **Admin commands:**
-- `/scriptevent season:starterchest set [x y z]`: save the chest as the
-  kit.
-- `/scriptevent season:starterchest refill`: refill it now.
-- `/scriptevent season:starterchest status`: where it is and the full
-  kit.
-- `/scriptevent season:starterchest clear`: stop refilling (the chest is
-  left as it is).
+- `/scriptevent season:starterchest set [x y z]`: make this the starter
+  chest and fill it.
+- `/scriptevent season:starterchest refill`: refill it now (same as a
+  keeper's crouch-right-click).
+- `/scriptevent season:starterchest status`: where it is.
+- `/scriptevent season:starterchest clear`: forget it (the chest is left
+  as it is).
 
 ### Pausing/resuming
 
