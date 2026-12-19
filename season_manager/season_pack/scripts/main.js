@@ -16,7 +16,7 @@ import "./dungeon/room8.js";
 import "./library/commands.js";
 import "./library/librarians.js";
 import "./walda.js";
-import "./sieges.js";
+import { MOB_TAG as SIEGE_MOB_TAG } from "./sieges.js";
 import "./starter_chest.js";
 
 // ─────────────────────────────────────────────
@@ -154,8 +154,9 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
   // The Nether mob rule (dungeon/nether_rules.js) subscribes first and may
   // already have removed it.
   if (!entity.isValid()) return;
-  // Piglins and brutes the dungeon spawns itself are allowed (see dungeon/nether_rules.js).
-  if (entity.hasTag(DUNGEON_MOB_TAG)) return;
+  // Piglins and brutes the dungeon spawns itself are allowed (see dungeon/nether_rules.js),
+  // and so are a village siege's (sieges.js tags them as it spawns them).
+  if (entity.hasTag(DUNGEON_MOB_TAG) || entity.hasTag(SIEGE_MOB_TAG)) return;
   entity.remove();
 });
 

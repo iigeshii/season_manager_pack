@@ -2117,16 +2117,13 @@ village's function (above). The pack looks for the village bell within
 blocks from the bell. With no bell, it builds next to the admin. The
 first wave comes 10 seconds later. Only one siege runs at a time.
 
-**Keep inventory and spawn points.** While a siege runs, the
-`keepinventory` game rule is on, and each defender's spawn point moves
-to a spot 3–6 blocks from the pedestal the first time they come within
-64 blocks, so a death puts them straight back in the fight. When the
-siege ends, however it ends (saved, lost, abandoned, cancelled or
-stopped by a reload), `keepinventory` goes off and everyone's old spawn
-point comes back; anyone offline then gets theirs back when they next
-join. Someone who sets a new spawn point during the siege (sleeps in a
-bed) keeps that one. The old spawn point is kept on the player
-(`season:siege_spawn_backup`) until it's put back.
+**Keep inventory.** While a siege runs, the `keepinventory` game rule
+is on. When the siege ends, however it ends (saved, lost, abandoned,
+cancelled or stopped by a reload), it goes off. Spawn points are left
+alone: defenders who want to respawn close by sleep in a bed in the
+village. (Earlier versions moved spawn points to the pedestal; anyone
+whose spawn point was moved that way and saved in
+`season:siege_spawn_backup` still gets their old one back.)
 
 **Waves.** Ten waves, each from a different side, announced on screen
 with the direction and the raid horn. The horn (also at the start, when
@@ -2136,44 +2133,57 @@ blocks of the pedestal where they stand, so everyone hears it clearly. A vanilla
 of those waves twice, always in full, so even a small group meets the
 whole raid: the witches, the evoker, the ridden ravager. The village's
 twist comes on top and grows with the number of players within 64 blocks
-of the pedestal (up to 8), so 4 players face about twice a raid.
-Seal-seekers aren't part of the waves (see The seal).
+of the pedestal (up to 8), so 4 players face about twice a raid. In
+waves 1–6, every village also gets a Nether war band (about 2.5× a raid
+in all, for 4 players), so the early waves aren't just pillagers (see Nether mobs below). Seal-seekers aren't
+part of the waves (see The seal).
+
+The Nether war band, the same in every village:
+
+| Waves | Nether mobs | Each wave (1 / 4 / 8 players) |
+|---|---|---|
+| 1–2 | piglins: 2 + 1 per 4 players, 1 hoglin | 3 / 4 / 5 |
+| 3–4 | piglins: 2 + 1 per 4 players (one of them riding a hoglin), 1 hoglin | 3 / 4 / 5 |
+| 5–6 | piglins: 2 + 1 per 4 players, 1 hoglin, 1 piglin brute | 4 / 5 / 6 |
+| 7–10 | none | 0 |
+
+The tables below include it in each wave's total.
 
 Desert:
 
-| Waves | Illagers (a vanilla Normal raid wave, in full) | Desert undead (grow with players) | Each wave (1 / 4 / 8 players) |
+| Waves | Illagers (a vanilla Normal raid wave, in full) | Desert undead (grow with players) | Each wave, Nether mobs included (1 / 4 / 8 players) |
 |---|---|---|---|
-| 1–2 | 4 pillagers | husks: 1 + 1 per 2 players, parched: 1 per 4 players | 5 / 8 / 11 |
-| 3–4 | 3 pillagers, 2 vindicators | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 7 / 10 / 13 |
-| 5–6 | 3 pillagers, 1 ravager | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 6 / 9 / 12 |
+| 1–2 | 4 pillagers | husks: 1 + 1 per 2 players, parched: 1 per 4 players | 8 / 12 / 16 |
+| 3–4 | 3 pillagers, 2 vindicators | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 10 / 14 / 18 |
+| 5–6 | 3 pillagers, 1 ravager | husks: 1 + 1 per 2 players, parched: 1 + 1 per 4 players | 10 / 14 / 18 |
 | 7–8 | 4 pillagers, 1 vindicator, 3 witches | husks: 2 + 3 per 4 players, parched: 1 + 1 per 2 players | 11 / 16 / 21 |
 | 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | husks: 2 + 1 per 2 players, parched: 1 + 1 per 4 players, camel husks (2 riders each): 1 + 1 per 4 players | 16 / 21 / 26 |
-| **All ten** | | | **90 / 128 / 166** |
+| **All ten** | | | **110 / 154 / 198** |
 
 Snowy and Taiga have the same numbers, with strays (Snowy) or Pillager
 Hounds (Taiga) in place of the desert undead:
 
-| Waves | Illagers | Strays or hounds (grow with players) | Each wave (1 / 4 / 8 players) |
+| Waves | Illagers | Strays or hounds (grow with players) | Each wave, Nether mobs included (1 / 4 / 8 players) |
 |---|---|---|---|
-| 1–2 | 4 pillagers | 1 + 3 per 4 players | 5 / 8 / 11 |
-| 3–4 | 3 pillagers, 2 vindicators | 2 + 3 per 4 players | 7 / 10 / 13 |
-| 5–6 | 3 pillagers, 1 ravager | 2 + 3 per 4 players | 6 / 9 / 12 |
+| 1–2 | 4 pillagers | 1 + 3 per 4 players | 8 / 12 / 16 |
+| 3–4 | 3 pillagers, 2 vindicators | 2 + 3 per 4 players | 10 / 14 / 18 |
+| 5–6 | 3 pillagers, 1 ravager | 2 + 3 per 4 players | 10 / 14 / 18 |
 | 7–8 | 4 pillagers, 1 vindicator, 3 witches | 3 + 5 per 4 players | 12 / 16 / 21 |
 | 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | 5 + 1 per player | 17 / 20 / 24 |
-| **All ten** | | | **94 / 126 / 162** |
+| **All ten** | | | **114 / 152 / 194** |
 
 Savanna has fewer mobs but more ravagers: a ravager is worth about four
 smaller mobs, so the extra ones come one per 4 players, on top of the
 raid's own:
 
-| Waves | Illagers | Extra ravagers (grow with players) | Each wave (1 / 4 / 8 players) |
+| Waves | Illagers | Extra ravagers (grow with players) | Each wave, Nether mobs included (1 / 4 / 8 players) |
 |---|---|---|---|
-| 1–2 | 4 pillagers | 1 per 4 players | 4 / 5 / 6 |
-| 3–4 | 3 pillagers, 2 vindicators | 1 per 4 players | 5 / 6 / 7 |
-| 5–6 | 3 pillagers, 1 ravager | 1 + 1 per 4 players | 5 / 6 / 7 |
+| 1–2 | 4 pillagers | 1 per 4 players | 7 / 9 / 11 |
+| 3–4 | 3 pillagers, 2 vindicators | 1 per 4 players | 8 / 10 / 12 |
+| 5–6 | 3 pillagers, 1 ravager | 1 + 1 per 4 players | 9 / 11 / 13 |
 | 7–8 | 4 pillagers, 1 vindicator, 3 witches | 1 + 1 per 4 players | 9 / 10 / 11 |
 | 9–10 | 4 pillagers, 4 vindicators, 1 evoker, 1 ravager ridden by a pillager | 1 + 1 per 4 players | 12 / 13 / 14 |
-| **All ten** | | | **70 / 80 / 90** |
+| **All ten** | | | **90 / 106 / 122** |
 
 **Strays** are skeletons, so they'd burn in daylight: siege strays have
 Fire Resistance. **Pillager Hounds** (`season:siege_hound`, in
@@ -2187,9 +2197,29 @@ mob that attacks their owner.
 **Strength: about 1.5× a vanilla mob.** Every siege mob has Resistance I
 (20% less damage taken) and Health Boost worth a fifth of its health
 (+4 per level: 1 level for most, 5 for a ravager), filled on spawn, so
-it takes about 1.5× as much to kill. Vindicators, husks, hounds and
-ravagers also have Strength I (+3 a hit); ranged mobs hit as in
-vanilla.
+it takes about 1.5× as much to kill. Vindicators, husks, hounds,
+ravagers, hoglins and brutes also have Strength I (+3 a hit); ranged
+mobs (and piglins, which may carry either a crossbow or a sword) hit as
+in vanilla.
+
+**Nether mobs.** Piglins, piglin brutes and hoglins are banned
+everywhere else in the pack, but the siege's own are let through (they
+carry the siege tag). Each gets `season:become_siege_mob`
+(`entities/piglin.json`, `piglin_brute.json`, `hoglin.json`), which
+means they:
+
+- don't zombify in the Overworld;
+- hunt players and iron golems from 48 blocks away, gold armour or not;
+- don't hunt each other, so piglins leave the hoglins alone, and hoglins
+  don't back away from piglins;
+- don't despawn, and brutes don't walk back to where they appeared.
+
+Their own events can bring vanilla targeting back (a piglin calming
+down, for one), so the siege re-applies it every 10 seconds. A piglin or
+hoglin that spawns as a baby is swapped for an adult. The ridden hoglin
+in waves 3–4 has a seat for one piglin, which siege hoglins get, the
+way the last wave's ravager carries a pillager. Nether mobs appear
+30–38 blocks out.
 
 Pillagers (including seekers) appear 36–44 blocks out. Everything else
 starts closer, since only pillagers have the pack's long-range
@@ -2201,7 +2231,9 @@ ravagers walk into the village like a vanilla raid. The last wave's
 ravager carries a pillager. A camel husk comes with a husk and a
 parched riding it (if it arrives alone, the pack seats them). The riders
 count as siege mobs; the camel doesn't, since without riders it's
-passive, and it's removed when the siege ends. Where
+passive, and it's removed when the siege ends. Mobs never
+appear on a roof: a spot with open air within 8 blocks under it (a
+house) is skipped. Where
 the wave's side has no ground (water) or isn't loaded, a mob appears on
 any side instead, and failing that 16–28 blocks out. If there's still
 nowhere (usually because nobody is near enough to keep that ground
@@ -2220,10 +2252,13 @@ seekers, and never toward players in creative or spectator.
 **No friendly fire.** In a vanilla raid, raiders don't hurt each other,
 but a siege isn't a real raid. So any damage a siege mob takes from
 another siege mob (a pillager's arrow, a witch's splash potion, a
-ravager) is put straight back, and pillagers don't turn on monsters
-(witches, husks, parched) that hit them. Vindicators, ravagers and
-witches use vanilla behaviour and may still swing back, but it does no
-harm.
+ravager) is put straight back. Siege mobs also never turn on each other:
+every siege mob type's `hurt_by_target` (the "fight back at whoever hit
+me" behaviour) skips attackers with the siege tag, `season:siege_mob`.
+That's in the pack's copies of `pillager`, `vindicator`,
+`evocation_illager`, `ravager`, `witch`, `husk`, `parched`, `stray`,
+`piglin`, `piglin_brute`, `hoglin` and `siege_hound`. Mobs outside a
+siege don't have the tag, so they behave as in vanilla.
 
 **The wave bar.** Like a vanilla raid, a bar at the top of the screen
 shows the wave ("Wave 3 of 10") and empties as its mobs die; between
@@ -2242,7 +2277,11 @@ return.
 
 **One wave at a time.** The next wave comes only when every mob of the
 current one is dead (camel husks without riders don't count), 10
-seconds after the last falls. To help find stragglers (Bedrock has no
+seconds after the last falls. That includes the vexes a siege evoker
+summons: they aren't on the wave bar, but the wave waits for them (they
+die off on their own within about two minutes), the flame columns mark
+them once the rest are dead, and any left go when the siege ends, on
+`wave <n>`, or with `end`. To help find stragglers (Bedrock has no
 glowing): with 3 or fewer left, a column of flame particles marks each
 one every second, and once a wave is a minute old chat lists where they
 are every 30 seconds. A mob stuck somewhere unreachable holds the siege

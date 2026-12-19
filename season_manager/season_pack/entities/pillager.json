@@ -42,10 +42,20 @@
       "minecraft:behavior.hurt_by_target": {
         "entity_types": {
           "filters": {
-            "operator": "!=",
-            "test": "is_family",
-            "subject": "other",
-            "value": "illager"
+            "all_of": [
+              {
+                "operator": "!=",
+                "test": "is_family",
+                "subject": "other",
+                "value": "illager"
+              },
+              {
+                "test": "has_tag",
+                "subject": "other",
+                "operator": "!=",
+                "value": "season:siege_mob"
+              }
+            ]
           },
           "max_dist": 64
         },
@@ -459,6 +469,12 @@
                   "test": "is_family",
                   "subject": "other",
                   "value": "season_dungeon"
+                },
+                {
+                  "test": "has_tag",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "season:siege_mob"
                 }
               ]
             },
@@ -534,6 +550,12 @@
                   "test": "is_family",
                   "subject": "other",
                   "value": "monster"
+                },
+                {
+                  "test": "has_tag",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "season:siege_mob"
                 }
               ]
             },
@@ -615,9 +637,19 @@
         "minecraft:behavior.hurt_by_target": {
           "entity_types": {
             "filters": {
-              "test": "is_family",
-              "subject": "other",
-              "value": "season_seal_anchor"
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "season_seal_anchor"
+                },
+                {
+                  "test": "has_tag",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "season:siege_mob"
+                }
+              ]
             }
           },
           "priority": 1
@@ -691,9 +723,19 @@
         "minecraft:behavior.hurt_by_target": {
           "entity_types": {
             "filters": {
-              "test": "is_family",
-              "subject": "other",
-              "value": "season_seal_exit"
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "season_seal_exit"
+                },
+                {
+                  "test": "has_tag",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "season:siege_mob"
+                }
+              ]
             }
           },
           "priority": 1

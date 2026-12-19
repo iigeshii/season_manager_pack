@@ -63,10 +63,16 @@ import { unlockVillageDishes, lockVillageDishes } from "./dishes.js";
 
 const OVERWORLD = "minecraft:overworld";
 const MARKER = "season:seal_marker";
-const MOB_TAG = "season:siege_mob";
+// Every siege mob carries this tag. The entity files' hurt_by_target
+// filters skip attackers that have it, so siege mobs never turn on each
+// other, and main.js lets banned mobs (piglins, brutes) with it stay.
+export const MOB_TAG = "season:siege_mob";
 // Camel husks: removed with the siege, but not counted as mobs left to
 // kill, since one whose riders are dead is passive and would hold up the end.
 const MOUNT_TAG = "season:siege_mount";
+// Vexes a siege evoker summons: a wave isn't cleared until they're gone
+// too, and they're removed with the siege. Not counted on the wave bar.
+const VEX_TAG = "season:siege_vex";
 const SEEKER_TAG = "season:siege_seeker";
 const START_TAG = "season:siege_start_pending";
 
@@ -115,6 +121,15 @@ const PENDING_WARN_TICKS = 600; // tell operators if mobs wait 30 s for a spot
 // down. "seeker" is a seal-seeker pillager; the rest are vanilla mobs.
 const W = (type, base, perPlayer = 0) => ({ type, base, perPlayer });
 const twice = (wave) => [wave, wave];
+
+// Nether mobs, the same in every village, in waves 1–6 only: they make the
+// early waves busier and the late ones stay as they were. A ridden hoglin
+// carries one of the wave's piglins (the base 2 includes it).
+const NETHER = [
+  [W("piglin", 2, 0.25), W("hoglin", 1)], // waves 1–2
+  [W("piglin", 1, 0.25), W("ridden_hoglin", 1)], // waves 3–4
+  [W("piglin", 2, 0.25), W("hoglin", 1), W("brute", 1)], // waves 5–6
+];
 const between = ([low, high]) => low + Math.floor(Math.random() * (high - low));
 
 const VILLAGES = {
@@ -135,9 +150,9 @@ const VILLAGES = {
     // grow with the group, so 4 players face about twice a raid. Seekers
     // aren't part of the waves: they come on their own timer (see Seekers). Totals per wave are in the README.
     waves: [
-      ...twice([W("pillager", 4), W("husk", 1, 0.5), W("parched", 0, 0.25)]),
-      ...twice([W("pillager", 3), W("vindicator", 2), W("husk", 1, 0.5), W("parched", 1, 0.25)]),
-      ...twice([W("pillager", 3), W("ravager", 1), W("husk", 1, 0.5), W("parched", 1, 0.25)]),
+      ...twice([W("pillager", 4), ...NETHER[0], W("husk", 1, 0.5), W("parched", 0, 0.25)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), ...NETHER[1], W("husk", 1, 0.5), W("parched", 1, 0.25)]),
+      ...twice([W("pillager", 3), W("ravager", 1), ...NETHER[2], W("husk", 1, 0.5), W("parched", 1, 0.25)]),
       ...twice([
         W("pillager", 4), W("vindicator", 1), W("witch", 3),
         W("husk", 2, 0.75), W("parched", 1, 0.5),
@@ -161,9 +176,9 @@ const VILLAGES = {
     // Twist: strays (the snowy skeleton), whose arrows slow you. They
     // take the desert undead's place, camel husk riders included.
     waves: [
-      ...twice([W("pillager", 4), W("stray", 1, 0.75)]),
-      ...twice([W("pillager", 3), W("vindicator", 2), W("stray", 2, 0.75)]),
-      ...twice([W("pillager", 3), W("ravager", 1), W("stray", 2, 0.75)]),
+      ...twice([W("pillager", 4), ...NETHER[0], W("stray", 1, 0.75)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), ...NETHER[1], W("stray", 2, 0.75)]),
+      ...twice([W("pillager", 3), W("ravager", 1), ...NETHER[2], W("stray", 2, 0.75)]),
       ...twice([W("pillager", 4), W("vindicator", 1), W("witch", 3), W("stray", 3, 1.25)]),
       ...twice([W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1), W("stray", 5, 1)]),
     ],
@@ -178,9 +193,9 @@ const VILLAGES = {
     // Twist: Pillager Hounds (entities/siege_hound.json), wolves that came
     // with the pillagers. Same numbers as the desert undead.
     waves: [
-      ...twice([W("pillager", 4), W("hound", 1, 0.75)]),
-      ...twice([W("pillager", 3), W("vindicator", 2), W("hound", 2, 0.75)]),
-      ...twice([W("pillager", 3), W("ravager", 1), W("hound", 2, 0.75)]),
+      ...twice([W("pillager", 4), ...NETHER[0], W("hound", 1, 0.75)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), ...NETHER[1], W("hound", 2, 0.75)]),
+      ...twice([W("pillager", 3), W("ravager", 1), ...NETHER[2], W("hound", 2, 0.75)]),
       ...twice([W("pillager", 4), W("vindicator", 1), W("witch", 3), W("hound", 3, 1.25)]),
       ...twice([W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1), W("hound", 5, 1)]),
     ],
@@ -196,9 +211,9 @@ const VILLAGES = {
     // out than usual. A ravager is worth about four smaller mobs, so they
     // come one per 4 players (two in waves 7–10), on top of the raid's own.
     waves: [
-      ...twice([W("pillager", 4), W("ravager", 0, 0.25)]),
-      ...twice([W("pillager", 3), W("vindicator", 2), W("ravager", 0, 0.25)]),
-      ...twice([W("pillager", 3), W("ravager", 1, 0.25)]),
+      ...twice([W("pillager", 4), ...NETHER[0], W("ravager", 0, 0.25)]),
+      ...twice([W("pillager", 3), W("vindicator", 2), ...NETHER[1], W("ravager", 0, 0.25)]),
+      ...twice([W("pillager", 3), W("ravager", 1, 0.25), ...NETHER[2]]),
       ...twice([W("pillager", 4), W("vindicator", 1), W("witch", 3), W("ravager", 1, 0.25)]),
       ...twice([W("pillager", 4), W("vindicator", 4), W("evoker", 1), W("ridden_ravager", 1), W("ravager", 1, 0.25)]),
     ],
@@ -209,11 +224,21 @@ const VILLAGES = {
 };
 
 // Wave types that aren't minecraft:<type>.
-const MOB_IDS = { hound: "season:siege_hound" };
+const MOB_IDS = { hound: "season:siege_hound", evoker: "minecraft:evocation_illager", brute: "minecraft:piglin_brute" };
 const MOB_NAMES = { hound: "§cPillager Hound" };
 // Undead that burn in daylight get Fire Resistance, so a daytime siege
 // doesn't kill them off.
 const BURNS_IN_SUN = new Set(["stray"]);
+// Nether mobs get season:become_siege_mob (entities/piglin.json,
+// piglin_brute.json, hoglin.json): no zombifying in the Overworld, no
+// hunting each other, players hunted from 48 blocks whatever they wear,
+// and no despawning. Their own events can bring vanilla targeting back
+// (a piglin calming down), so it's re-applied every NETHER_REAPPLY_LOOPS.
+const NETHER_TYPES = new Set(["piglin", "brute", "hoglin"]);
+const NETHER_EVENT = "season:become_siege_mob";
+const NETHER_REAPPLY_LOOPS = 40; // 10 s
+// A baby (piglins and hoglins sometimes spawn as one) is swapped for an adult.
+const NO_BABIES = new Set(["piglin", "hoglin"]);
 
 // For status. Plains (the Breaking Bread village) has no siege: its seal was taken in
 // Breaking Bread.
@@ -234,6 +259,11 @@ const SPAWN_DISTANCE = {
   husk: [22, 28],
   stray: [22, 28],
   hound: [30, 38], // they hunt from 48 blocks, and run
+  // Nether mobs hunt from 48 blocks too (their siege mode).
+  piglin: [30, 38],
+  brute: [30, 38],
+  hoglin: [30, 38],
+  ridden_hoglin: [30, 38],
   parched: [22, 28],
   // Unlike our pillagers, these use vanilla targeting (short range), so
   // they start closer in, at the village's outskirts.
@@ -248,7 +278,7 @@ const SPAWN_DISTANCE = {
 const RAID_EVENT_TYPES = new Set(["pillager", "vindicator", "evoker", "witch", "ravager"]);
 // Siege mobs are about 1.5× a vanilla raid's (see toughen()). Strength
 // only helps melee hits, so only these get it.
-const MELEE_TYPES = new Set(["vindicator", "husk", "ravager", "hound"]);
+const MELEE_TYPES = new Set(["vindicator", "husk", "ravager", "hound", "brute", "hoglin"]);
 
 let siege = null;
 let searching = false; // a bell search is under way
@@ -500,17 +530,31 @@ function surfaceAt(dimension, x, z, yHint, range = 24) {
   return undefined;
 }
 
-// A spawn spot on the given side, between rMin and rMax from the pedestal.
+// A standing spot on a roof (or any overhang): there's open air within
+// ROOF_DEPTH blocks under the block it stands on, as in a house. Natural
+// ground is solid that far down.
+const ROOF_DEPTH = 8;
+function onRoof(dimension, spot) {
+  for (let y = spot.y - 2; y >= spot.y - 1 - ROOF_DEPTH; y--) {
+    const id = getBlock(dimension, { x: spot.x, y, z: spot.z })?.typeId;
+    if (id === undefined) return false; // not loaded: can't tell
+    if (id === "minecraft:air" || id === "minecraft:cave_air") return true;
+  }
+  return false;
+}
+
+// A spawn spot on the given side, between rMin and rMax from the pedestal,
+// on the ground (never a roof).
 function spawnSpot(dimension, side, arcDegrees, [rMin, rMax]) {
   const p = siege.pedestal;
   const arc = (arcDegrees * Math.PI) / 180;
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < 24; attempt++) {
     const angle = side + (Math.random() - 0.5) * arc;
     const r = rMin + Math.random() * (rMax - rMin);
     const x = Math.floor(p.x + Math.cos(angle) * r);
     const z = Math.floor(p.z + Math.sin(angle) * r);
     const spot = surfaceAt(dimension, x, z, p.y);
-    if (spot) return centre(spot);
+    if (spot && !onRoof(dimension, spot)) return centre(spot);
   }
   return undefined;
 }
@@ -683,8 +727,6 @@ function begin(player, village, dimension, pedestal) {
     exitId: undefined,
     emptyTicks: 0,
     participants: new Set(),
-    respawn: undefined, // defenders' spawn point during the siege
-    respawnSet: new Set(), // player ids whose spawn point was moved
     villagersAtStart: countVillagers(dimension, pedestal),
     pending: [], // mob types still to place (see placePending)
     nextSeekerAt: Infinity, // when the next seal-seeker comes (set when wave 1 lands)
@@ -696,9 +738,6 @@ function begin(player, village, dimension, pedestal) {
     pendingWarned: false,
   };
   placeAnchor(dimension, sealPos);
-  const respawn = spawnSpot(dimension, Math.random() * Math.PI * 2, 360, [3, 6]);
-  siege.respawn = respawn ? floorPos(respawn) : undefined;
-  if (!siege.respawn) tellOperators("No clear spot by the pedestal for defenders' spawn point; spawn points are left alone.");
   setKeepInventory(true);
   persist();
 
@@ -707,7 +746,7 @@ function begin(player, village, dimension, pedestal) {
   tell(
     `§6The ${config.sealName} stands at ${posText(sealPos)}. §7Seal-seekers will come for it. ` +
       `If one gets out of the village with it, it's lost. First wave in ${FIRST_WAVE_TICKS / 20} seconds. ` +
-      `§aKeep inventory is on until the siege ends, and your spawn point is by the pedestal.`,
+      `§aKeep inventory is on until the siege ends.`,
   );
   tellOperators(`${player.name} started the ${config.name} siege; pedestal at ${posText(pedestal)}, ${siege.villagersAtStart} villagers.`);
 }
@@ -726,7 +765,7 @@ function spawnWave() {
     const count = base + Math.floor(perPlayer * scale);
     // A camel husk brings two riders (they're what's counted, not the
     // camel); a ridden ravager is two mobs.
-    siege.waveSize += count * (type === "camel_husk" || type === "ridden_ravager" ? 2 : 1);
+    siege.waveSize += count * (RIDDEN.has(type) ? 2 : 1);
     for (let i = 0; i < count; i++) {
       if (!placeMob(dimension, type)) siege.pending.push(type);
     }
@@ -745,6 +784,10 @@ function spawnWave() {
   tell(`§cWave ${siege.wave} of ${total} is coming ${config.approach} from the ${from}.`);
   horn();
 }
+
+// A camel husk brings two riders (counted; the camel isn't), a ridden
+// ravager or hoglin is two mobs.
+const RIDDEN = new Set(["camel_husk", "ridden_ravager", "ridden_hoglin"]);
 
 // The wave's side first; if that's water or not loaded, any side, then
 // closer in. False if there's nowhere to put it yet.
@@ -784,23 +827,30 @@ function spawnSiegeMob(dimension, type, spot) {
   // Once the seal is lost there's nothing to seek: seekers come as pillagers.
   if (type === "seeker" && siege.sealState === "lost") type = "pillager";
   const seeker = type === "seeker";
-  if (type === "ridden_ravager") {
-    // A ravager with a pillager on its back, as in a raid's last wave.
-    if (!spawnSiegeMob(dimension, "ravager", spot)) return false;
-    const ravager = lastSpawned;
+  if (type === "ridden_ravager" || type === "ridden_hoglin") {
+    // A ravager with a pillager on its back, as in a raid's last wave, or a
+    // hoglin with a piglin (hoglin.json gives siege hoglins the seat).
+    const [mountType, riderType] = type === "ridden_ravager" ? ["ravager", "pillager"] : ["hoglin", "piglin"];
+    if (!spawnSiegeMob(dimension, mountType, spot)) return false;
+    const mount = lastSpawned;
     system.runTimeout(() => {
-      if (!ravager.isValid() || !spawnSiegeMob(dimension, "pillager", ravager.location)) return;
+      if (!mount.isValid() || !spawnSiegeMob(dimension, riderType, mount.location)) return;
       try {
-        ravager.getComponent("minecraft:rideable")?.addRider(lastSpawned);
+        mount.getComponent("minecraft:rideable")?.addRider(lastSpawned);
       } catch {
-        // no seat: the pillager just walks
+        // no seat: the rider just walks
       }
     }, 2);
     return true;
   }
   let mob;
   try {
-    mob = dimension.spawnEntity(seeker ? "minecraft:pillager" : (MOB_IDS[type] ?? `minecraft:${type}`), spot);
+    const id = seeker ? "minecraft:pillager" : (MOB_IDS[type] ?? `minecraft:${type}`);
+    mob = dimension.spawnEntity(id, spot);
+    for (let tries = 0; NO_BABIES.has(type) && tries < 5 && mob.getComponent("minecraft:is_baby"); tries++) {
+      mob.remove();
+      mob = dimension.spawnEntity(id, spot);
+    }
     lastSpawned = mob;
   } catch (error) {
     // Ground not loaded: the mob waits and is tried again (placePending).
@@ -823,6 +873,7 @@ function spawnSiegeMob(dimension, type, spot) {
     }
   }
   if (type === "pillager") mob.triggerEvent("season:become_siege_raider");
+  if (NETHER_TYPES.has(type)) mob.triggerEvent(NETHER_EVENT);
   if (MOB_NAMES[type]) mob.nameTag = MOB_NAMES[type];
   if (seeker) {
     mob.addTag(SEEKER_TAG);
@@ -1103,10 +1154,11 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
 // In a vanilla raid, raiders don't hurt each other (a witch's splash
 // potion or a pillager's arrow spares fellow raiders), but a siege isn't a
 // real raid. So damage one siege mob takes from another (or from its
-// projectile or potion) is put straight back. Pillagers also don't turn on
-// monsters that hit them (entities/pillager.json); vindicators, ravagers
-// and witches use vanilla behaviour and may still swing back, harmlessly.
-const isSiegeMob = (e) => e?.isValid() && (e.hasTag(MOB_TAG) || e.hasTag(MOUNT_TAG));
+// projectile or potion) is put straight back. Pillagers and witches also
+// don't turn on illagers or monsters that hit them (entities/pillager.json,
+// entities/witch.json); vindicators and ravagers use vanilla behaviour and
+// may still swing back, harmlessly.
+const isSiegeMob = (e) => e?.isValid() && (e.hasTag(MOB_TAG) || e.hasTag(MOUNT_TAG) || e.hasTag(VEX_TAG));
 
 world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource, damage }) => {
   if (!siege || !isSiegeMob(hurtEntity)) return;
@@ -1125,6 +1177,7 @@ world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource, damage }) =>
 function removeSiegeEntities(dimension) {
   for (const mob of siegeMobs(dimension)) mob.remove();
   for (const mount of dimension.getEntities({ tags: [MOUNT_TAG] })) mount.remove();
+  for (const vex of dimension.getEntities({ tags: [VEX_TAG] })) vex.remove();
   for (const marker of dimension.getEntities({ type: MARKER })) marker.remove();
 }
 
@@ -1148,6 +1201,7 @@ function finish(byAdmin) {
 
   // Camel husks left without riders go with the siege.
   for (const mount of dimension.getEntities({ tags: [MOUNT_TAG] })) mount.remove();
+  for (const vex of dimension.getEntities({ tags: [VEX_TAG] })) vex.remove();
 
   const lost = siege.sealState === "lost";
   if (!lost) {
@@ -1210,41 +1264,21 @@ function cancel() {
   endSiegeRules();
 }
 
-// ── Keep inventory and spawn points ─────────
-// While a siege runs, the keepinventory game rule is on, and each defender's
-// spawn point is moved next to the pedestal the first time they come within
-// PRESENCE_RADIUS. When it ends, however it ends (saved, lost, abandoned,
-// cancelled, or stopped by a reload), keepinventory goes off and everyone's
-// spawn point goes back; anyone offline then gets theirs back when they
-// next join. Someone who set a new spawn point during the siege (slept in
-// a bed) keeps that one.
+// ── Keep inventory ──────────────────────────
+// While a siege runs, the keepinventory game rule is on. When it ends,
+// however it ends (saved, lost, abandoned, cancelled, or stopped by a
+// reload), it goes off. Spawn points are left alone: defenders use beds as
+// usual.
+//
+// Earlier versions moved defenders' spawn points to the pedestal and kept
+// the old one in SPAWN_BACKUP; restoreRespawn still puts any such spawn
+// point back (unless the player has slept in a bed since).
 
 function setKeepInventory(on) {
   try {
     overworld().runCommand(`gamerule keepinventory ${on}`);
   } catch (error) {
     console.warn(`[Siege] couldn't set keepinventory ${on}: ${error}`);
-  }
-}
-
-function claimRespawn(player) {
-  if (!siege.respawn || siege.respawnSet.has(player.id)) return;
-  siege.respawnSet.add(player.id);
-  try {
-    if (player.getDynamicProperty(SPAWN_BACKUP) === undefined) {
-      const before = player.getSpawnPoint();
-      player.setDynamicProperty(
-        SPAWN_BACKUP,
-        JSON.stringify({
-          before: before ? { x: before.x, y: before.y, z: before.z, dim: before.dimension.id } : null,
-          siege: siege.respawn,
-        }),
-      );
-    }
-    player.setSpawnPoint({ dimension: overworld(), ...siege.respawn });
-    player.sendMessage("§7Your spawn point is by the pedestal until the siege ends.");
-  } catch (error) {
-    console.warn(`[Siege] couldn't move ${player.name}'s spawn point: ${error}`);
   }
 }
 
@@ -1480,6 +1514,18 @@ function canBeHunted(player) {
   return canTouch(player) && !isCreative(player);
 }
 
+const NETHER_IDS = new Set(["minecraft:piglin", "minecraft:piglin_brute", "minecraft:hoglin"]);
+function reapplyNether(mobs) {
+  for (const mob of mobs) {
+    if (!NETHER_IDS.has(mob.typeId)) continue;
+    try {
+      mob.triggerEvent(NETHER_EVENT);
+    } catch {
+      // gone
+    }
+  }
+}
+
 function rally(dimension, mobs, near) {
   const targets = near.filter(canBeHunted);
   if (!targets.length) return;
@@ -1539,7 +1585,6 @@ system.runInterval(() => {
   const near = playersNear(here);
   for (const player of near) {
     siege.participants.add(player.name);
-    claimRespawn(player);
   }
   siege.emptyTicks = near.length ? 0 : siege.emptyTicks + LOOP_TICKS;
   if (siege.emptyTicks >= ABANDON_TICKS) return abandon();
@@ -1579,21 +1624,25 @@ system.runInterval(() => {
   // thief carrying the seal does: it's no longer tagged a seeker).
   const waveMobs = mobs.filter((m) => !m.hasTag(SEEKER_TAG));
   const alive = waveMobs.length;
+  const vexes = dimension.getEntities({ tags: [VEX_TAG] });
   if (alive > 0 && alive <= LAST_FEW) markStragglers(dimension, waveMobs);
+  else if (alive === 0 && vexes.length) markStragglers(dimension, vexes);
   if (loops % 20 === 0) rally(dimension, mobs, near);
+  if (loops % NETHER_REAPPLY_LOOPS === 0) reapplyNether(mobs);
   updateBar(dimension, alive);
-  const lastWaveCleared = siege.wave >= total && alive === 0 && !siege.pending.length;
+  const lastWaveCleared = siege.wave >= total && alive === 0 && !vexes.length && !siege.pending.length;
   tickSeekers(dimension, lastWaveCleared);
   if (siege.pending.length) return; // the wave isn't all in yet
   if (siege.wave < total) {
-    // The next wave comes only once every mob of this one is dead.
-    if (siege.wave > 0 && !siege.breakCalled && alive === 0) {
+    // The next wave comes only once every mob of this one is dead, its
+    // evokers' vexes included.
+    if (siege.wave > 0 && !siege.breakCalled && alive === 0 && !vexes.length) {
       siege.breakCalled = true;
       siege.nextWaveAt = now() + WAVE_BREAK_TICKS;
       tell(`§eWave ${siege.wave} of ${total} cleared! The next wave arrives in ${WAVE_BREAK_TICKS / 20} seconds.`);
     }
     if (now() >= siege.nextWaveAt) spawnWave();
-  } else if (mobs.length === 0) {
+  } else if (mobs.length === 0 && !vexes.length) {
     // Last wave cleared and no seekers left about.
     finish(false);
   }
@@ -1663,7 +1712,19 @@ world.beforeEvents.playerPlaceBlock?.subscribe((event) => {
 // Siege mobs and markers that load with no siege running are leftovers.
 world.afterEvents.entityLoad.subscribe(({ entity }) => {
   if (siege || !entity.isValid()) return;
-  if (entity.typeId === MARKER || entity.hasTag(MOB_TAG) || entity.hasTag(MOUNT_TAG)) entity.remove();
+  if (entity.typeId === MARKER || entity.hasTag(MOB_TAG) || entity.hasTag(MOUNT_TAG) || entity.hasTag(VEX_TAG)) entity.remove();
+});
+
+// A vex that appears next to a siege evoker is one it summoned.
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (!siege || entity.typeId !== "minecraft:vex" || !entity.isValid()) return;
+  const evokers = entity.dimension.getEntities({
+    type: "minecraft:evocation_illager",
+    tags: [MOB_TAG],
+    location: entity.location,
+    maxDistance: 8,
+  });
+  if (evokers.length) entity.addTag(VEX_TAG);
 });
 
 system.runTimeout(() => {
@@ -1702,9 +1763,10 @@ function status() {
   if (siege) {
     const dimension = overworld();
     const mobs = siegeMobs(dimension);
+    const vexCount = dimension.getEntities({ tags: [VEX_TAG] }).length;
     lines.push(
       `§6Running: ${siege.config.name}§7, wave ${siege.wave} of ${siege.config.waves.length} spawned, ` +
-        `${mobs.length} siege mobs left${siege.pending.length ? ` (${siege.pending.length} more waiting for a spot)` : ""}, seal ${siege.sealState}${siege.sealPos && siege.sealState !== "lost" ? ` at ${posText(siege.sealPos)}` : ""}.`,
+        `${mobs.length} siege mobs left${vexCount ? ` (and ${vexCount} vexes)` : ""}${siege.pending.length ? ` (${siege.pending.length} more waiting for a spot)` : ""}, seal ${siege.sealState}${siege.sealPos && siege.sealState !== "lost" ? ` at ${posText(siege.sealPos)}` : ""}.`,
     );
     for (const mob of mobs.slice(0, 6)) lines.push(`§7  ${mob.typeId.replace("minecraft:", "")} at ${posText(mob.location)}`);
   }
@@ -1728,6 +1790,7 @@ function jumpToWave(n) {
   }
   for (const mob of siegeMobs(dimension)) mob.remove();
   for (const mount of dimension.getEntities({ tags: [MOUNT_TAG] })) mount.remove();
+  for (const vex of dimension.getEntities({ tags: [VEX_TAG] })) vex.remove();
   siege.pending = [];
   siege.pry = undefined;
   if (siege.sealState !== "lost") placeAnchor(dimension, siege.sealPos);
