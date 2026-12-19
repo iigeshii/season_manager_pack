@@ -2207,6 +2207,15 @@ ravagers, hoglins and brutes also have Strength I (+3 a hit); ranged
 mobs (and piglins, which may carry either a crossbow or a sword) hit as
 in vanilla.
 
+**Enchanted weapons.** About 1 in 4 siege mobs that can carry one gets
+its own weapon enchanted, the vanilla way: **Punch** on a stray's or
+parched's bow, **Knockback** on a piglin's gold sword or a husk's iron
+sword (when it spawned with one). Level I twice as often as II. The
+weapon is swapped for the same item, enchanted, from
+`loot_tables/siege/` (`/loot replace`), so it glints, and drops as
+normal for that mob. Pillagers' crossbows and vindicators' axes can't
+take Punch or Knockback in vanilla, so they're left as they are.
+
 **Nether mobs.** Piglins, piglin brutes and hoglins are banned
 everywhere else in the pack, but the siege's own are let through (they
 carry the siege tag). Each gets `season:become_siege_mob`

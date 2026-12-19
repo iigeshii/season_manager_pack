@@ -884,6 +884,7 @@ function spawnSiegeMob(dimension, type, spot) {
     mob.addEffect("speed", EFFECT_TICKS, { amplifier: 0, showParticles: false });
   }
   toughen(mob, type);
+  if (!seeker) enchantWeapon(mob);
   // Seekers lose their crossbow a moment later, after their spawn equipment.
   if (seeker) {
     system.runTimeout(() => {
@@ -945,7 +946,37 @@ function mountRiders(dimension, camel) {
     if (!rider.isValid() || rider.hasTag(MOB_TAG)) continue;
     rider.addTag(MOB_TAG);
     toughen(rider, rider.typeId.replace("minecraft:", ""));
+    enchantWeapon(rider);
   }
+}
+
+// Now and then a siege mob's own weapon is enchanted, the vanilla way:
+// Punch on a stray's or parched's bow, Knockback on a piglin's gold sword
+// or a husk's iron sword (when it has one). Pillagers' crossbows and
+// vindicators' axes can't take either, so they're left alone. Done 2 ticks
+// after the spawn, once the mob has its own gear; the weapon is swapped
+// for the same item, enchanted (loot_tables/siege/), only if it's holding
+// that item. Level I twice as often as II.
+const WEAPON_ENCHANT_CHANCE = 0.25;
+const WEAPON_ENCHANTS = {
+  "minecraft:stray": { item: "bow", table: "siege/punch_bow" },
+  "minecraft:parched": { item: "bow", table: "siege/punch_bow" },
+  "minecraft:piglin": { item: "golden_sword", table: "siege/knockback_golden_sword" },
+  "minecraft:husk": { item: "iron_sword", table: "siege/knockback_iron_sword" },
+};
+function enchantWeapon(mob) {
+  const weapon = WEAPON_ENCHANTS[mob.typeId];
+  if (!weapon || Math.random() >= WEAPON_ENCHANT_CHANCE) return;
+  system.runTimeout(() => {
+    try {
+      if (!mob.isValid()) return;
+      mob.runCommand(
+        `execute if entity @s[hasitem={item=${weapon.item},location=slot.weapon.mainhand}] run loot replace entity @s slot.weapon.mainhand 0 loot "${weapon.table}"`,
+      );
+    } catch (error) {
+      console.warn(`[Siege] couldn't enchant ${mob.typeId}'s weapon: ${error}`);
+    }
+  }, 2);
 }
 
 function siegeMobs(dimension) {
