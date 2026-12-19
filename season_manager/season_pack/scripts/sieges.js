@@ -101,14 +101,16 @@ const FIRST_WAVE_TICKS = 200; // 10 s after the start
 const WAVE_BREAK_TICKS = 200; // 10 s after a wave is cleared, the next comes
 const RALLY_DISTANCE = 16; // a siege mob farther than this from every defender gets provoked
 const RALLY_EVERY_TICKS = 600; // at most once every 30 s per mob
-// Seal-seekers come faster as the siege goes on: from wave `from`, one
-// every gap[0]–gap[1] ticks at random, with at most `atOnce` about.
+// Seal-seekers come faster as the siege goes on: from wave `from`, a
+// release every gap[0]–gap[1] ticks at random, with at most `atOnce`
+// about. A release is a pair (two side by side, from the same direction)
+// with chance `pair`, if there's room under `atOnce` for both.
 const SEEKER_PACE = [
-  { from: 1, gap: [600, 1200], atOnce: 2 }, // waves 1–3: every 30–60 s
-  { from: 4, gap: [400, 900], atOnce: 2 }, // waves 4–7: every 20–45 s
-  { from: 8, gap: [300, 600], atOnce: 2 }, // waves 8–10: every 15–30 s
+  { from: 1, gap: [400, 800], atOnce: 3, pair: 0.25 }, // waves 1–3: every 20–40 s
+  { from: 4, gap: [300, 600], atOnce: 3, pair: 0.35 }, // waves 4–7: every 15–30 s
+  { from: 8, gap: [200, 400], atOnce: 3, pair: 0.5 }, // waves 8–10: every 10–20 s
 ];
-const FIRST_SEEKER_TICKS = [400, 800]; // the first 20–40 s after wave 1 lands
+const FIRST_SEEKER_TICKS = [300, 600]; // the first 15–30 s after wave 1 lands
 const LAST_FEW = 3; // this few left: each is marked with particles
 const STRAGGLERS_AFTER_TICKS = 1200; // a wave older than 60 s...
 const STRAGGLERS_EVERY_LOOPS = 120; // ...has its last few's positions told every 30 s
@@ -962,7 +964,8 @@ const seekerPace = () => SEEKER_PACE.filter((p) => siege.wave >= p.from).pop() ?
 function tickSeekers(dimension, lastWaveCleared) {
   if (siege.sealState === "lost" || lastWaveCleared || now() < siege.nextSeekerAt) return;
   const pace = seekerPace();
-  if (dimension.getEntities({ tags: [SEEKER_TAG] }).length >= pace.atOnce) {
+  const about = dimension.getEntities({ tags: [SEEKER_TAG] }).length;
+  if (about >= pace.atOnce) {
     siege.nextSeekerAt = now() + Math.floor(between(pace.gap) / 2); // try again a bit later
     return;
   }
@@ -972,7 +975,14 @@ function tickSeekers(dimension, lastWaveCleared) {
   if (!spot || !spawnSiegeMob(dimension, "seeker", spot)) return; // nowhere yet: tried again next loop
   siege.nextSeekerAt = now() + between(pace.gap);
   const from = Math.atan2(spot.z - siege.pedestal.z - 0.5, spot.x - siege.pedestal.x - 0.5);
-  tell(`§6A Seal-seeker slips in from the ${directionName(from)}!`);
+  // Sometimes a second one comes with it, a few blocks over.
+  let pair = false;
+  if (about + 2 <= pace.atOnce && Math.random() < pace.pair) {
+    const r = Math.hypot(spot.x - siege.pedestal.x - 0.5, spot.z - siege.pedestal.z - 0.5);
+    const beside = spawnSpot(dimension, from, 15, [Math.max(1, r - 2), r + 2]);
+    pair = beside !== undefined && spawnSiegeMob(dimension, "seeker", beside);
+  }
+  tell(pair ? `§6Two Seal-seekers slip in from the ${directionName(from)}!` : `§6A Seal-seeker slips in from the ${directionName(from)}!`);
 }
 
 // ── The seal ────────────────────────────────
@@ -1358,21 +1368,31 @@ function replaceVillagers(dimension) {
 function giveToken(player) {
   const container = player.getComponent("minecraft:inventory")?.container;
   const left = container?.addItem(new ItemStack(TOKEN_ID, 1));
-  // A full inventory: it drops at their feet.
-  if (left || !container) player.dimension.spawnItem(new ItemStack(TOKEN_ID, 1), player.location);
   player.playSound("random.levelup");
   player.sendMessage("§aThe Overseer rewards the village's defenders: you receive an §eOverseer's Favor§a.");
+  // A full inventory: it drops at their feet.
+  if (left || !container) {
+    player.dimension.spawnItem(new ItemStack(TOKEN_ID, 1), player.location);
+    player.sendMessage("§eYour inventory is full: the Overseer's Favor dropped at your feet. Pick it up!");
+    return "dropped";
+  }
+  return "given";
 }
 
 function rewardDefenders(dimension) {
   const config = siege.config;
   const owed = readJson(OWED_PROPERTY, {});
+  const report = [];
   for (const name of siege.participants) {
     const player = world.getPlayers({ name })[0];
-    if (player) giveToken(player);
-    else owed[name] = (owed[name] ?? 0) + 1;
+    if (player) report.push(giveToken(player) === "dropped" ? `${name} (dropped: inventory full)` : name);
+    else {
+      owed[name] = (owed[name] ?? 0) + 1;
+      report.push(`${name} (offline: on next join)`);
+    }
   }
   writeJson(OWED_PROPERTY, Object.keys(owed).length ? owed : undefined);
+  tellOperators(`Overseer's Favor given to: ${report.join(", ") || "nobody"}.`);
 
   if (siege.participants.size === 0) return; // nobody to give prizes to
   const chest = placePrizeChest(dimension);

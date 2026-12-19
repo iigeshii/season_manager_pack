@@ -596,6 +596,11 @@ reverse; these fill that gap.
   2 Stone (plain `minecraft:stone`, not cobblestone), 1 Stick, 3 Gold
   Ingots and 1 Redstone Dust make 1 Bell. It shows in the recipe book
   once you hold a Gold Ingot.
+- **`newhaven_saddle_salvage.json`** — a way to use up spare saddles: 1
+  Saddle on a crafting table gives back 1 Leather and 1 Iron Nugget
+  (`newhaven:saddle_salvage`). That's less than a saddle costs to craft
+  (3 Leather + 1 Iron Ingot), so it can't be used to make anything out of
+  nothing. It shows in the recipe book once you hold a Saddle.
 
 ### Swapped-ingredient recipes
 
@@ -2293,14 +2298,16 @@ up; `status` shows where it is, and `end` finishes the siege.
   walk to the seal (they're aiming at an invisible marker on it,
   `season:seal_marker`).
 - **They come on their own timer, not with the waves**, so they can't
-  all be picked off as a wave lands. From 20–40 seconds after wave 1,
-  one slips in at random from a random side, through the waves and the
-  breaks between them, faster as the siege goes on: every 30–60 seconds
-  in waves 1–3, every 20–45 seconds in waves 4–7 and every 15–30 seconds
-  in waves 8–10. Never more than 2 about at once: while 2 are, the next
-  one waits.
-  Chat says where it's coming from ("A Seal-seeker slips in from the
-  north-east!"). They don't count toward clearing a wave (a thief
+  all be picked off as a wave lands. From 15–30 seconds after wave 1,
+  they slip in at random from a random side, through the waves and the
+  breaks between them, faster as the siege goes on: every 20–40 seconds
+  in waves 1–3, every 15–30 seconds in waves 4–7 and every 10–20 seconds
+  in waves 8–10. Sometimes two come together, side by side from the same
+  direction: a 25% chance in waves 1–3, 35% in waves 4–7 and 50% in waves
+  8–10. Never more than 3 about at once: while 3 are, the next one waits,
+  and a pair only comes if there's room for both.
+  Chat says where they're coming from ("A Seal-seeker slips in from the
+  north-east!", or "Two Seal-seekers slip in …"). They don't count toward clearing a wave (a thief
   carrying the seal does), but the siege doesn't end while one is still
   about. They stop once the seal is lost, and once the last wave is
   cleared.
@@ -2342,8 +2349,10 @@ up; `status` shows where it is, and `end` finishes the siege.
   not when abandoned or cancelled):
   - Every defender (anyone within 64 blocks of the pedestal during the
     siege) gets an **Overseer's Favor** (`newhaven:wyatt_token`). With a
-    full inventory it drops at their feet; a defender who was offline at
-    the end gets it when they next join.
+    full inventory it drops at their feet, and they're told so; a
+    defender who was offline at the end gets it when they next join.
+    Operators get a chat line listing who got one (and whose dropped or
+    is waiting for them to join).
   - A **prize chest** appears next to the pedestal. Opening it shows the
     same prize menu as the [Mending Rescue](#mending-rescue-event)
     chests (a diamond tool or armour piece, 3 totems, a max-level
