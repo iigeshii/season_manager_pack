@@ -505,8 +505,10 @@ Quartz Block itself, and anything crafted purely from a Quartz Block
 Smooth Quartz and its stairs/slabs) are deliberately left alone — none of
 those recipes need raw quartz as an ingredient, only the block, so once
 the Nether's open and quartz ore is minable, all of that stays craftable.
-Comparator, Daylight Detector, and Observer are the only three recipes
+Comparator, Daylight Detector, and Observer are the only redstone recipes
 that need the raw item itself, which is why they're the ones locked.
+Diorite and Granite also take raw quartz, but they're decoration, so
+they're left open.
 
 Note on shape: crafting-table grids cap out at 3x3 — a shaped recipe
 can't be wider or taller than that, full stop, so widening a pattern to
@@ -760,6 +762,17 @@ faster `minecraft:behavior.ranged_attack`, added via a custom event
 fired only on the tagged guard Skeletons after they spawn. This doesn't
 affect any other Skeleton in the world — only ones tagged
 `season:elite_guard`.
+
+`entities/zombie.json` and `entities/skeleton.json` replace the vanilla
+mob entirely, so anything Mojang adds to those mobs later is lost until
+the copy is refreshed. Both were rebuilt in v2.0.199 from Mojang's
+bedrock-samples 1.26.70 (comments stripped) with only the `season:`
+component groups and events added on top. That brought back zombies
+(and husks, which become zombies first) turning into Frostbites in
+powder snow, freezing immunity for both mobs, leather armor stopping
+both conversions, and drowned keeping the zombie's gear. When Mojang
+changes these mobs again, re-copy the vanilla file and re-add every
+`season:` group and event.
 
 All the event's mobs — the Elite Zombie and both guard types — share a
 `season_elite` type family and three coordinated tuning changes, applied
@@ -1220,7 +1233,9 @@ brutes. That event is defined in
 [`entities/pillager.json`](season_manager/season_pack/entities/pillager.json),
 [`piglin.json`](season_manager/season_pack/entities/piglin.json) and
 [`piglin_brute.json`](season_manager/season_pack/entities/piglin_brute.json)
-— Mojang's vanilla files (bedrock-samples 1.26.60, comments stripped)
+— Mojang's vanilla files (bedrock-samples 1.26.70 for pillager and
+piglin, rebuilt in v2.0.199; piglin brute is unchanged since 1.26.0;
+comments stripped)
 plus one `season:dungeon_mob` component group (originals in
 `original_loot/entities/`), the same approach as the
 Elite Zombie's guards: the mob joins a `season_dungeon` family, takes no

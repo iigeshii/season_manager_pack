@@ -1,5 +1,5 @@
 {
-  "format_version": "1.26.20",
+  "format_version": "1.26.70",
   "minecraft:entity": {
     "description": {
       "identifier": "minecraft:zombie",
@@ -153,12 +153,28 @@
       "minecraft:environment_sensor": {
         "triggers": [
           {
-            "event": "minecraft:start_transforming",
+            "event": "minecraft:start_transforming_into_drowned",
             "filters": {
               "test": "is_underwater"
             }
           },
-          // Keep these the same for each "minecraft:environment_sensor".
+          {
+            "event": "minecraft:start_transforming_into_frostbite",
+            "filters": {
+              "all_of": [
+                {
+                  "test": "in_block",
+                  "value": "minecraft:powder_snow"
+                },
+                {
+                  "test": "has_equipment_tag",
+                  "domain": "armor",
+                  "operator": "not",
+                  "value": "minecraft:leather_tier"
+                }
+              ]
+            }
+          },
           {
             "event": "minecraft:on_start_riding_zombie_horse",
             "filters": {
@@ -197,9 +213,16 @@
         "excluded_items": [
           {
             "item": "minecraft:banner:15"
+          },
+          {
+            "item": "minecraft:wolf_armor"
+          },
+          {
+            "tags": "q.any_tag('minecraft:horse_armor', 'minecraft:nautilus_armor')"
           }
         ]
       },
+      "minecraft:freezing_immune": {},
       "minecraft:health": {
         "max": 20,
         "value": 20
@@ -217,6 +240,11 @@
       },
       "minecraft:is_hidden_when_invisible": {},
       "minecraft:jump.static": {},
+      "minecraft:mob_effect_immunity": {
+        "mob_effects": [
+          "freezing"
+        ]
+      },
       "minecraft:movement.basic": {},
       "minecraft:nameable": {},
       "minecraft:navigation.walk": {
@@ -231,10 +259,8 @@
         }
       },
       "minecraft:physics": {},
-      "minecraft:pushable_by_entity": {
-      },
-      "minecraft:pushable_by_block": {
-      },
+      "minecraft:pushable_by_entity": {},
+      "minecraft:pushable_by_block": {},
       "minecraft:rotation_locked_to_vehicle": {},
       "minecraft:shareables": {
         "items": [
@@ -528,171 +554,12 @@
       }
     },
     "component_groups": {
-      "minecraft:not_on_zombie_horse": {
-        "minecraft:behavior.use_kinetic_weapon": {
-          "approach_distance": 10,
-          "reposition_distance": {
-            "min": 6,
-            "max": 7
-          },
-          "cooldown_distance": {
-            "min": 9,
-            "max": 11
-          },
-          "weapon_reach_multiplier": 0.5,
-          "weapon_min_speed_multiplier": 0.2,
-          "hijack_mount_navigation": true,
-          "track_target": true,
-          "priority": 3
-        }
-      },
       "minecraft:can_break_doors": {
         "minecraft:annotation.break_door": {}
-      },
-      "minecraft:on_zombie_horse": {
-        "minecraft:behavior.use_kinetic_weapon": {
-          "approach_distance": 12,
-          "reposition_distance": {
-            "min": 8,
-            "max": 9
-          },
-          "reposition_speed_multiplier": 1.4,
-          "cooldown_distance": {
-            "min": 11,
-            "max": 13
-          },
-          "cooldown_speed_multiplier": 1.4,
-          "weapon_reach_multiplier": 0.5,
-          "weapon_min_speed_multiplier": 0.2,
-          "hijack_mount_navigation": true,
-          "speed_multiplier": 1.4,
-          "track_target": true,
-          "priority": 3
-        }
       },
       "minecraft:can_have_equipment": {
         "minecraft:equipment": {
           "table": "loot_tables/entities/zombie_equipment.json"
-        }
-      },
-      "minecraft:convert_to_baby_drowned": {
-        "minecraft:is_shaking": {},
-        "minecraft:transformation": {
-          "delay": {
-            "value": 15
-          },
-          "drop_equipment": true,
-          "into": "minecraft:drowned<minecraft:as_baby>",
-          "transformation_sound": "convert_to_drowned"
-        }
-      },
-      "minecraft:look_to_start_drowned_transformation": {
-        "minecraft:environment_sensor": {
-          "triggers": [
-            {
-              "event": "minecraft:start_transforming",
-              "filters": {
-                "test": "is_underwater"
-              }
-            },
-            // Keep these the same for each "minecraft:environment_sensor".
-            {
-              "event": "minecraft:on_start_riding_zombie_horse",
-              "filters": {
-                "all_of": [
-                  {
-                    "test": "is_vehicle_family",
-                    "value": "zombiehorse"
-                  },
-                  {
-                    "domain": "minecraft:is_riding_zombie_horse",
-                    "test": "bool_property",
-                    "value": false
-                  }
-                ]
-              }
-            },
-            {
-              "event": "minecraft:on_stop_riding_zombie_horse",
-              "filters": {
-                "all_of": [
-                  {
-                    "operator": "not",
-                    "test": "is_vehicle_family",
-                    "value": "zombiehorse"
-                  },
-                  {
-                    "domain": "minecraft:is_riding_zombie_horse",
-                    "test": "bool_property"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      },
-      "minecraft:convert_to_drowned": {
-        "minecraft:is_shaking": {},
-        "minecraft:transformation": {
-          "delay": {
-            "value": 15
-          },
-          "drop_equipment": true,
-          "into": "minecraft:drowned<minecraft:as_adult>",
-          "transformation_sound": "convert_to_drowned"
-        }
-      },
-      "minecraft:start_drowned_transformation": {
-        "minecraft:environment_sensor": {
-          "triggers": [
-            {
-              "event": "minecraft:stop_transforming",
-              "filters": {
-                "test": "is_underwater",
-                "value": false
-              }
-            },
-            // Keep these the same for each "minecraft:environment_sensor".
-            {
-              "event": "minecraft:on_start_riding_zombie_horse",
-              "filters": {
-                "all_of": [
-                  {
-                    "test": "is_vehicle_family",
-                    "value": "zombiehorse"
-                  },
-                  {
-                    "domain": "minecraft:is_riding_zombie_horse",
-                    "test": "bool_property",
-                    "value": false
-                  }
-                ]
-              }
-            },
-            {
-              "event": "minecraft:on_stop_riding_zombie_horse",
-              "filters": {
-                "all_of": [
-                  {
-                    "operator": "not",
-                    "test": "is_vehicle_family",
-                    "value": "zombiehorse"
-                  },
-                  {
-                    "domain": "minecraft:is_riding_zombie_horse",
-                    "test": "bool_property"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "minecraft:timer": {
-          "looping": false,
-          "time": 30,
-          "time_down_event": {
-            "event": "minecraft:convert_to_drowned"
-          }
         }
       },
       "minecraft:zombie_adult": {
@@ -713,14 +580,16 @@
             "baby_undead"
           ],
           "seat_count": 1,
-          "seats": {
-            "lock_rider_rotation": 0,
-            "position": [
-              0,
-              1.175,
-              -0.35
-            ]
-          }
+          "seats": [
+            {
+              "lock_rider_rotation": 0,
+              "position": [
+                0,
+                1.175,
+                -0.35
+              ]
+            }
+          ]
         },
         "minecraft:collision_box": {
           "height": 1.9,
@@ -739,8 +608,8 @@
           "value": 0.5
         },
         "minecraft:collision_box": {
-          "height": 1.96, // 0.98/0.5
-          "width": 0.98   // 0.49/0.5
+          "height": 1.96,
+          "width": 0.98
         },
         "minecraft:type_family": {
           "family": [
@@ -782,6 +651,278 @@
             "undead",
             "monster",
             "mob"
+          ]
+        }
+      },
+      "minecraft:on_zombie_horse": {
+        "minecraft:behavior.use_kinetic_weapon": {
+          "approach_distance": 12,
+          "reposition_distance": {
+            "min": 8,
+            "max": 9
+          },
+          "reposition_speed_multiplier": 1.4,
+          "cooldown_distance": {
+            "min": 11,
+            "max": 13
+          },
+          "cooldown_speed_multiplier": 1.4,
+          "weapon_reach_multiplier": 0.5,
+          "weapon_min_speed_multiplier": 0.2,
+          "hijack_mount_navigation": true,
+          "speed_multiplier": 1.4,
+          "track_target": true,
+          "priority": 3
+        }
+      },
+      "minecraft:not_on_zombie_horse": {
+        "minecraft:behavior.use_kinetic_weapon": {
+          "approach_distance": 10,
+          "reposition_distance": {
+            "min": 6,
+            "max": 7
+          },
+          "cooldown_distance": {
+            "min": 9,
+            "max": 11
+          },
+          "weapon_reach_multiplier": 0.5,
+          "weapon_min_speed_multiplier": 0.2,
+          "hijack_mount_navigation": true,
+          "track_target": true,
+          "priority": 3
+        }
+      },
+      "minecraft:look_to_start_transformations": {
+        "minecraft:environment_sensor": {
+          "triggers": [
+            {
+              "event": "minecraft:start_transforming_into_drowned",
+              "filters": {
+                "test": "is_underwater"
+              }
+            },
+            {
+              "event": "minecraft:start_transforming_into_frostbite",
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "in_block",
+                    "value": "minecraft:powder_snow"
+                  },
+                  {
+                    "test": "has_equipment_tag",
+                    "domain": "armor",
+                    "operator": "not",
+                    "value": "minecraft:leather_tier"
+                  }
+                ]
+              }
+            },
+            {
+              "event": "minecraft:on_start_riding_zombie_horse",
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_vehicle_family",
+                    "value": "zombiehorse"
+                  },
+                  {
+                    "domain": "minecraft:is_riding_zombie_horse",
+                    "test": "bool_property",
+                    "value": false
+                  }
+                ]
+              }
+            },
+            {
+              "event": "minecraft:on_stop_riding_zombie_horse",
+              "filters": {
+                "all_of": [
+                  {
+                    "operator": "not",
+                    "test": "is_vehicle_family",
+                    "value": "zombiehorse"
+                  },
+                  {
+                    "domain": "minecraft:is_riding_zombie_horse",
+                    "test": "bool_property"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "minecraft:start_drowned_transformation": {
+        "minecraft:environment_sensor": {
+          "triggers": [
+            {
+              "event": "minecraft:stop_transforming",
+              "filters": {
+                "test": "is_underwater",
+                "value": false
+              }
+            },
+            {
+              "event": "minecraft:on_start_riding_zombie_horse",
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_vehicle_family",
+                    "value": "zombiehorse"
+                  },
+                  {
+                    "domain": "minecraft:is_riding_zombie_horse",
+                    "test": "bool_property",
+                    "value": false
+                  }
+                ]
+              }
+            },
+            {
+              "event": "minecraft:on_stop_riding_zombie_horse",
+              "filters": {
+                "all_of": [
+                  {
+                    "operator": "not",
+                    "test": "is_vehicle_family",
+                    "value": "zombiehorse"
+                  },
+                  {
+                    "domain": "minecraft:is_riding_zombie_horse",
+                    "test": "bool_property"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "minecraft:timer": {
+          "looping": false,
+          "time": {
+            "min": 30,
+            "max": 30
+          },
+          "time_down_event": {
+            "event": "minecraft:convert_to_drowned"
+          }
+        }
+      },
+      "minecraft:start_frostbite_transformation": {
+        "minecraft:environment_sensor": {
+          "triggers": [
+            {
+              "event": "minecraft:stop_transforming",
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "in_block",
+                    "operator": "not",
+                    "value": "minecraft:powder_snow"
+                  },
+                  {
+                    "test": "has_equipment_tag",
+                    "domain": "armor",
+                    "value": "minecraft:leather_tier"
+                  }
+                ]
+              }
+            },
+            {
+              "event": "minecraft:on_start_riding_camel_husk",
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_vehicle_family",
+                    "value": "camel_husk"
+                  },
+                  {
+                    "domain": "minecraft:is_riding_camel_husk",
+                    "test": "bool_property",
+                    "value": false
+                  }
+                ]
+              }
+            },
+            {
+              "event": "minecraft:on_stop_riding_camel_husk",
+              "filters": {
+                "all_of": [
+                  {
+                    "operator": "not",
+                    "test": "is_vehicle_family",
+                    "value": "camel_husk"
+                  },
+                  {
+                    "domain": "minecraft:is_riding_camel_husk",
+                    "test": "bool_property"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "minecraft:timer": {
+          "looping": false,
+          "time": {
+            "min": 7,
+            "max": 7
+          },
+          "time_down_event": {
+            "event": "minecraft:convert_to_frostbite"
+          }
+        }
+      },
+      "minecraft:convert_to_drowned": {
+        "minecraft:is_shaking": {},
+        "minecraft:transformation": {
+          "delay": {
+            "value": 15
+          },
+          "preserve_equipment": true,
+          "into": "minecraft:drowned<minecraft:as_adult>",
+          "transformation_sound": [
+            "convert_to_drowned"
+          ]
+        }
+      },
+      "minecraft:convert_to_baby_drowned": {
+        "minecraft:is_shaking": {},
+        "minecraft:transformation": {
+          "delay": {
+            "value": 15
+          },
+          "preserve_equipment": true,
+          "into": "minecraft:drowned<minecraft:as_baby>",
+          "transformation_sound": [
+            "convert_to_drowned"
+          ]
+        }
+      },
+      "minecraft:convert_to_frostbite": {
+        "minecraft:is_shaking": {},
+        "minecraft:transformation": {
+          "delay": {
+            "value": 15
+          },
+          "preserve_equipment": true,
+          "into": "minecraft:frostbite<minecraft:as_adult>",
+          "transformation_sound": [
+            "convert_to_frostbite"
+          ]
+        }
+      },
+      "minecraft:convert_to_frostbite_baby": {
+        "minecraft:is_shaking": {},
+        "minecraft:transformation": {
+          "delay": {
+            "value": 15
+          },
+          "preserve_equipment": true,
+          "into": "minecraft:frostbite<minecraft:as_baby>",
+          "transformation_sound": [
+            "convert_to_frostbite"
           ]
         }
       },
@@ -955,67 +1096,43 @@
       }
     },
     "events": {
-      "season:become_elite_zombie": {
-        "add": {
-          "component_groups": [
-            "season:elite_zombie"
-          ]
-        }
-      },
-      "season:force_adult": {
-        "remove": {
-          "component_groups": [
-            "minecraft:zombie_baby",
-            "minecraft:zombie_jockey"
-          ]
-        },
-        "add": {
-          "component_groups": [
-            "minecraft:zombie_default",
-            "minecraft:zombie_adult",
-            "minecraft:not_on_zombie_horse",
-            "minecraft:can_have_equipment"
-          ]
-        }
-      },
-      "season:become_elite_guard_zombie": {
-        "add": {
-          "component_groups": [
-            "season:elite_guard_zombie"
-          ]
-        }
-      },
       "minecraft:entity_born": {
         "trigger": "minecraft:as_baby"
       },
-      "minecraft:on_stop_riding_zombie_horse": {
-        "add": {
-          "component_groups": [
-            "minecraft:not_on_zombie_horse"
-          ]
-        },
-        "set_property": {
-          "minecraft:is_riding_zombie_horse": false
-        },
-        "remove": {
-          "component_groups": [
-            "minecraft:on_zombie_horse"
-          ]
-        }
-      },
-      "minecraft:spawn_as_rider": {
-        "add": {
-          "component_groups": [
-            "minecraft:zombie_adult",
-            "minecraft:zombie_rider",
-            // On Vanilla riders always spawn on Zombie Horses, but if
-            // it is not the case this will fix itself next tick.
-            "minecraft:on_zombie_horse"
-          ]
-        },
-        "set_property": {
-          "minecraft:is_riding_zombie_horse": true
-        }
+      "minecraft:entity_spawned": {
+        "sequence": [
+          {
+            "randomize": [
+              {
+                "trigger": "minecraft:as_adult",
+                "weight": 9500
+              },
+              {
+                "trigger": "minecraft:as_baby",
+                "weight": 425
+              },
+              {
+                "trigger": "minecraft:as_baby_jockey",
+                "weight": 75
+              }
+            ]
+          },
+          {
+            "randomize": [
+              {
+                "add": {
+                  "component_groups": [
+                    "minecraft:can_break_doors"
+                  ]
+                },
+                "weight": 10
+              },
+              {
+                "weight": 90
+              }
+            ]
+          }
+        ]
       },
       "minecraft:as_adult": {
         "add": {
@@ -1046,6 +1163,85 @@
             "minecraft:on_foot",
             "minecraft:not_on_zombie_horse",
             "minecraft:can_have_equipment"
+          ]
+        }
+      },
+      "minecraft:spawn_as_rider": {
+        "add": {
+          "component_groups": [
+            "minecraft:zombie_adult",
+            "minecraft:zombie_rider",
+            "minecraft:on_zombie_horse"
+          ]
+        },
+        "set_property": {
+          "minecraft:is_riding_zombie_horse": true
+        }
+      },
+      "minecraft:on_start_riding_zombie_horse": {
+        "add": {
+          "component_groups": [
+            "minecraft:on_zombie_horse"
+          ]
+        },
+        "set_property": {
+          "minecraft:is_riding_zombie_horse": true
+        },
+        "remove": {
+          "component_groups": [
+            "minecraft:not_on_zombie_horse"
+          ]
+        }
+      },
+      "minecraft:on_stop_riding_zombie_horse": {
+        "add": {
+          "component_groups": [
+            "minecraft:not_on_zombie_horse"
+          ]
+        },
+        "set_property": {
+          "minecraft:is_riding_zombie_horse": false
+        },
+        "remove": {
+          "component_groups": [
+            "minecraft:on_zombie_horse"
+          ]
+        }
+      },
+      "minecraft:start_transforming_into_drowned": {
+        "add": {
+          "component_groups": [
+            "minecraft:start_drowned_transformation"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "minecraft:look_to_start_transformations"
+          ]
+        }
+      },
+      "minecraft:start_transforming_into_frostbite": {
+        "add": {
+          "component_groups": [
+            "minecraft:start_frostbite_transformation"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "minecraft:look_to_start_transformations"
+          ]
+        }
+      },
+      "minecraft:stop_transforming": {
+        "add": {
+          "component_groups": [
+            "minecraft:look_to_start_transformations"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "minecraft:start_drowned_transformation",
+            "minecraft:start_frostbite_transformation"
           ]
         }
       },
@@ -1086,77 +1282,70 @@
           }
         ]
       },
-      "minecraft:entity_spawned": {
+      "minecraft:convert_to_frostbite": {
         "sequence": [
           {
-            "randomize": [
-              {
-                "trigger": "minecraft:as_adult",
-                "weight": 9500
-              },
-              {
-                "trigger": "minecraft:as_baby",
-                "weight": 425
-              },
-              {
-                "trigger": "minecraft:as_baby_jockey",
-                "weight": 75
-              }
-            ]
+            "filters": {
+              "test": "has_component",
+              "operator": "not",
+              "value": "minecraft:is_baby"
+            },
+            "add": {
+              "component_groups": [
+                "minecraft:convert_to_frostbite"
+              ]
+            },
+            "remove": {
+              "component_groups": [
+                "minecraft:start_frostbite_transformation"
+              ]
+            }
           },
           {
-            "randomize": [
-              {
-                "add": {
-                  "component_groups": [
-                    "minecraft:can_break_doors"
-                  ]
-                },
-                "weight": 10
-              },
-              {
-                "weight": 90
-              }
-            ]
+            "filters": {
+              "test": "has_component",
+              "value": "minecraft:is_baby"
+            },
+            "add": {
+              "component_groups": [
+                "minecraft:convert_to_frostbite_baby"
+              ]
+            },
+            "remove": {
+              "component_groups": [
+                "minecraft:start_frostbite_transformation"
+              ]
+            }
           }
         ]
       },
-      "minecraft:on_start_riding_zombie_horse": {
+      "season:become_elite_zombie": {
         "add": {
           "component_groups": [
-            "minecraft:on_zombie_horse"
-          ]
-        },
-        "set_property": {
-          "minecraft:is_riding_zombie_horse": true
-        },
-        "remove": {
-          "component_groups": [
-            "minecraft:not_on_zombie_horse"
+            "season:elite_zombie"
           ]
         }
       },
-      "minecraft:start_transforming": {
-        "add": {
-          "component_groups": [
-            "minecraft:start_drowned_transformation"
-          ]
-        },
+      "season:force_adult": {
         "remove": {
           "component_groups": [
-            "minecraft:look_to_start_drowned_transformation"
+            "minecraft:zombie_baby",
+            "minecraft:zombie_jockey"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "minecraft:zombie_default",
+            "minecraft:zombie_adult",
+            "minecraft:not_on_zombie_horse",
+            "minecraft:can_have_equipment"
           ]
         }
       },
-      "minecraft:stop_transforming": {
+      "season:become_elite_guard_zombie": {
         "add": {
           "component_groups": [
-            "minecraft:look_to_start_drowned_transformation"
-          ]
-        },
-        "remove": {
-          "component_groups": [
-            "minecraft:start_drowned_transformation"
+            "season:elite_guard_zombie"
           ]
         }
       }
