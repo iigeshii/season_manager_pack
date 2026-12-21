@@ -340,3 +340,23 @@ regardless of when each piece was actually added:
 - **The village seals.** Five seal blocks, one for each village, each
   with its own animated symbol. They're story items, handed out by the
   admins.
+
+## Season Manager v2.0.199 — Back in Step with Vanilla
+
+The pack's own copies of the Zombie, Skeleton, Pillager and Piglin had
+fallen behind Minecraft, so they were missing some newer vanilla
+behaviour. They're now up to date, and the Elite Zombie, its guards,
+the Librarian Rescue dungeon mobs and the siege raiders all work the
+same as before.
+
+- **Zombies turn into Frostbites again.** A zombie stuck in powder snow
+  starts shaking and becomes a Frostbite, same as vanilla. Husks get
+  there too, by turning into a zombie first. Leather armor stops it.
+- **Zombies and Skeletons no longer freeze** in powder snow.
+- **Skeletons wearing leather armor stay Skeletons** in powder snow
+  instead of turning into Strays.
+- **Drowned keep their gear.** A zombie that turns into a Drowned now
+  keeps whatever it was wearing and holding instead of dropping it.
+- **Pillager patrols follow their captain** properly again.
+- **Mobs stop wearing pet armor.** Zombies, Skeletons, Pillagers and
+  Piglins no longer pick up and wear wolf, horse or nautilus armor.
