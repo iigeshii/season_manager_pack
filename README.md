@@ -2446,10 +2446,10 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 
 #### The Unseen Path (Courage, the light blue gate)
 
-The temple's fourth game room, under both south quarters (build 37),
-below the Gallery and the Fading Floor. One shared course of glass
-tiles, 17 across and 45 rows long, over water: only some tiles hold,
-and every tile looks the same. It can be played solo.
+The temple's fourth game room, under both south quarters (build 41),
+below the Gallery and the Fading Floor. One shared course of clear
+glass tiles, 17 across and 45 rows long, over water: only some tiles
+hold, and every tile looks the same. It can be played solo.
 
 - **Getting in.** Step into the light blue gate in the Hall of Gates to
   go to the Unseen Path's lock. The lock's own gate takes you back.
@@ -2465,12 +2465,12 @@ and every tile looks the same. It can be played solo.
   step onto the course before *Go*. Anyone not on the landing within 30
   seconds is out of the round.
 - **The course.** Every round has new hidden routes: 2 or 3 winding
-  ways through (they turn sideways and sometimes back), plus dead-end
-  branches off them. About a third of the tiles hold. Each step counts
-  by the tile under the middle of you:
-  - **Safe:** it turns lime green and stays lit for the round, for
-    everyone, so anyone can retrace a trail. Dead ends light up too, so
-    following someone's trail can lead nowhere.
+  ways through (they turn sideways and sometimes back, and can cross).
+  There are no dead ends: every safe tile is on a way through. Each
+  step counts by the tile under the middle of you:
+  - **Safe:** it lights up yellow and stays lit for the round, for
+    everyone, so anyone can retrace a trail, and every lit trail leads
+    to the finish.
   - **Wrong:** it drops away and stays a hole for the round, and you
     drop through it into the water. Swim back and climb out by the
     ladders at the start end.
@@ -2487,10 +2487,10 @@ and every tile looks the same. It can be played solo.
     earns 2 and row 15 earns 1 (the furthest you reach).
 
   The action bar shows your furthest row, how many have crossed and the
-  time. When the round ends, every safe tile lights up green, so everyone
+  time. When the round ends, every safe tile lights up yellow, so everyone
   sees all the ways through. Results show in a title and chat for 30
   seconds, then everyone past the bars goes back to the hall and every
-  tile goes back to blue glass. Logging out or dying during a round puts
+  tile goes back to clear glass. Logging out or dying during a round puts
   you out, with no slivers.
 - **After a reload** every tile is put back (a few hundred a tick)
   before the button works, and anyone past the bars is sent to the hall.

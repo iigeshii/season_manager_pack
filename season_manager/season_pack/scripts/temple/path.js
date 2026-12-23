@@ -24,14 +24,15 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } fr
 //  (or after 30 s, when anyone not there is out) the bars close and a 3-2-1
 //  count runs. Nobody may be on the course before "Go".
 //
-//  The course. One shared course of single-block glass tiles, 17 across and
-//  90 rows long, every tile the same (light blue glass). Each round the pack
+//  The course. One shared course of single-block tiles, 17 across and 45
+//  rows long, every tile the same (clear glass, build 41). Each round the pack
 //  lays a new hidden network of safe tiles: 2-3 complete routes from the
 //  first row to the last, each winding (runs sideways and, now and then,
-//  back), plus dead-end branches off them; every other tile is a trap. Steps
+//  back); every other tile is a trap. No dead ends (user): every safe tile
+//  is on a way through, so every lit trail leads to the finish. Steps
 //  are judged by the tile under a player's centre:
-//    - safe: it turns lime glass and stays lit for the round, for everyone,
-//      so anyone can retrace a trail (dead ends light up too);
+//    - safe: it turns yellow (ochre froglight) and stays lit for the round, for everyone,
+//      so anyone can retrace a trail;
 //    - a trap: it drops at once and stays a hole for the round, and the
 //      player falls through it into the water.
 //  The faller is put into the hole as it opens (so nobody is left hanging on
@@ -53,7 +54,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } fr
 //  Time is on the action bar (the room has no clocks). At the end every
 //  safe tile lights up, so everyone sees all the ways through (user).
 //  Results show in a title and chat for 30 s, then everyone past the bars goes back to the
-//  hall and the room resets: every tile back to light blue glass (holes
+//  hall and the room resets: every tile back to clear glass (holes
 //  filled, lit tiles back), the bars shut. A player who logs out or dies
 //  during the round is out and earns nothing.
 //
@@ -94,8 +95,6 @@ const SIDEWAYS_RUN = [2, 6];
 const BACK_RUN = [1, 3];
 const RUN_WEIGHTS = { forward: 4, back: 1 };
 const KEEP_APART = 0.85; // how often a route refuses to run alongside another (it may still cross)
-const DEAD_ENDS_PER_ROUTE_TILE = 1 / 7;
-const DEAD_END_LENGTH = [2, 6];
 
 // ── Places (world) ──────────────────────────
 
@@ -346,47 +345,10 @@ function walkRoute() {
   return Array.from({ length: ROWS }, (_, r) => id(r, c));
 }
 
-// A dead end off a safe tile: safe, but touching nothing safe except where
-// it starts, and never reaching the last rows.
-function addDeadEnd(cells) {
-  const from = cells[Math.floor(Math.random() * cells.length)];
-  let r = rowOf(from);
-  let c = from % COLS;
-  if (r < 2 || r > ROWS - 4) return;
-  const dirs = ["left", "right", "forward", "back"];
-  let dir = dirs[Math.floor(Math.random() * dirs.length)];
-  const length = randInt(DEAD_END_LENGTH);
-  let prev = from;
-  for (let k = 0; k < length; k++) {
-    if (k > 0 && Math.random() < 0.35) dir = dirs[Math.floor(Math.random() * dirs.length)]; // bends
-    const [dr, dc] = STEPS[dir];
-    const nr = r + dr;
-    const nc = c + dc;
-    if (nr < 1 || nr >= ROWS - 3 || nc < 0 || nc >= COLS || safe.has(id(nr, nc))) return;
-    const touches = Object.values(STEPS).some(([er, ec]) => {
-      const tr = nr + er;
-      const tc = nc + ec;
-      return tr >= 0 && tc >= 0 && tc < COLS && id(tr, tc) !== prev && safe.has(id(tr, tc));
-    });
-    if (touches) return;
-    safe.add(id(nr, nc));
-    prev = id(nr, nc);
-    r = nr;
-    c = nc;
-  }
-}
-
 function layRoutes() {
   safe = new Set();
-  const routeCells = [];
   const count = randInt(ROUTES);
-  for (let k = 0; k < count; k++) {
-    const cells = walkRoute();
-    for (const i of cells) safe.add(i);
-    routeCells.push(...cells);
-  }
-  const deadEnds = Math.round(routeCells.length * DEAD_ENDS_PER_ROUTE_TILE);
-  for (let k = 0; k < deadEnds; k++) addDeadEnd(routeCells);
+  for (let k = 0; k < count; k++) for (const i of walkRoute()) safe.add(i);
   return count;
 }
 
@@ -400,7 +362,7 @@ const marks = () => [Math.ceil(ROWS / 3), Math.ceil((ROWS * 2) / 3)];
 const SOLO_RULES = () =>
   `You have ${SOLO_SECONDS / 60} minutes. Cross the finish line for ${sliverText(SOLO_FINISH)}; otherwise row ${marks()[1]} earns ${sliverText(2)} and row ${marks()[0]} earns ${sliverText(1)} (the furthest you reach).`;
 const COURSE_RULES =
-  "Only some tiles hold, and every tile looks the same. A safe tile lights up green and stays lit for everyone; a wrong one drops and you fall into the water: swim back and climb out by the ladders at the start. There's more than one way through, and some lit trails lead nowhere.";
+  "Only some tiles hold, and every tile looks the same. A safe tile lights up yellow and stays lit for everyone; a wrong one drops and you fall into the water: swim back and climb out by the ladders at the start. There's more than one way through, and every lit trail leads to the finish.";
 
 async function askSolo(player) {
   asking = player.id;
@@ -543,7 +505,7 @@ function stepOn(player, entry, i) {
 
 const onCourse = (entry) => entry.finishedAt === undefined;
 
-// Every safe tile of the round turns lime (the reset puts them back).
+// Every safe tile of the round lights up (the reset puts them back).
 function lightAllSafe() {
   for (const i of safe) if (setBlock(CELLS[i], GOOD)) lit.add(i);
 }
@@ -649,7 +611,7 @@ function endRound(why) {
   }
   // Show the whole answer while the results are up: every safe tile lit.
   lightAllSafe();
-  tell("§7Every safe tile is lit now: the green is the whole network of ways through.");
+  tell("§7Every safe tile is lit now: the yellow is the whole network of ways through.");
   round = undefined;
   phase = "results";
   phaseEnds = tick + RESULTS_SECONDS * 20;
@@ -838,7 +800,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
       return;
     }
     lightAllSafe();
-    reply(`§6Lit all ${safe.size} safe tiles (${round.routes} routes and their dead ends). They go back at the reset.`);
+    reply(`§6Lit all ${safe.size} safe tiles (${round.routes} routes). They go back at the reset.`);
     return;
   }
   if (word && word !== "") {
