@@ -52,6 +52,8 @@ Every command is a function, so it tab-completes. Functions can't take arguments
      prying it (progress bar);
    - a thief running off with the seal, and whether it's in its hand;
    - the seal dropping when the thief dies, and seekers grabbing it again;
+   - touching the dropped seal sends it home and leaves no seal item on
+     the ground or in your inventory;
    - breaking the seal or pedestal, and placing blocks next to the seal,
      both refused;
    - at the end, an Overseer's Favor for you and a prize chest by the

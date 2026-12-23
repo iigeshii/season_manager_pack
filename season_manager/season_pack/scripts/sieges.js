@@ -1052,8 +1052,30 @@ function takeSeal(dimension, seeker) {
   tell(`§cA seal thief has the ${config.sealName} and is running for the ${directionName(siege.side)} edge of the village!`);
 }
 
+// The thief holds a real seal item (takeSeal), and a mob drops what it
+// holds when it dies. The seal comes back as a block (dropSeal), so that
+// item would be a second seal for whoever walks over it. It's removed as
+// it appears (entitySpawn, below), and dropSeal sweeps the spot again.
+function isStraySeal(entity) {
+  if (!siege || (siege.sealState !== "carried" && siege.sealState !== "dropped") || !siege.carrierLast) return false;
+  const at = entity.location;
+  if (flat(at, siege.carrierLast) > 4 || Math.abs(at.y - siege.carrierLast.y) > 4) return false;
+  return entity.getComponent("minecraft:item")?.itemStack?.typeId === siege.config.seal;
+}
+
+function removeStraySeals(dimension, where) {
+  for (const item of dimension.getEntities({ type: "minecraft:item", location: where, maxDistance: 5 })) {
+    try {
+      if (isStraySeal(item)) item.remove();
+    } catch {
+      // already gone
+    }
+  }
+}
+
 function dropSeal(dimension, where) {
   const config = siege.config;
+  removeStraySeals(dimension, where);
   const p = floorPos(where);
   let spot;
   for (let y = p.y + 2; y >= p.y - 6 && !spot; y--) {
@@ -1777,6 +1799,17 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
     maxDistance: 8,
   });
   if (evokers.length) entity.addTag(VEX_TAG);
+});
+
+// The seal item a killed thief drops is removed before anyone can pick it
+// up (see isStraySeal).
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (!siege || entity.typeId !== "minecraft:item" || !entity.isValid()) return;
+  try {
+    if (isStraySeal(entity)) entity.remove();
+  } catch {
+    // already gone
+  }
 });
 
 system.runTimeout(() => {

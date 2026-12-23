@@ -37,7 +37,8 @@ Source: [Mojang/bedrock-samples](https://github.com/Mojang/bedrock-samples),
   Upgrade Smithing Template's own duplication recipe is a different
   template, not an armor trim, and isn't included here.
 - `entities/skeleton.json` — the vanilla Skeleton entity definition,
-  pulled 2026-09-26. Kept as a reference for the base
+  refreshed 2026-12-22 to bedrock-samples v1.26.70.3 (see the entity
+  list below). Kept as a reference for the base
   `minecraft:behavior.ranged_attack` fire rate (3 seconds normally, 2 on
   Hard) before the real pack's version added a `season:elite_guard_skeleton`
   component group that fires arrows every 1 second, applied only to
@@ -47,16 +48,20 @@ Source: [Mojang/bedrock-samples](https://github.com/Mojang/bedrock-samples),
   show the empty `minecraft:rail_movement` component (default
   `max_speed` 0.4 blocks per tick, 8 blocks per second) before the real
   pack's versions set it to 1.0 (20 blocks per second).
-- `entities/pillager.json`, `piglin.json`, `piglin_brute.json` — the
-  vanilla Pillager, Piglin and Piglin Brute entity definitions, pulled
-  2026-11-07 (bedrock-samples 1.26.60), exactly as downloaded (with
-  Mojang's `//` comments). The real pack's versions are these with the
-  comments stripped plus one `season:dungeon_mob` component group and a
-  `season:become_dungeon_mob` event (shared `season_dungeon` family,
-  no damage from or retaliation against that family, persistent,
-  players targeted within 48 blocks without line of sight), used
-  only for mobs the Mending Rescue dungeon spawns. Diff against these to
-  see exactly what changed.
+- `entities/` — the vanilla definition of every mob the real pack
+  overrides, from bedrock-samples tag `v1.26.70.3`, pulled 2026-12-22,
+  exactly as downloaded (with Mojang's `//` comments): `zombie`,
+  `skeleton`, `pillager`, `piglin`, `piglin_brute`, `husk`, `stray`,
+  `parched`, `evocation_illager`, `vindicator`, `witch`, `ravager`,
+  `hoglin` and `villager_v2`. The real pack's versions are these with
+  the comments stripped plus the pack's own `season:` component groups
+  and events (dungeon mobs, siege raiders, seal seekers and so on). The
+  only vanilla values the pack changes are the `hurt_by_target` filters
+  on the siege mobs, wrapped in `all_of` with a "not tagged
+  `season:siege_mob`" check so siege mobs don't fight each other, and
+  `is_summonable` on `villager_v2`. Diff against these to see exactly
+  what changed. When Mojang ships a new version, refresh both the pack's
+  copy and the copy here from the same tag.
 - `loot_tables/entities/sea_turtle.json` — the vanilla Turtle loot table
   (the entity is `minecraft:turtle`, but vanilla names the loot table
   file `sea_turtle.json`), pulled 2026-09-26. Vanilla only drops

@@ -777,7 +777,9 @@ component groups and events added on top. That brought back zombies
 powder snow, freezing immunity for both mobs, leather armor stopping
 both conversions, and drowned keeping the zombie's gear. When Mojang
 changes these mobs again, re-copy the vanilla file and re-add every
-`season:` group and event.
+`season:` group and event. The untouched vanilla copies (bedrock-samples
+`v1.26.70.3`, with Mojang's comments) are in `original_loot/entities/` to
+diff against; refresh those from the same tag at the same time.
 
 All the event's mobs — the Elite Zombie and both guard types — share a
 `season_elite` type family and three coordinated tuning changes, applied
