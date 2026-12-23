@@ -1,0 +1,2809 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "snout"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "snout"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "snout"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "snout"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "snout"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "snout"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_boots",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

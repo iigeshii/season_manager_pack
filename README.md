@@ -2523,29 +2523,81 @@ missing every 30 seconds). Underground: the lock is the armory, a narrow
 hall with 10 chests on its side walls; then a passage and a round arena
 31 across with 8 barred mob doors.
 
-**Being built.** So far:
+- **Getting in.** Step into the red gate in the Hall of Gates to go to
+  the armory. Its own gate takes you back. While a round is on, the hall
+  gate sends nobody.
+- **The armory.** 10 chests with a label sign over each: diamond armour
+  (every piece with a random trim, from
+  `loot_tables/temple/arena_<piece>.json`), swords and axes (half plain,
+  the rest with random enchantments, a few strong), shields, bows,
+  arrows and golden apples. Take what you want. It's stocked for 4
+  players after every round, and more is added when more than 4 stand
+  in the armory. Everything is loaned: leave the arena room and it's
+  taken back.
+- **Starting.** Press the button in the armory. Everyone in the armory
+  must be wearing all four armour pieces and carry a sword or axe (a
+  shield is optional); anyone short is told what they still need.
+  Everyone standing in the armory plays.
+  - **2 or more:** a contest starts at once.
+  - **Just you:** a form asks first; it's a solo round.
 
-- **Gates:** the red gate takes you to the armory and its gate back to
-  the hall.
-- **Armory:** stocked when the world loads, with a label sign over each
-  chest: diamond armour, swords and axes (half plain, the rest with
-  random enchantments, a few strong), shields, bows, arrows and golden
-  apples. Everything is loaned: leave the arena room and it's taken back.
-- **Gear check:** the start button checks that everyone in the armory is
-  wearing all four armour pieces, has a shield in their offhand and
-  carries a sword or axe, and tells anyone short what they still need.
-  There's no round yet: the game itself is still being written.
+  The bars open and the players walk into the arena. Once everyone is
+  in, the bars close and a 3-2-1 count runs. Anyone not in the arena
+  within 30 seconds is out of the round.
+- **The waves.** 8 waves of mobs from the 8 doors round the arena, a
+  different mix every time: 2 or 3 kinds per wave, from three sets.
+  - **Easy:** zombie, husk, zombie villager, skeleton, stray, bogged,
+    spider, cave spider.
+  - **Medium:** vindicator, pillager, witch, wither skeleton, blaze,
+    breeze.
+  - **Hard:** ravager, evoker, piglin brute, the pack's elite zombie and
+    skeleton guards.
+
+  Waves 1 and 2 are easy mobs only; from wave 3 there's always a medium
+  kind, and from wave 5 always a hard one. Waves get bigger with each
+  wave and with more players, and no more than 30 mobs are out at once.
+  A wave ends when every mob is dead or after 60 seconds (what's left
+  stays in the fight), then there's a 10 second break.
+- **Points.** A kill scores 1 (easy), 3 (medium) or 6 (hard); vexes
+  score 1. The kill goes to whoever's hit killed the mob, arrows
+  included, or to whoever hit it in the 10 seconds before (fire, a
+  fall). A death costs 5 points, and scores can go below zero. The
+  scores show in the sidebar, for everyone on the server while a round
+  is on. The action bar shows the wave, the mobs left, the time and your
+  points.
+- **Dying.** You respawn in the middle of the arena with the gear you
+  had a second before, and 5 seconds of Resistance. What you dropped,
+  and any gravestone, is removed. A death from another player's hit
+  costs no points.
+- **No healing.** Hunger isn't kept full in the arena, and health only
+  goes back up under Regeneration: the golden apples are the healing.
+  Players can't hurt each other: a player's hit on a player is healed
+  back.
+- **No loot.** Mob drops vanish as they land, so nothing from the arena
+  leaves it.
+- **The end.** After wave 8 is cleared, or its 60 seconds run out, every
+  mob is removed.
+  - **Contest:** places by points (ties share). 1st earns 3 slivers,
+    2nd 2, and everyone else 1, however many play.
+  - **Solo:** 20 points earn 1 sliver, 40 earn 2, 60 earn 3.
+
+  Results show in a title and chat for 30 seconds. Then everyone in the
+  arena goes back to the hall (the loaned gear is taken there), and the
+  room resets: mobs, items and the sidebar cleared, the armory re-rolled,
+  every bar shut. Logging out during a round puts you out, with no
+  slivers.
+- **After a reload** the room resets once it's loaded, and anyone past
+  the bars is sent to the hall.
+
+**Commands:**
 
 ```
-/scriptevent season:arena fill [players]   re-rolls the armory (default 4 players, up to 9)
+/scriptevent season:arena                  status: phase, wave, mobs, each player's points, kills and deaths
+/scriptevent season:arena test on|off      test mode: alone, you can pick a test contest
+/scriptevent season:arena reset            stops any round (no slivers) and resets the room
+/scriptevent season:arena next             ends the current wave or break now, to test later waves
+/scriptevent season:arena fill [players]   re-rolls the armory (default 4 players, up to 9; not during a round)
 ```
-
-The planned game: grab
-diamond gear with random enchantments (and golden apples) from the
-armory, then 8 random waves of easy, medium and hard mobs; kills score
-points (1 / 3 / 6), a death costs 5 and respawns you in the middle of
-the arena with your gear; 1st place earns 3 slivers, 2nd 2, everyone
-else 1.
 
 Not built yet (every game room): the one-game-per-23-hours limit.
 

@@ -41,6 +41,12 @@ import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE
 //  Food: inside the building hunger and saturation are kept full, with a
 //  short hidden Saturation effect renewed by this sweep. It runs out about
 //  a second after stepping out.
+//
+//  Rooms can change this for their players: holdGearWhile(rule) leaves a
+//  player's stored gear and XP where they are while the rule holds (the
+//  Proving Ground, for the moment a dead player is at the world spawn
+//  before being put back in the arena), and noFeedingWhile(rule) skips the
+//  Saturation (the Proving Ground's healing-off rule).
 // ─────────────────────────────────────────────
 
 const SWEEP_TICKS = 5;
@@ -118,6 +124,20 @@ function itemCount(container) {
 // ── Store / return ──────────────────────────
 
 let warnedUnloaded = false;
+
+const holdRules = [];
+const noFeedRules = [];
+export const holdGearWhile = (rule) => holdRules.push(rule);
+export const noFeedingWhile = (rule) => noFeedRules.push(rule);
+function anyRule(rules, player) {
+  return rules.some((rule) => {
+    try {
+      return rule(player);
+    } catch {
+      return false;
+    }
+  });
+}
 
 function store(player) {
   if (!vaultLoaded()) {
@@ -228,13 +248,14 @@ runTicking(() => {
   for (const player of world.getAllPlayers()) {
     if (!player.isValid()) continue;
     try {
+      if (anyRule(holdRules, player)) continue;
       const inside = isInsideTemple(player);
       if (inside && !isStored(player) && !isOperator(player)) store(player);
       else if (!inside && isStored(player)) giveBack(player);
       const xpStored = player.getDynamicProperty(STORED_XP) !== undefined;
       if (inside && !xpStored && !isOperator(player)) storeXp(player);
       else if (!inside && xpStored) giveBackXp(player);
-      if (inside) player.addEffect("saturation", FED_TICKS, { amplifier: 0, showParticles: false });
+      if (inside && !anyRule(noFeedRules, player)) player.addEffect("saturation", FED_TICKS, { amplifier: 0, showParticles: false });
       enforceGameMode(player);
     } catch (e) {
       console.warn(`[Temple] gear check failed for ${player.name}: ${e}`);

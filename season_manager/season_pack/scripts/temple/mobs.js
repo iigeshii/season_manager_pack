@@ -14,6 +14,10 @@ import { isOnTempleGrounds, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE_MAX } from "./z
 //  Left alone: players, non-mob entities (items, arrows, XP, boats,
 //  minecarts), armor stands, and tamed animals (pets that follow their
 //  owner in), so nobody's dog or horse is deleted.
+//
+//  A room whose own mobs bring others (the Proving Ground's evokers summon
+//  vexes) registers adoptTempleMobs(rule): an untagged mob the rule
+//  accepts is tagged TEMPLE_MOB_TAG and kept (the rule may tag it further).
 // ─────────────────────────────────────────────
 
 export const TEMPLE_MOB_TAG = "season:temple_mob";
@@ -27,9 +31,28 @@ export function spawnTempleMob(typeId, location) {
   return mob;
 }
 
+const adoptRules = [];
+export function adoptTempleMobs(rule) {
+  adoptRules.push(rule);
+}
+
+function adopted(entity) {
+  for (const rule of adoptRules) {
+    try {
+      if (!rule(entity)) continue;
+      entity.addTag(TEMPLE_MOB_TAG);
+      return true;
+    } catch {
+      // try the next rule
+    }
+  }
+  return false;
+}
+
 function isUnwantedMob(entity) {
   if (entity.typeId === "minecraft:player") return false;
   if (entity.hasTag(TEMPLE_MOB_TAG)) return false;
+  if (adopted(entity)) return false;
   const families = entity.getComponent("minecraft:type_family");
   if (!families) return false;
   if (families.hasTypeFamily("inanimate")) return false;

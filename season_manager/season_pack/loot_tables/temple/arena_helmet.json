@@ -1,0 +1,2809 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "eye"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

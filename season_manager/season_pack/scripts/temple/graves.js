@@ -29,6 +29,11 @@ import { isOnTempleGrounds } from "./zone.js";
 //
 //  The grave's entity id is saved on the player, so a grave found before
 //  a server restart is still emptied after it.
+//
+//  A game room that gives a dead player their gear back itself (the
+//  Proving Ground) registers discardGravesFor(predicate): a grave from a
+//  death the predicate accepts is emptied and removed with nothing handed
+//  back (and its finder map taken), so nothing is doubled.
 // ─────────────────────────────────────────────
 
 const GRAVE = "season:temple_grave"; // grave entity id, saved on its owner
@@ -39,8 +44,23 @@ const FINDER_TYPE = "darkosto_gravestone:finder";
 const FINDER_RADIUS = 3;
 const GRAVE_BLOCK_PREFIX = "darkosto_gravestone:";
 
-// Deaths still being watched for a grave: player id → { name, dimension, location, until }.
+// Deaths still being watched for a grave: player id → { name, dimension, location, until, discard }.
 const recentDeaths = new Map();
+
+// Rooms whose deaths' graves are thrown away (see the header).
+const discardRules = [];
+export function discardGravesFor(predicate) {
+  discardRules.push(predicate);
+}
+function discards(player) {
+  return discardRules.some((rule) => {
+    try {
+      return rule(player);
+    } catch {
+      return false;
+    }
+  });
+}
 
 function tellOperators(text) {
   console.warn(`[Temple] ${text}`);
@@ -71,6 +91,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
     location: { ...deadEntity.location },
     until: system.currentTick + WATCH_TICKS,
     seen: [],
+    discard: discards(deadEntity),
   });
 });
 
@@ -83,6 +104,13 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
     death.seen.push(describe(entity));
     if (!isOtherAddOn(entity.typeId)) continue;
     const owner = world.getAllPlayers().find((p) => p.id === playerId);
+    if (death.discard) {
+      // The add-on fills the grave after it appears: throw it away a moment later.
+      const graveId = entity.id;
+      system.runTimeout(() => discardGrave(graveId, owner), 10);
+      death.grave = `${entity.typeId} (thrown away)`;
+      continue;
+    }
     owner?.setDynamicProperty(GRAVE, entity.id);
     death.grave = entity.typeId;
   }
@@ -152,6 +180,23 @@ function clearGraveBlocks(dimension, where) {
     }
   }
   return cleared;
+}
+
+// A grave whose items the room has already given back: emptied, removed,
+// and its finder map taken.
+function discardGrave(graveId, owner) {
+  const grave = world.getEntity(graveId);
+  if (!grave?.isValid()) return;
+  const container = grave.getComponent("minecraft:inventory")?.container;
+  if (container) for (let i = 0; i < container.size; i++) container.setItem(i, undefined);
+  const where = { ...grave.location };
+  const dimension = grave.dimension;
+  grave.remove();
+  clearGraveBlocks(dimension, where);
+  if (owner?.isValid()) {
+    removeFinders(owner, where);
+    system.runTimeout(() => owner.isValid() && removeFinders(owner, where), 100);
+  }
 }
 
 function isAlive(player) {

@@ -1,21 +1,23 @@
-import { world, system, ItemStack, EnchantmentTypes, BlockPermutation, EquipmentSlot } from "@minecraft/server";
+import { world, system, ItemStack, EnchantmentTypes, BlockPermutation, EquipmentSlot, DisplaySlotId, ObjectiveSortOrder } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBox, frameBlock, frameStand, inWorldBox } from "./zone.js";
-import { overworld, send } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers } from "./rooms.js";
+import { spawnTempleMob, adoptTempleMobs } from "./mobs.js";
+import { onTempleRespawn } from "./respawn.js";
+import { holdGearWhile, noFeedingWhile } from "./gear.js";
+import { discardGravesFor } from "./graves.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE PROVING GROUND (Endurance, the red gate)
-//  Room five, the melee room. Built step by step with the user; the game's
-//  rules are in the fabricator's concept.md and script-todo.md (an armory of
-//  diamond gear with random enchantments, 8 random waves, points per kill
-//  and -5 per death, a death respawns you at the arena's centre with your
-//  gear, 3 / 2 / 1 slivers).
+//  Room five, the melee room. Rules decided with the user (the fabricator's
+//  concept.md and script-todo.md, 2026-12-23); every place is a hook
+//  (hooks.js, build 45).
 //
-//  So far (2026-12-23): the gates only, so the room can be walked into and
-//  looked at. Stepping into the hall's red gate sends a player to the lock;
-//  the lock's return gate sends them back. The start button says the game
-//  isn't ready yet.
+//  Gates. Stepping into the hall's red gate sends a player to the lock (the
+//  armory); the lock's return gate sends them back. While a round is on,
+//  the hall gate sends nobody.
 //
 //  The display over the hall's red gate (user: "a short ledge with a few
 //  armor stands on it, fully armored and swords"): three armour stands on
@@ -23,34 +25,148 @@ import { overworld, send } from "./rooms.js";
 //  diamond armour with diamond swords (two with shields), facing into the
 //  hall. Structures don't carry entities, so the pack places them, and a
 //  check every 30 s (and on load) puts back any that's missing, removes
-//  extras and re-dresses them. The ledge is ~9 blocks up, out of reach, and
-//  the temple takes everyone's gear (bows included) at the door.
+//  extras and re-dresses them.
 //
 //  The armory (the lock): 10 chests on its side walls, one per kind
 //  (hooks: rooms.arena.armory.chests), each with a label sign above. The
-//  pack fills them with diamond gear: every piece rolled plain (half),
-//  lightly enchanted (one enchantment, level 1-2) or strongly enchanted
-//  (two, near their top level); protections, damage enchantments and the
-//  like never clash. Shields, bows, arrows and golden apples too. Amounts
-//  grow with the players. Everything carries the arena's loaner lore
-//  (ARENA_LOANER, not the Gallery's, whose sweep strips its own lore from
-//  anyone outside the Gallery), and anyone outside the arena room loses
-//  every arena loaner they carry. Until the game is written the armory is
-//  stocked on load (for PREVIEW_PLAYERS) so it can be tried on.
+//  pack fills them with diamond gear; armour comes from loot tables with a
+//  random trim each (loot_tables/temple/arena_<piece>.json). Every piece is
+//  rolled plain (half), lightly enchanted (one enchantment, level 1-2) or
+//  strongly enchanted (two, near their top level); clashing enchantments
+//  never meet. Shields, bows, arrows and golden apples too. It is stocked
+//  for PREVIEW_PLAYERS at every reset, and topped up when more players than
+//  that stand in the lock. Everything carries the arena's loaner lore
+//  (ARENA_LOANER), and anyone outside the arena room loses every arena
+//  loaner they carry.
+//
+//  Start. The button in the lock first checks everyone in it is geared up
+//  (all four armour pieces worn and a sword or axe; user: no shield
+//  needed). Then, like the other rooms: 2 or more players start a contest
+//  at once; exactly 1 gets the solo form (in test mode also Contest
+//  (test)). The bars open and the players walk into the arena; once all
+//  are in (or after 30 s, when anyone not there is out) the bars shut and a
+//  3-2-1 count runs.
+//
+//  Waves. 8. Each wave has a budget (wave and player count) spent on 2-3
+//  kinds drawn from the easy / medium / hard sets: only easy in waves 1-2,
+//  at least one medium kind from wave 3 and one hard from wave 5. A mob
+//  costs what it scores. Mobs come out of the 8 mob doors (their bars are
+//  open for the whole round) a few a second, never more than MAX_ALIVE at
+//  once. A wave ends when no mob is left or after 60 s (leftovers stay),
+//  then a 10 s break. Evokers' vexes are kept (mobs.js adoptTempleMobs).
+//
+//  Points. A kill scores by its set: easy 1, medium 3, hard 6 (vexes 1);
+//  it goes to the player whose hit killed it, arrows included, or who last
+//  hit it in the 10 s before (fire, falls). A death costs 5 (scores can go
+//  below zero; a death from another player's hit costs nothing). The
+//  sidebar shows the scores (for everyone on the server: Bedrock has one
+//  sidebar); the action bar shows the wave and time.
+//
+//  Death. Each player's gear is copied every second. A player who dies
+//  respawns at the arena's centre (respawn.js onTempleRespawn) with that
+//  copy put back, and 5 s of Resistance. Items dropped in the arena are
+//  removed the moment they appear (deaths' drops and mob loot alike, so
+//  nothing from here leaves), and a Gravestone grave is thrown away
+//  (graves.js discardGravesFor). While a dead player is between the world
+//  spawn and the arena, gear.js leaves their stored gear alone.
+//
+//  Healing off (user): no Saturation from gear.js for the round's players,
+//  and a player's health may only go up while they have Regeneration (the
+//  golden apples): any other rise (natural regeneration) is taken back.
+//  Players can't cancel each other's hits (the Script API can't), so the
+//  damage of a player's hit on a player is healed back.
+//
+//  End. After wave 8 is cleared or its 60 s run out: every mob is removed.
+//  Contest: places by points (ties share), 1st 3 slivers, 2nd 2, everyone
+//  else 1 (placeSlivers). Solo: SOLO_MARKS points for 1 / 2 / 3 slivers.
+//  Results for 30 s, then everyone in the room goes to the hall (their
+//  loaner gear is taken there) and the room resets: mobs, items and the
+//  scoreboard cleared, the armory re-rolled, every bar shut. Logging out
+//  mid-round: out, nothing (loaners are taken on the next login).
+//
+//  Room state isn't saved: after a reload the room resets once it's
+//  loaded, and anyone found past the bars goes to the hall.
 //
 //  Operator commands:
-//    /scriptevent season:arena fill [players]   re-rolls the armory (default 4 players)
+//    /scriptevent season:arena                  status
+//    /scriptevent season:arena test on|off      test mode: alone, the solo form also offers a test contest
+//    /scriptevent season:arena reset            ends any round at once (no slivers) and resets the room
+//    /scriptevent season:arena next             ends the current wave or break now (to test the later waves)
+//    /scriptevent season:arena fill [players]   re-rolls the armory (default 4 players; not during a round)
 // ─────────────────────────────────────────────
 
 const A = HOOKS.rooms.arena;
 const HALL_GATE = HOOKS.hall.gates.arena;
-const TICKS = 5;
+const TICKS = 2;
+
+const WALK_IN_SECONDS = 30;
+const COUNTDOWN_SECONDS = 3;
+const WAVES = 8;
+const WAVE_SECONDS = 60;
+const BREAK_SECONDS = 10;
+const RESULTS_SECONDS = 30;
+const MAX_ALIVE = 30;
+const SPAWN_GAP_TICKS = 6; // one mob every 6 ticks while a wave is coming in
+const DEATH_COST = 5;
+const KILL_CREDIT_TICKS = 200; // a kill counts for whoever hit the mob in the last 10 s
+const RESPAWN_RESISTANCE_TICKS = 100;
+const SOLO_MARKS = [20, 40, 60]; // points for 1, 2, 3 slivers (first guess, set from play)
+const GATE_MESSAGE_TICKS = 60;
+const TEST_MODE = "season:arena_test";
+const BOARD = "season_arena";
+const BARS = "minecraft:iron_bars";
+const AIR = "minecraft:air";
+const MOB_TAG = "season:arena_mob";
+const TIER_TAG = (tier) => `season:arena_${tier}`;
+const POINTS = { easy: 1, medium: 3, hard: 6 };
+const STRIP_TICKS = 20; // loaner check for players outside the room, once a second
+
+// ── Places (world) ──────────────────────────
 
 const hallGate = frameBox(HALL_GATE.trigger);
 const hallArrival = frameStand(HALL_GATE.arrival);
 const returnGate = frameBox(A.return_gate.trigger);
 const lockArrival = frameStand(A.return_gate.arrival);
 const startButton = frameBlock(A.start_button);
+const lock = frameBox(A.gather_zone);
+const arena = frameBox(A.arena_box);
+const centre = frameStand(A.arena_centre);
+const gameBars = A.game_gate_bars.map(frameBlock);
+
+function boxAround(boxes) {
+  const pick = (axis, f, side) => f(...boxes.map((b) => b[side][axis]));
+  return {
+    min: { x: pick("x", Math.min, "min"), y: pick("y", Math.min, "min"), z: pick("z", Math.min, "min") },
+    max: { x: pick("x", Math.max, "max"), y: pick("y", Math.max, "max"), z: pick("z", Math.max, "max") },
+  };
+}
+const blockBox = (b) => ({ min: b, max: b });
+const room = boxAround([lock, arena]); // the lock, the passage, the arena
+// The mob doors: their bars, the niches behind them (spawn spots) and a
+// spot just inside each door (for mobs too big for a niche).
+const mobGates = A.mob_gates.map((g) => {
+  const bars = g.bars.map(frameBlock);
+  const low = bars.filter((b) => b.y === Math.min(...bars.map((c) => c.y)));
+  const mid = { x: low.reduce((s, b) => s + b.x + 0.5, 0) / low.length, z: low.reduce((s, b) => s + b.z + 0.5, 0) / low.length };
+  const dx = centre.x - mid.x;
+  const dz = centre.z - mid.z;
+  const d = Math.hypot(dx, dz) || 1;
+  return {
+    angle: g.angle,
+    bars,
+    spawns: g.spawn.map(frameStand),
+    mouth: { x: mid.x + (dx / d) * 2, y: low[0].y, z: mid.z + (dz / d) * 2 },
+  };
+});
+// Everything a round touches: the room and the niches.
+const area = boxAround([room, ...mobGates.flatMap((g) => g.spawns.map((s) => blockBox({ x: Math.floor(s.x), y: s.y, z: Math.floor(s.z) })))]);
+const inRoom = (player) => inWorldBox(player.location, room);
+const inGameArea = (player) => inWorldBox(player.location, area) && !inWorldBox(player.location, lock);
+const inTemple = (entity) => entity.isValid() && entity.dimension.id === TEMPLE_DIMENSION;
+
+const sendToHall = (player) => send(player, hallArrival, HALL_GATE.facing_into_room);
+const sendToLock = (player) => send(player, lockArrival, A.return_gate.facing_into_room);
+const sendToCentre = (player) => send(player, centre, A.return_gate.facing_into_room);
 
 // ── The armory ──────────────────────────────
 
@@ -69,22 +185,24 @@ const armory = A.armory.chests.map((c) => ({
 }));
 
 // Enchantment groups: one id is picked from a group, and a piece takes at
-// most one from each group, so clashing ones (the protections, the damage
-// enchantments) never meet.
-const PROTECTION = ["protection", "fire_protection", "blast_protection", "projectile_protection"];
+// most one from each group, so clashing ones (the damage enchantments)
+// never meet.
 const DAMAGE = ["sharpness", "smite", "bane_of_arthropods"];
-const ARMOUR = [PROTECTION, ["unbreaking"], ["thorns"]];
 const STOCK = {
-  helmets: { item: "diamond_helmet", count: (n) => n + 2, enchants: ARMOUR },
-  chestplates: { item: "diamond_chestplate", count: (n) => n + 2, enchants: ARMOUR },
-  leggings: { item: "diamond_leggings", count: (n) => n + 2, enchants: ARMOUR },
-  boots: { item: "diamond_boots", count: (n) => n + 2, enchants: [...ARMOUR, ["feather_falling"]] },
+  // Armour comes from loot tables (loot_tables/temple/arena_<piece>.json):
+  // a random trim (user, "just for fun": pattern and material, the colour),
+  // the loaner lore, and the same plain / light / strong enchanting.
+  helmets: { loot: "temple/arena_helmet", count: (n) => n + 2 },
+  chestplates: { loot: "temple/arena_chestplate", count: (n) => n + 2 },
+  leggings: { loot: "temple/arena_leggings", count: (n) => n + 2 },
+  boots: { loot: "temple/arena_boots", count: (n) => n + 2 },
   shields: { item: "shield", count: (n) => n + 1, enchants: [["unbreaking"]] },
   swords: { item: "diamond_sword", count: (n) => n + 2, enchants: [DAMAGE, ["knockback"], ["fire_aspect"], ["unbreaking"]] },
   axes: { item: "diamond_axe", count: (n) => n + 1, enchants: [DAMAGE, ["unbreaking"]] },
   bows: { item: "bow", count: (n) => Math.ceil(n / 2) + 1, enchants: [["power"], ["punch"], ["flame"], ["unbreaking"]] },
-  arrows: { item: "arrow", stacks: (n) => Math.max(2, n), stack: 64 },
-  "golden apples": { item: "golden_apple", stacks: () => 1, stack: (n) => Math.min(64, n * 3) },
+  // Plain stacks: total items for n players.
+  arrows: { item: "arrow", total: (n) => 64 * Math.max(2, n) },
+  "golden apples": { item: "golden_apple", total: (n) => Math.min(64, n * 3) },
 };
 
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
@@ -121,13 +239,16 @@ function rollEnchanted(item, groups) {
   return piece;
 }
 
-function stockFor(kind, n) {
+// What n players get beyond what `from` players already got.
+function stockFor(kind, n, from) {
   const s = STOCK[kind];
-  if (s.stacks) {
-    const size = typeof s.stack === "function" ? s.stack(n) : s.stack;
-    return Array.from({ length: s.stacks(n) }, () => loaner(s.item, size));
+  if (s.total) {
+    const stacks = [];
+    for (let left = s.total(n) - (from > 0 ? s.total(from) : 0); left > 0; left -= 64) stacks.push(loaner(s.item, Math.min(64, left)));
+    return stacks;
   }
-  return Array.from({ length: s.count(n) }, () => rollEnchanted(s.item, s.enchants));
+  const count = s.count(n) - (from > 0 ? s.count(from) : 0);
+  return Array.from({ length: Math.max(0, count) }, () => rollEnchanted(s.item, s.enchants));
 }
 
 function placeArmorySigns() {
@@ -147,21 +268,48 @@ function placeArmorySigns() {
   }
 }
 
-// Empties every chest and fills it again for n players. Returns how many
-// chests it filled.
-function fillArmory(n) {
+// A loot table can't be checked from here, so after filling, any armour
+// piece without the loaner lore (set_lore not applied?) gets it from the
+// script instead, so it's still taken back outside the room.
+let warnedLore = false;
+function ensureLore(container) {
+  for (let i = 0; i < container.size; i++) {
+    const item = container.getItem(i);
+    if (!item || isLoaner(item)) continue;
+    if (!warnedLore) console.warn("[Proving Ground] armory loot came without the loaner lore; setting it from the script.");
+    warnedLore = true;
+    item.setLore([ARENA_LOANER]);
+    container.setItem(i, item);
+  }
+}
+
+// Stocks the armory for n players: from 0, every chest is emptied first;
+// otherwise only what n players get beyond `from` is added. Returns how
+// many chests it filled.
+let stockedFor = 0;
+let lockWasEmpty = false; // the reset has just stocked it
+function fillArmory(n, from = 0) {
   let filled = 0;
   for (const c of armory) {
     try {
       const container = overworld().getBlock(c.chest)?.getComponent("minecraft:inventory")?.container;
       if (!container) continue;
-      for (let i = 0; i < container.size; i++) container.setItem(i, undefined);
-      for (const item of stockFor(c.kind, n)) container.addItem(item);
+      if (from === 0) for (let i = 0; i < container.size; i++) container.setItem(i, undefined);
+      const stock = STOCK[c.kind];
+      if (stock.loot) {
+        const { x, y, z } = c.chest;
+        const count = stock.count(n) - (from > 0 ? stock.count(from) : 0);
+        for (let k = 0; k < count; k++) overworld().runCommand(`loot insert ${x} ${y} ${z} loot "${stock.loot}"`);
+        ensureLore(container);
+      } else {
+        for (const item of stockFor(c.kind, n, from)) container.addItem(item);
+      }
       filled++;
     } catch (e) {
       console.warn(`[Proving Ground] armory chest for ${c.kind} not filled: ${e}`);
     }
   }
+  if (filled > 0) stockedFor = n;
   return filled;
 }
 
@@ -178,44 +326,6 @@ function stripLoaners(player) {
   }
 }
 
-function boxAround(boxes) {
-  const pick = (axis, f, side) => f(...boxes.map((b) => b[side][axis]));
-  return {
-    min: { x: pick("x", Math.min, "min"), y: pick("y", Math.min, "min"), z: pick("z", Math.min, "min") },
-    max: { x: pick("x", Math.max, "max"), y: pick("y", Math.max, "max"), z: pick("z", Math.max, "max") },
-  };
-}
-const room = boxAround([frameBox(A.gather_zone), frameBox(A.arena_box)]); // the lock, the passage, the arena
-
-runTicking(() => {
-  for (const player of world.getAllPlayers()) {
-    try {
-      if (player.isValid() && !(player.dimension.id === TEMPLE_DIMENSION && inWorldBox(player.location, room))) stripLoaners(player);
-    } catch (e) {
-      console.warn(`[Proving Ground] loaner check failed for ${player.name}: ${e}`);
-    }
-  }
-}, 20);
-
-system.runTimeout(() => {
-  placeArmorySigns();
-  fillArmory(PREVIEW_PLAYERS);
-}, 120);
-
-system.afterEvents.scriptEventReceive.subscribe((event) => {
-  if (event.id !== "season:arena") return;
-  const source = event.sourceEntity;
-  const reply = (text) => (source?.typeId === "minecraft:player" ? source.sendMessage(text) : console.warn(text));
-  const [word, arg] = event.message.trim().toLowerCase().split(/\s+/);
-  if (word === "fill") {
-    const n = Math.max(1, Math.min(9, Number(arg) || PREVIEW_PLAYERS));
-    placeArmorySigns();
-    reply(`§6Armory re-rolled for ${n} players: ${fillArmory(n)} of ${armory.length} chests filled.`);
-    return;
-  }
-  reply("§cUse: /scriptevent season:arena fill [players]");
-});
-
 // ── The display stands ──────────────────────
 
 const STAND = "minecraft:armor_stand";
@@ -224,23 +334,6 @@ const DISPLAY_TICKS = 600; // 30 s
 const DISPLAY = HALL_GATE.display_stands.map(frameStand);
 const STAND_ARMOUR = { head: "diamond_helmet", chest: "diamond_chestplate", legs: "diamond_leggings", feet: "diamond_boots" };
 const SHIELDS = [true, false, true]; // north to south: a shield on the outer two
-
-const sendToHall = (player) => send(player, hallArrival, HALL_GATE.facing_into_room);
-const sendToLock = (player) => send(player, lockArrival, A.return_gate.facing_into_room);
-
-runTicking(() => {
-  for (const player of world.getAllPlayers()) {
-    if (!player.isValid() || player.dimension.id !== TEMPLE_DIMENSION) continue;
-    try {
-      if (inWorldBox(player.location, hallGate)) sendToLock(player);
-      else if (inWorldBox(player.location, returnGate)) sendToHall(player);
-    } catch (e) {
-      console.warn(`[Proving Ground] gate check failed for ${player.name}: ${e}`);
-    }
-  }
-}, TICKS);
-
-// ── The display stands ──────────────────────
 
 function dress(stand, shield) {
   const slots = Object.entries(STAND_ARMOUR).map(([slot, item]) => `slot.armor.${slot} 0 ${item}`);
@@ -272,11 +365,9 @@ runTicking(tendDisplay, DISPLAY_TICKS);
 
 // ── Geared up? ──────────────────────────────
 // Nobody goes into the arena without (user: "some sort of check that the
-// players have armor and shield"): all four armour pieces worn, a shield in
-// the offhand, and a sword or axe. Checked when the start button is
-// pressed, for everyone in the lock; the round waits until all are ready.
+// players have armor", then "a shield should not be required"): all four
+// armour pieces worn and a sword or axe.
 
-const lock = frameBox(A.gather_zone);
 const WORN = [
   [EquipmentSlot.Head, "a helmet"],
   [EquipmentSlot.Chest, "a chestplate"],
@@ -288,7 +379,6 @@ function missingGear(player) {
   const missing = [];
   const equipment = player.getComponent("minecraft:equippable");
   for (const [slot, name] of WORN) if (!equipment?.getEquipment(slot)) missing.push(name);
-  if (equipment?.getEquipment(EquipmentSlot.Offhand)?.typeId !== "minecraft:shield") missing.push("a shield in your offhand");
   const inventory = player.getComponent("minecraft:inventory")?.container;
   let weapon = false;
   for (let i = 0; inventory && i < inventory.size && !weapon; i++) {
@@ -299,14 +389,281 @@ function missingGear(player) {
   return missing;
 }
 
-const inLock = () =>
-  world.getAllPlayers().filter((p) => p.isValid() && p.dimension.id === TEMPLE_DIMENSION && inWorldBox(p.location, lock));
+const inLock = () => world.getAllPlayers().filter((p) => inTemple(p) && inWorldBox(p.location, lock));
 
-world.afterEvents.buttonPush.subscribe(({ block, source }) => {
-  if (block.dimension.id !== TEMPLE_DIMENSION) return;
-  const { x, y, z } = block.location;
-  if (x !== startButton.x || y !== startButton.y || z !== startButton.z) return;
-  const starter = source?.typeId === "minecraft:player" ? source : undefined;
+// ── The mobs ────────────────────────────────
+
+// The pack's elite guards (entities/zombie.json, skeleton.json; set up as
+// main.js's spawnEliteGuard does): 40 health, Strength and Speed.
+function elite(kind) {
+  return (mob) => {
+    mob.addEffect("strength", 20000, { amplifier: 0, showParticles: false });
+    mob.addEffect("speed", 20000, { amplifier: 0, showParticles: false });
+    mob.runCommand("replaceitem entity @s slot.armor.head 0 minecraft:iron_helmet");
+    mob.triggerEvent(`season:become_elite_guard_${kind}`);
+  };
+}
+
+const MOBS = {
+  easy: [
+    { id: "minecraft:zombie", name: "Zombies" },
+    { id: "minecraft:husk", name: "Husks" },
+    { id: "minecraft:zombie_villager_v2", name: "Zombie Villagers" },
+    { id: "minecraft:skeleton", name: "Skeletons" },
+    { id: "minecraft:stray", name: "Strays" },
+    { id: "minecraft:bogged", name: "Bogged" },
+    { id: "minecraft:spider", name: "Spiders" },
+    { id: "minecraft:cave_spider", name: "Cave Spiders" },
+  ],
+  medium: [
+    { id: "minecraft:vindicator", name: "Vindicators" },
+    { id: "minecraft:pillager", name: "Pillagers" },
+    { id: "minecraft:witch", name: "Witches" },
+    { id: "minecraft:wither_skeleton", name: "Wither Skeletons" },
+    { id: "minecraft:blaze", name: "Blazes" },
+    { id: "minecraft:breeze", name: "Breezes" },
+  ],
+  hard: [
+    { id: "minecraft:ravager", name: "Ravagers", big: true },
+    { id: "minecraft:evocation_illager", name: "Evokers" },
+    // season:become_siege_mob (entities/piglin_brute.json): no turning into
+    // a zombified piglin in the Overworld, and it goes for players.
+    { id: "minecraft:piglin_brute", name: "Piglin Brutes", setup: (mob) => mob.triggerEvent("season:become_siege_mob") },
+    { id: "minecraft:zombie", name: "Elite Zombies", setup: elite("zombie") },
+    { id: "minecraft:skeleton", name: "Elite Skeletons", setup: elite("skeleton") },
+  ],
+};
+
+// Wave budget: grows with the wave and the player count.
+const budget = (wave, n) => Math.round((3 + 3 * wave) * (1 + 0.6 * (n - 1)));
+
+// The sets a wave draws from: only easy in waves 1-2; from wave 3 at least
+// one medium kind, from wave 5 at least one hard; the rest weighted.
+function tierWeights(wave) {
+  return { easy: Math.max(1, 6 - wave), medium: wave >= 3 ? wave - 1 : 0, hard: wave >= 5 ? wave - 3 : 0 };
+}
+
+function pickTier(wave) {
+  const w = tierWeights(wave);
+  let roll = Math.random() * (w.easy + w.medium + w.hard);
+  for (const tier of ["easy", "medium", "hard"]) {
+    if (roll < w[tier]) return tier;
+    roll -= w[tier];
+  }
+  return "easy";
+}
+
+function planWave(wave, n) {
+  const kinds = 2 + (Math.random() < 0.5 ? 1 : 0);
+  const tiers = [];
+  if (wave >= 5) tiers.push("hard");
+  if (wave >= 3) tiers.push("medium");
+  while (tiers.length < kinds) tiers.push(pickTier(wave));
+  const picked = [];
+  for (const tier of tiers) {
+    const choices = MOBS[tier].filter((m) => !picked.some((p) => p.mob === m));
+    if (choices.length) picked.push({ tier, mob: pickOne(choices) });
+  }
+  const share = budget(wave, n) / picked.length;
+  const queue = [];
+  for (const { tier, mob } of picked) {
+    const count = Math.max(1, Math.round(share / POINTS[tier]));
+    for (let k = 0; k < count; k++) queue.push({ tier, mob });
+  }
+  return { names: picked.map(({ mob }) => mob.name), queue: shuffled(queue) };
+}
+
+const arenaMobs = () => {
+  try {
+    return overworld().getEntities({ tags: [MOB_TAG] });
+  } catch {
+    return [];
+  }
+};
+
+// A door with nobody standing right at it.
+function pickGate() {
+  const near = (spot) => participants().some(({ player }) => Math.hypot(player.location.x - spot.x, player.location.z - spot.z) < 4);
+  const free = mobGates.filter((g) => !near(g.mouth));
+  return pickOne(free.length ? free : mobGates);
+}
+
+function spawnOne({ tier, mob }) {
+  const gate = pickGate();
+  const spot = mob.big ? gate.mouth : pickOne(gate.spawns);
+  const entity = spawnTempleMob(mob.id, spot);
+  entity.addTag(MOB_TAG);
+  entity.addTag(TIER_TAG(tier));
+  mobTier.set(entity.id, tier);
+  mob.setup?.(entity);
+}
+
+// Evokers' vexes (and their fangs) are kept: mobs.js would remove them.
+adoptTempleMobs((entity) => {
+  if (!isPlaying() || !inWorldBox(entity.location, area)) return false;
+  if (entity.typeId === "minecraft:vex") {
+    entity.addTag(MOB_TAG);
+    entity.addTag(TIER_TAG("easy"));
+    mobTier.set(entity.id, "easy");
+    return true;
+  }
+  return entity.typeId === "minecraft:evocation_fang";
+});
+
+function removeMobs() {
+  mobTier.clear();
+  for (const mob of arenaMobs()) {
+    try {
+      mob.remove();
+    } catch {
+      // gone already
+    }
+  }
+}
+
+function removeItems() {
+  try {
+    const { min, max } = area;
+    const volume = { x: max.x - min.x + 1, y: max.y - min.y + 1, z: max.z - min.z + 1 };
+    for (const item of overworld().getEntities({ type: "minecraft:item", location: min, volume })) item.remove();
+  } catch {
+    // not loaded
+  }
+}
+
+// ── The scoreboard ──────────────────────────
+
+function removeBoard() {
+  try {
+    const board = world.scoreboard.getObjective(BOARD);
+    if (board) world.scoreboard.removeObjective(board);
+  } catch (e) {
+    console.warn(`[Proving Ground] scoreboard not removed: ${e}`);
+  }
+}
+
+function showBoard() {
+  removeBoard();
+  try {
+    const board = world.scoreboard.addObjective(BOARD, "§cProving Ground");
+    world.scoreboard.setObjectiveAtDisplaySlot(DisplaySlotId.Sidebar, { objective: board, sortOrder: ObjectiveSortOrder.Descending });
+    for (const { player, entry } of participants()) setScore(player, entry);
+  } catch (e) {
+    console.warn(`[Proving Ground] scoreboard not shown: ${e}`);
+  }
+}
+
+function setScore(player, entry) {
+  try {
+    world.scoreboard.getObjective(BOARD)?.setScore(player, entry.points);
+    entry.identity ??= player.scoreboardIdentity;
+  } catch {
+    // the board is cosmetic
+  }
+}
+
+function dropFromBoard(entry) {
+  try {
+    if (entry?.identity) world.scoreboard.getObjective(BOARD)?.removeParticipant(entry.identity);
+  } catch {
+    // the board is cosmetic
+  }
+}
+
+// ── State ───────────────────────────────────
+
+let phase = "idle"; // idle | walk_in | countdown | wave | break | results
+let phaseEnds = 0; // tick
+let solo = false;
+let testContest = false;
+let lastSecondShown = -1;
+let roundPlayers = 1; // the player count the waves are planned for
+let wave; // { n, start, names, queue, nextSpawn, spawned }
+const players = new Map(); // id → { name, points, kills, deaths, gear, diedAt, health, place }
+const lastHit = new Map(); // mob id → { playerId, tick }
+const mobTier = new Map(); // mob id → its set (a dead entity's tags may not be readable)
+let asking;
+let needsReset = true;
+const gateMessageAt = new Map();
+
+const testMode = () => world.getDynamicProperty(TEST_MODE) === true;
+const isPlaying = () => phase === "wave" || phase === "break";
+const roomLoaded = () => {
+  try {
+    return overworld().getBlock(startButton) !== undefined && overworld().getBlock(frameBlock(A.arena_centre)) !== undefined;
+  } catch {
+    return false;
+  }
+};
+
+function participants() {
+  const list = [];
+  for (const [id, entry] of players) {
+    const player = playerById(id);
+    if (player?.isValid()) list.push({ player, entry });
+  }
+  return list;
+}
+
+function tell(text) {
+  for (const { player } of participants()) player.sendMessage(text);
+}
+
+function setBars(blocks, open) {
+  for (const b of blocks) {
+    try {
+      const block = overworld().getBlock(b);
+      if (!block) continue;
+      if (open && block.typeId === BARS) block.setType(AIR);
+      else if (!open && block.typeId === AIR) block.setType(BARS);
+    } catch {
+      // chunk not loaded
+    }
+  }
+}
+const setGameBars = (open) => setBars(gameBars, open);
+const setMobBars = (open) => setBars(mobGates.flatMap((g) => g.bars), open);
+
+const healthOf = (player) => player.getComponent("minecraft:health");
+const isAlive = (player) => (healthOf(player)?.currentValue ?? 0) > 0;
+const respawning = (entry) => entry.diedAt !== undefined && now() - entry.diedAt < 200;
+
+// ── Starting ────────────────────────────────
+
+const SOLO_RULES = `Score ${SOLO_MARKS[0]} points for ${sliverText(1)}, ${SOLO_MARKS[1]} for ${sliverText(2)}, ${SOLO_MARKS[2]} for ${sliverText(3)}.`;
+const ARENA_RULES =
+  `${WAVES} waves of mobs from the doors round the arena; each ends when it's cleared or after ${WAVE_SECONDS} s. A kill scores 1 (easy), 3 (medium) or 6 (hard); a death costs ${DEATH_COST} and you're back in the middle with your gear. No natural healing in here: the golden apples are the healing.`;
+
+async function askSolo(player) {
+  asking = player.id;
+  const form = new ActionFormData()
+    .title("The Proving Ground: solo")
+    .body(`You're the only one here, so this is you against the waves.\n\n${ARENA_RULES}\n\n${SOLO_RULES}` + (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") + "\n\nStart?")
+    .button("Start solo");
+  const offerContest = testMode();
+  if (offerContest) form.button("Contest (test)");
+  form.button("Not now");
+  let response;
+  try {
+    response = await form.show(player);
+  } catch {
+    response = undefined;
+  } finally {
+    asking = undefined;
+  }
+  if (!response || response.canceled) return;
+  const choice = response.selection === 0 ? "solo" : offerContest && response.selection === 1 ? "contest" : undefined;
+  if (!choice || phase !== "idle" || needsReset || !player.isValid()) return;
+  const here = inLock();
+  if (here.length >= 2) pressStart(player);
+  else if (here.length === 1 && here[0].id === player.id) {
+    if (missingGear(player).length) return pressStart(player);
+    if (choice === "contest") player.sendMessage("§7(Test contest: the contest rules, played by yourself.)");
+    begin(here, choice === "solo", choice === "contest");
+  } else player.sendMessage("§eYou need to be standing in the armory to start.");
+}
+
+function pressStart(starter) {
   const here = inLock();
   if (here.length === 0) {
     starter?.sendMessage("§eStand in the armory to start a Proving Ground round.");
@@ -320,5 +677,497 @@ world.afterEvents.buttonPush.subscribe(({ block, source }) => {
     }
     return;
   }
-  for (const p of here) p.sendMessage("§aEveryone is geared up. (The Proving Ground's game is still being built: no round yet.)");
+  if (here.length >= 2) {
+    begin(here, false);
+    return;
+  }
+  const player = here[0];
+  if (starter && starter.id !== player.id) {
+    starter.sendMessage("§eStand in the armory to start a Proving Ground round.");
+    return;
+  }
+  askSolo(player);
+}
+
+function begin(list, isSolo, isTestContest = false) {
+  solo = isSolo;
+  testContest = isTestContest;
+  players.clear();
+  lastHit.clear();
+  for (const player of list) {
+    players.set(player.id, { name: player.name, points: 0, kills: 0, deaths: 0, gear: undefined, diedAt: undefined, health: undefined, place: 1 });
+  }
+  wave = undefined;
+  setGameBars(true);
+  tell(`§cThe gate is open: walk into the arena. ${ARENA_RULES}`);
+  if (solo) tell(`§c${SOLO_RULES}`);
+  else tell("§cMost points after the last wave wins.");
+  phase = "walk_in";
+  phaseEnds = now() + WALK_IN_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+function tendWalkIn() {
+  const list = participants();
+  const inArena = (p) => inWorldBox(p.location, arena);
+  if (!list.every(({ player }) => inArena(player)) && now() < phaseEnds) return;
+  for (const { player } of list) {
+    if (inArena(player)) continue;
+    players.delete(player.id);
+    player.sendMessage("§eYou didn't get into the arena in time, so you're out of this round.");
+    if (inGameArea(player)) sendToLock(player);
+  }
+  for (const player of world.getAllPlayers()) {
+    if (inTemple(player) && !players.has(player.id) && inGameArea(player)) sendToLock(player);
+  }
+  setGameBars(false);
+  if (players.size === 0) {
+    resetRoom();
+    return;
+  }
+  if (!solo && !testContest && players.size === 1) {
+    solo = true;
+    tell(`§cYou're the only one left, so this is a solo round. ${SOLO_RULES}`);
+  }
+  roundPlayers = players.size;
+  showBoard();
+  phase = "countdown";
+  phaseEnds = now() + COUNTDOWN_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+function startWave(n) {
+  const plan = planWave(n, roundPlayers);
+  wave = { n, start: now(), names: plan.names, queue: plan.queue, nextSpawn: now(), spawned: 0 };
+  phase = "wave";
+  lastSecondShown = -1;
+  if (n === 1) setMobBars(true);
+  for (const { player } of participants()) {
+    player.onScreenDisplay.setTitle(`§cWave ${n}`, { subtitle: `§7${plan.names.join(", ")}`, fadeInDuration: 0, stayDuration: 40, fadeOutDuration: 10 });
+    player.playSound(n === 1 ? "note.harp" : "raid.horn", { volume: 0.6 });
+  }
+  tell(`§cWave ${n} of ${WAVES}: ${plan.names.join(", ")}.`);
+}
+
+// ── The round ───────────────────────────────
+
+function stepWave() {
+  const tick = now();
+  const alive = arenaMobs().length;
+  if (wave.queue.length && tick >= wave.nextSpawn && alive < MAX_ALIVE) {
+    const next = wave.queue.shift();
+    try {
+      spawnOne(next);
+      wave.spawned++;
+    } catch (e) {
+      console.warn(`[Proving Ground] couldn't spawn ${next.mob.id}: ${e}`);
+    }
+    wave.nextSpawn = tick + SPAWN_GAP_TICKS;
+    if (tick - wave.start < WAVE_SECONDS * 20) return; // counted again next step
+  }
+  const cleared = wave.queue.length === 0 && alive === 0 && wave.spawned > 0;
+  const timeUp = tick - wave.start >= WAVE_SECONDS * 20;
+  if (cleared || timeUp) endWave(cleared);
+}
+
+function endWave(cleared) {
+  if (cleared) tell(`§aWave ${wave.n} cleared.`);
+  else tell(`§eWave ${wave.n}'s time is up${arenaMobs().length ? ": what's left stays in the fight" : ""}.`);
+  if (wave.n >= WAVES) return endRound();
+  phase = "break";
+  phaseEnds = now() + BREAK_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+function standings() {
+  const list = participants();
+  for (const s of list) s.entry.place = 1 + list.filter((o) => o.entry.points > s.entry.points).length;
+  list.sort((a, b) => a.entry.place - b.entry.place || a.entry.name.localeCompare(b.entry.name));
+  return list;
+}
+
+const tallyText = (entry) => `${entry.points} point${entry.points === 1 ? "" : "s"} (${entry.kills} kill${entry.kills === 1 ? "" : "s"}, ${entry.deaths} death${entry.deaths === 1 ? "" : "s"})`;
+
+function endRound() {
+  removeMobs();
+  if (solo) {
+    const s = participants()[0];
+    if (s) {
+      const { player, entry } = s;
+      const slivers = SOLO_MARKS.filter((m) => entry.points >= m).length;
+      giveSlivers(player, slivers);
+      player.onScreenDisplay.setTitle(slivers ? "§aYou held the ground!" : "§cThe Proving Ground wins", {
+        subtitle: slivers ? `+${sliverText(slivers)}` : `Score ${SOLO_MARKS[0]} for a sliver`,
+        fadeInDuration: 5,
+        stayDuration: 100,
+        fadeOutDuration: 20,
+      });
+      player.sendMessage(`§6The Proving Ground: ${tallyText(entry)}${slivers ? `, ${sliverText(slivers)}` : ""}.`);
+    }
+  } else {
+    const results = standings();
+    for (const { player, entry } of results) {
+      const slivers = placeSlivers(entry.place);
+      giveSlivers(player, slivers);
+      player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§c${ORDINAL(entry.place)} place`, {
+        subtitle: `${entry.points} points · +${sliverText(slivers)}`,
+        fadeInDuration: 5,
+        stayDuration: 100,
+        fadeOutDuration: 20,
+      });
+    }
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${tallyText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
+    tell(`§6The Proving Ground: all ${WAVES} waves done. Final standings:\n${lines.join("\n")}`);
+  }
+  wave = undefined;
+  phase = "results";
+  phaseEnds = now() + RESULTS_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+function closeRoom() {
+  for (const player of world.getAllPlayers()) {
+    if (inTemple(player) && inGameArea(player)) sendToHall(player);
+  }
+  resetRoom();
+}
+
+function resetRoom() {
+  players.clear();
+  lastHit.clear();
+  wave = undefined;
+  solo = false;
+  testContest = false;
+  for (const player of world.getAllPlayers()) {
+    if (inTemple(player) && inGameArea(player)) sendToLock(player);
+  }
+  removeMobs();
+  removeItems();
+  removeBoard();
+  setGameBars(false);
+  setMobBars(false);
+  placeArmorySigns();
+  fillArmory(PREVIEW_PLAYERS);
+  phase = "idle";
+  needsReset = false;
+}
+
+// ── Kills, deaths, healing ──────────────────
+
+const isPlayer = (entity) => entity?.typeId === "minecraft:player";
+
+world.afterEvents.entityHurt.subscribe(({ hurtEntity, damage, damageSource }) => {
+  if (phase === "idle" || !hurtEntity?.isValid()) return;
+  const by = damageSource.damagingEntity;
+  if (mobTier.has(hurtEntity.id)) {
+    if (isPlayer(by) && players.has(by.id)) lastHit.set(hurtEntity.id, { playerId: by.id, tick: now() });
+    return;
+  }
+  // A player's hit on a player is healed back.
+  if (!isPlayer(hurtEntity) || !isPlayer(by) || !players.has(hurtEntity.id)) return;
+  const health = healthOf(hurtEntity);
+  if (!health || health.currentValue <= 0) return;
+  const value = Math.min(health.effectiveMax, health.currentValue + damage);
+  health.setCurrentValue(value);
+  const entry = players.get(hurtEntity.id);
+  entry.health = value;
+});
+
+world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
+  if (phase === "idle") return;
+  if (isPlayer(deadEntity)) {
+    const entry = players.get(deadEntity.id);
+    if (!entry || phase === "results") return;
+    entry.diedAt = now();
+    entry.health = undefined;
+    entry.deaths++;
+    if (isPlayer(damageSource.damagingEntity)) {
+      tell(`§7${entry.name} fell to another player's hit: no points lost.`);
+      return;
+    }
+    entry.points -= DEATH_COST;
+    setScore(deadEntity, entry);
+    tell(`§7${entry.name} fell: -${DEATH_COST}.`);
+    return;
+  }
+  const tier = mobTier.get(deadEntity.id);
+  if (!tier) return;
+  mobTier.delete(deadEntity.id);
+  const hit = lastHit.get(deadEntity.id);
+  lastHit.delete(deadEntity.id);
+  let killerId;
+  const by = damageSource.damagingEntity;
+  if (isPlayer(by) && players.has(by.id)) killerId = by.id;
+  else if (hit && now() - hit.tick <= KILL_CREDIT_TICKS && players.has(hit.playerId)) killerId = hit.playerId;
+  if (!killerId || phase === "results") return;
+  const entry = players.get(killerId);
+  entry.points += POINTS[tier];
+  entry.kills++;
+  const killer = playerById(killerId);
+  if (killer) {
+    setScore(killer, entry);
+    killer.playSound("random.orb", { pitch: tier === "hard" ? 0.8 : tier === "medium" ? 1.1 : 1.5, volume: 0.6 });
+  }
+});
+
+// Mob loot and deaths' drops vanish the moment they appear: nothing from
+// the arena leaves, and dead players get their gear back from the copy.
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  // (Not during the results: a full inventory's slivers drop at the player's feet.)
+  if (phase === "idle" || phase === "results" || entity.typeId !== "minecraft:item") return;
+  try {
+    if (inTemple(entity) && inWorldBox(entity.location, area)) entity.remove();
+  } catch {
+    // gone already
+  }
+});
+
+const inRound = (player) => phase !== "idle" && players.has(player.id);
+discardGravesFor((player) => inRound(player) && inWorldBox(player.location, area));
+holdGearWhile((player) => inRound(player) && (respawning(players.get(player.id)) || !isAlive(player)));
+noFeedingWhile((player) => inRound(player) && inRoom(player));
+
+// Back in the middle of the arena, with the gear they had a second ago.
+function restoreGear(player, gear) {
+  if (!gear) return;
+  const inventory = player.getComponent("minecraft:inventory")?.container;
+  const equipment = player.getComponent("minecraft:equippable");
+  if (inventory) for (let i = 0; i < inventory.size; i++) inventory.setItem(i, gear.items[i]);
+  if (equipment) EQUIPMENT.forEach((slot, k) => equipment.setEquipment(slot, gear.worn[k]));
+}
+
+function copyGear(player, entry) {
+  const inventory = player.getComponent("minecraft:inventory")?.container;
+  const equipment = player.getComponent("minecraft:equippable");
+  if (!inventory || !equipment) return;
+  const items = [];
+  for (let i = 0; i < inventory.size; i++) items.push(inventory.getItem(i));
+  entry.gear = { items, worn: EQUIPMENT.map((slot) => equipment.getEquipment(slot)) };
+}
+
+onTempleRespawn((player) => {
+  const entry = players.get(player.id);
+  if (!entry || phase === "idle") return false;
+  sendToCentre(player);
+  restoreGear(player, entry.gear);
+  player.addEffect("resistance", RESPAWN_RESISTANCE_TICKS, { amplifier: 4, showParticles: false });
+  entry.diedAt = undefined;
+  entry.health = undefined;
+  player.onScreenDisplay.setTitle("§cBack in the fight", { subtitle: "§7Your gear is back", fadeInDuration: 0, stayDuration: 30, fadeOutDuration: 10 });
+  return true;
+});
+
+// Health may only go up under Regeneration (golden apples).
+function holdHealth(player, entry) {
+  const health = healthOf(player);
+  if (!health) return;
+  const value = health.currentValue;
+  if (value <= 0) {
+    entry.health = undefined;
+    return;
+  }
+  if (entry.health !== undefined && value > entry.health + 0.01 && !player.getEffect("regeneration")) {
+    health.setCurrentValue(entry.health);
+    return;
+  }
+  entry.health = value;
+}
+
+// ── Start button ────────────────────────────
+
+world.afterEvents.buttonPush.subscribe(({ block, source }) => {
+  if (block.dimension.id !== TEMPLE_DIMENSION) return;
+  const { x, y, z } = block.location;
+  if (x !== startButton.x || y !== startButton.y || z !== startButton.z) return;
+  const starter = isPlayer(source) ? source : undefined;
+  if (phase !== "idle") {
+    starter?.sendMessage("§eA Proving Ground round is already on.");
+    return;
+  }
+  if (asking) {
+    if (starter && starter.id !== asking) starter.sendMessage("§eSomeone is choosing whether to play solo; wait a moment and press again.");
+    return;
+  }
+  if (needsReset) {
+    starter?.sendMessage("§eThe Proving Ground isn't ready yet (the arena isn't loaded). Check that §f/tickingarea list§e shows season_temple.");
+    return;
+  }
+  pressStart(starter);
+});
+
+// ── Leaving a round ─────────────────────────
+
+world.afterEvents.playerLeave.subscribe(({ playerId, playerName }) => {
+  const entry = players.get(playerId);
+  if (!entry) return;
+  players.delete(playerId);
+  dropFromBoard(entry);
+  if (phase !== "results") tell(`§7${playerName} left, so they're out of the round.`);
+});
+
+// ── Main loop ───────────────────────────────
+
+function gates(player) {
+  if (inWorldBox(player.location, hallGate)) {
+    if (phase === "idle") sendToLock(player);
+    else if (now() - (gateMessageAt.get(player.id) ?? -GATE_MESSAGE_TICKS) >= GATE_MESSAGE_TICKS) {
+      gateMessageAt.set(player.id, now());
+      player.sendMessage("§eA Proving Ground round is on. Try again when it's over.");
+    }
+  } else if (inWorldBox(player.location, returnGate)) {
+    sendToHall(player);
+  }
+}
+
+function perPlayer(player) {
+  const entry = players.get(player.id);
+  if (!entry || phase === "idle") {
+    // Nobody is past the bars without a round (e.g. logged in here after one).
+    if (inGameArea(player) && isAlive(player)) phase === "idle" ? sendToHall(player) : sendToLock(player);
+    else if (!inRoom(player) && now() % STRIP_TICKS < TICKS) stripLoaners(player);
+    return;
+  }
+  if (!isAlive(player) || respawning(entry)) return;
+  if (!inRoom(player) && phase !== "results") {
+    players.delete(player.id);
+    dropFromBoard(entry);
+    stripLoaners(player);
+    player.sendMessage("§eYou left the arena, so you're out of the round.");
+    return;
+  }
+  if (phase !== "results") {
+    holdHealth(player, entry);
+    if (player.getEffect("bad_omen")) player.removeEffect("bad_omen"); // no raids from the arena's illagers
+  }
+  if (now() % 20 < TICKS) copyGear(player, entry);
+}
+
+function everySecond() {
+  const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+  if (phase === "walk_in") {
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    for (const { player } of participants()) {
+      const there = inWorldBox(player.location, arena);
+      player.onScreenDisplay.setActionBar(there ? "§cWaiting for everyone to get into the arena..." : `§cWalk into the arena §f${left}s`);
+    }
+  } else if (phase === "countdown") {
+    if (left === lastSecondShown || left <= 0) return;
+    lastSecondShown = left;
+    for (const { player } of participants()) {
+      player.onScreenDisplay.setTitle(`§c${left}`, { fadeInDuration: 0, stayDuration: 20, fadeOutDuration: 0 });
+      player.playSound("note.pling");
+    }
+  } else if (phase === "wave" || phase === "break") {
+    const seconds = phase === "wave" ? Math.max(0, WAVE_SECONDS - Math.floor((now() - wave.start) / 20)) : left;
+    if (seconds === lastSecondShown) return;
+    lastSecondShown = seconds;
+    const mobs = arenaMobs().length + (phase === "wave" ? wave.queue.length : 0);
+    for (const { player, entry } of participants()) {
+      const head = phase === "wave" ? `§cWave ${wave.n}/${WAVES}   §f${mobs} mob${mobs === 1 ? "" : "s"}   §c${seconds}s` : `§eWave ${wave.n + 1}/${WAVES} in ${seconds}s${mobs ? `   §f${mobs} left` : ""}`;
+      player.onScreenDisplay.setActionBar(`${head}   §6${entry.points} pts`);
+    }
+  }
+}
+
+runTicking(() => {
+  if (needsReset) {
+    if (roomLoaded()) resetRoom();
+  }
+  for (const player of world.getAllPlayers()) {
+    if (!player.isValid()) continue;
+    try {
+      if (player.dimension.id !== TEMPLE_DIMENSION) {
+        if (!players.has(player.id) && now() % STRIP_TICKS < TICKS) stripLoaners(player);
+        continue;
+      }
+      gates(player);
+      perPlayer(player);
+    } catch (e) {
+      console.warn(`[Proving Ground] check failed for ${player.name}: ${e}`);
+    }
+  }
+  try {
+    if (phase === "idle") {
+      // Checked once a second. Someone walks into an empty armory: it's
+      // re-rolled (whatever was taken before was taken back on the way
+      // out). More players than it was stocked for: it's topped up.
+      if (!needsReset && now() % 20 < TICKS) {
+        const here = inLock().length;
+        if (here > 0 && lockWasEmpty) fillArmory(Math.max(PREVIEW_PLAYERS, here));
+        else if (here > stockedFor) fillArmory(here, stockedFor);
+        lockWasEmpty = here === 0;
+      }
+      return;
+    }
+    if (participants().length === 0) {
+      resetRoom();
+      return;
+    }
+    if (phase === "walk_in") tendWalkIn();
+    else if (phase === "countdown" && now() >= phaseEnds) startWave(1);
+    else if (phase === "wave") stepWave();
+    else if (phase === "break" && now() >= phaseEnds) startWave(wave.n + 1);
+    else if (phase === "results" && now() >= phaseEnds) closeRoom();
+    if (phase !== "idle") everySecond();
+  } catch (e) {
+    console.warn(`[Proving Ground] round step failed: ${e}`);
+  }
+}, TICKS);
+
+// ── Operator commands ───────────────────────
+
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id !== "season:arena") return;
+  const source = event.sourceEntity;
+  const reply = (text) => (isPlayer(source) ? source.sendMessage(text) : console.warn(text));
+  const [word, arg] = event.message.trim().toLowerCase().split(/\s+/);
+
+  if (word === "test" && (arg === "on" || arg === "off")) {
+    world.setDynamicProperty(TEST_MODE, arg === "on" ? true : undefined);
+    reply(`§6Proving Ground test mode: ${testMode() ? "on (alone, the solo form also offers a test contest)" : "off"}.`);
+    return;
+  }
+  if (word === "reset") {
+    if (!roomLoaded()) {
+      needsReset = true;
+      reply("§eThe Proving Ground's chunks aren't loaded; it resets when they are.");
+      return;
+    }
+    tell("§eThe Proving Ground round was stopped by an operator.");
+    closeRoom();
+    reply("§6The Proving Ground is reset.");
+    return;
+  }
+  if (word === "next") {
+    if (phase === "wave") {
+      wave.queue = [];
+      endWave(false);
+      reply("§6Wave ended.");
+    } else if (phase === "break") {
+      phaseEnds = now();
+      reply("§6Break ended.");
+    } else reply("§eOnly during a wave or a break.");
+    return;
+  }
+  if (word === "fill") {
+    if (phase !== "idle") {
+      reply("§eNot during a round.");
+      return;
+    }
+    const n = Math.max(1, Math.min(9, Number(arg) || PREVIEW_PLAYERS));
+    placeArmorySigns();
+    reply(`§6Armory re-rolled for ${n} players: ${fillArmory(n)} of ${armory.length} chests filled.`);
+    return;
+  }
+  if (word && word !== "") {
+    reply("§cUse: /scriptevent season:arena [test on|off | reset | next | fill [players]]");
+    return;
+  }
+  const where = phase === "wave" ? ` (wave ${wave.n}/${WAVES}, ${wave.queue.length} still to come)` : phase === "break" ? ` (before wave ${wave.n + 1})` : "";
+  const lines = [
+    `§6The Proving Ground: ${phase}${where}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}. Test mode ${testMode() ? "on" : "off"}. Armory stocked for ${stockedFor}. Mobs in the arena: ${arenaMobs().length}.`,
+  ];
+  for (const { entry } of participants()) lines.push(`§7 ${entry.name}: ${tallyText(entry)}`);
+  reply(lines.join("\n"));
 });

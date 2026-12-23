@@ -1,0 +1,2809 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "dune"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "silence"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "lapis",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "diamond",
+              "pattern": "ward"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "bolt"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "raiser"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "gold",
+              "pattern": "spire"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "redstone",
+              "pattern": "vex"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "flow"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "quartz",
+              "pattern": "rib"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "coast"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "emerald",
+              "pattern": "wayfinder"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "iron",
+              "pattern": "tide"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "amethyst",
+              "pattern": "wild"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "copper",
+              "pattern": "host"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "sentry"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 12
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "set_armor_trim",
+              "material": "netherite",
+              "pattern": "shaper"
+            },
+            {
+              "function": "set_lore",
+              "lore": [
+                "§7Loaned by the Overseer: Proving Ground"
+              ]
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 25,
+                "max": 30
+              },
+              "treasure": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
