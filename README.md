@@ -2296,8 +2296,8 @@ played solo.
 - **After a reload** the room resets once its chunks load, and anyone on
   the deck or downrange is sent back to the hall.
 
-**Test mode (all three rooms).** `/scriptevent season:<room> test on`
-(`gallery`, `floor` or `eye`): when you're alone in the lock, the solo
+**Test mode (every game room).** `/scriptevent season:<room> test on`
+(`gallery`, `floor`, `eye` or `path`): when you're alone in the lock, the solo
 form also offers **Contest (test)**: the contest rules played by
 yourself, so you can try the multiplayer game without other players.
 Rounds pay slivers as usual. A test contest never turns into a solo
@@ -2444,7 +2444,65 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 /scriptevent season:eye show open|half|shut   sets the eye when no round is on, to check it
 ```
 
-Not built yet (all three rooms): the one-game-per-23-hours limit.
+#### The Unseen Path (Courage, the light blue gate)
+
+The temple's fourth game room, under both south quarters (build 36),
+below the Gallery and the Fading Floor. One shared course of glass
+tiles, 17 across and 90 rows long, over water: only some tiles hold,
+and every tile looks the same. It can be played solo.
+
+- **Getting in.** Step into the light blue gate in the Hall of Gates to
+  go to the Unseen Path's lock. The lock's own gate takes you back.
+  While a round is on, the hall gate sends nobody.
+- **Starting.** Press the button in the lock. Everyone standing in the
+  lock plays; nobody joins after that.
+  - **2 or more:** a contest starts at once.
+  - **Just you:** a form asks first: it's a solo round against the
+    clock. Only *Start solo* starts it.
+
+  The bars open and the players walk onto the start landing. Once
+  everyone is there, the bars close and a 3-2-1 count runs; nobody may
+  step onto the course before *Go*. Anyone not on the landing within 30
+  seconds is out of the round.
+- **The course.** Every round has new hidden routes: 2 or 3 winding
+  ways through (they turn sideways and sometimes back), plus dead-end
+  branches off them. About a third of the tiles hold. Each step counts
+  by the tile under the middle of you:
+  - **Safe:** it turns lime green and stays lit for the round, for
+    everyone, so anyone can retrace a trail. Dead ends light up too, so
+    following someone's trail can lead nowhere.
+  - **Wrong:** it drops away and stays a hole for the round, and you
+    fall into the water and go back to the start landing.
+
+  Nobody can be hit in the room, so nobody can be knocked onto a trap.
+- **The end.**
+  - **Contest:** the round runs on after the first finisher; places go
+    by finish order. When only one player is left on the course, the
+    round ends and they're last. After 8 minutes it ends anyway, and
+    anyone still on the course is ranked by the furthest row they
+    reached. With N players, 1st place earns N slivers down to 1 for
+    last.
+  - **Solo:** 5 minutes. Crossing earns 3 slivers; otherwise row 60
+    earns 2 and row 30 earns 1 (the furthest you reach).
+
+  The action bar shows your furthest row, how many have crossed and the
+  time. Results show in a title and chat for 30 seconds, then everyone
+  past the bars goes back to the hall and every tile goes back to blue
+  glass. Logging out or dying during a round puts you out, with no
+  slivers.
+- **After a reload** every tile is put back (a few hundred a tick)
+  before the button works, and anyone past the bars is sent to the hall.
+
+**Commands:**
+
+```
+/scriptevent season:path              status: phase, routes, lit tiles and holes, each player's row and falls
+/scriptevent season:path test on|off  test mode: alone, you can pick a test contest
+/scriptevent season:path reset        stops any round (no slivers) and resets the room
+/scriptevent season:path show         lights every safe tile of the current round, to check the routes
+```
+
+Not built yet (every game room): the one-game-per-23-hours limit.
 
 ### Village seals
 
