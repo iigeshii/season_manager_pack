@@ -2349,7 +2349,66 @@ standing wins. It's the one room that can also be played solo.
 /scriptevent season:floor reset        stops any round (no slivers) and resets the room
 ```
 
-Not built yet (both rooms): the one-game-per-23-hours limit.
+#### The Watching Eye (Patience, the purple gate)
+
+The temple's third game room, under the north-west quarter (build 31).
+A long hall with a giant eye on the far wall: move while it's shut,
+freeze while it's open. Like the Fading Floor, it can be played solo.
+
+- **Getting in.** Step into the purple gate in the Hall of Gates to go
+  to the Watching Eye's lock. The lock's own gate takes you back. While
+  a round is on, the hall gate sends nobody.
+- **Starting.** Press the button in the lock. Everyone standing in the
+  lock plays; nobody joins after that.
+  - **2 or more:** a contest starts at once.
+  - **Just you:** a form asks first: it's a solo round with one life.
+    Only *Start solo* starts it; *Not now* (or closing the form)
+    changes nothing.
+
+  The bars open and the players walk to the start, behind the gold
+  line. Once everyone is there, the bars close and a 3-2-1 count runs;
+  anyone over the line during the count is put back. Anyone not at the
+  start within 30 seconds is out of the round.
+- **The eye.** It sits on the end wall, 37 blocks past the start line,
+  and starts shut. It stays shut for 1.5 to 5 seconds, narrows to a
+  slit for half a second with a sound (the warning), then opens for 1
+  to 3 seconds. While it's open the strips along both side walls glow.
+  A moment after it fully opens, anyone on or past the start line who
+  moves (more than a tenth of a block sideways or forward, or upwards)
+  is caught. Turning your head is fine. Nobody can be hit in the room,
+  so nobody can be knocked into moving.
+- **The end.**
+  - **Contest:** caught means back behind the start line. The round
+    ends the moment someone crosses the glowing finish line: they win
+    (players crossing together share first). Everyone else is ranked by
+    how close they are to the finish line at that moment (the same
+    distance, to a tenth of a block, shares the better place). With N
+    players, 1st place earns N slivers down to 1 for last. The clocks
+    count the seconds (held at 99). A contest nobody finishes ends
+    after 5 minutes, ranked by distance.
+  - **Solo:** one life against a 60-second clock (the wall clocks count
+    down). Crossing the finish line earns 3 slivers. Caught or out of
+    time past the halfway mark (the sandstone line) earns 1; before it,
+    nothing.
+
+  A contest down to one player before the count ends is played as a
+  solo round. Results show in a title and chat for 30 seconds, then
+  everyone past the bars goes back to the hall and the room resets: the
+  eye shut, the strips dark, the clocks at 60, the bars shut. Logging
+  out or dying during a round puts you out, with no slivers.
+- **After a reload** the room resets once its chunks load, and anyone
+  past the bars is sent back to the hall.
+
+**Commands:**
+
+```
+/scriptevent season:eye                       status: phase, the eye, how far each player has to go
+/scriptevent season:eye test on|off           test mode: no slivers
+/scriptevent season:eye reset                 stops any round (no slivers) and resets the room
+/scriptevent season:eye show open|half|shut   sets the eye when no round is on, to check it
+```
+
+Not built yet (all three rooms): the one-game-per-23-hours limit.
 
 ### Village seals
 

@@ -11,4 +11,8 @@
 | `/scriptevent season:floor` | Fading Floor status: phase (solo or contest), who is up or when they fell, tiles left. |
 | `/scriptevent season:floor test on` | Test mode: Fading Floor rounds pay no slivers. Saved with the world. `test off` turns it off. |
 | `/scriptevent season:floor reset` | Stops any Fading Floor round at once (no slivers), sends everyone past the bars back to the hall and resets the room. |
+| `/scriptevent season:eye` | Watching Eye status: phase (solo or contest), whether the eye is shut, half or open, and how far each player has to go. |
+| `/scriptevent season:eye test on` | Test mode: Watching Eye rounds pay no slivers. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:eye reset` | Stops any Watching Eye round at once (no slivers), sends everyone past the bars back to the hall and resets the room. |
+| `/scriptevent season:eye show open` | Sets the eye to `open` (strips lit), `half` or `shut` when no round is on, to check it in game. It shuts again at the next reset. |
 | `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks the Overseer is holding for you. |

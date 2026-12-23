@@ -25,6 +25,7 @@ import "./temple/respawn.js";
 import "./temple/graves.js";
 import "./temple/gallery.js";
 import "./temple/floor.js";
+import "./temple/eye.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES
