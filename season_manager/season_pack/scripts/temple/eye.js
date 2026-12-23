@@ -140,28 +140,11 @@ const room = boxAround(
   })
 );
 
-// ── Keeping the room running ────────────────
-// The server only runs chunks near players (the simulation distance: about
-// 64 blocks on a realm), and blocks in chunks it isn't running can't be
-// changed; players further away still see them, frozen. From the start line
-// the eye is about 110 blocks away, so it didn't open or shut (seen in game,
-// 2026-12-23). One ticking area over the whole room keeps it running. Like
-// the gear vault's, it's removed and added again on every load, so there is
-// always exactly one; it takes one of the world's 10 ticking area slots.
-const ROOM_AREA = "season_temple_eye";
-system.run(() => {
-  const { min, max } = room;
-  try {
-    overworld().runCommand(`tickingarea remove ${ROOM_AREA}`);
-  } catch {
-    // not there yet
-  }
-  try {
-    overworld().runCommand(`tickingarea add ${min.x} ${min.y} ${min.z} ${max.x} ${max.y} ${max.z} ${ROOM_AREA}`);
-  } catch (e) {
-    console.warn(`[Watching Eye] couldn't add the room's ticking area (all 10 slots in use?): ${e}`);
-  }
-});
+// Keeping the room running: the server only runs chunks near players (about
+// 64 blocks on a realm), and blocks in chunks it isn't running can't change;
+// players further away still see them, frozen. The eye is ~110 blocks from
+// the start line, so it didn't open or shut (seen in game, 2026-12-23). The
+// temple's one ticking area (gear.js, "season_temple") covers this room.
 
 // How far down the run a point is, in world blocks: RUN is the world step
 // towards the eye. A line's edge is where a player first steps onto it.

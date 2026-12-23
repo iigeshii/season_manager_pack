@@ -2126,11 +2126,14 @@ takes and returns gear.
   (`season:gear_vault`) in the rock under the temple (X 545, Y -50,
   Z 521). It can't be damaged; if it were ever killed, its contents drop
   there rather than vanish.
-- A one-chunk ticking area, `season_temple_vault`, keeps the vault
-  loaded so gear comes back even when someone respawns far away. It's
-  re-made on every world load and takes one of the world's 10 ticking
-  area slots (shared with [Wakestones](#wakestones-chunk-loaders) and
-  the Watching Eye's `season_temple_eye`).
+- The temple has **one ticking area**, `season_temple`, over the whole
+  temple (X 481–608, Z 458–584: 81 chunks, every height). It keeps the
+  vault loaded so gear comes back even when someone respawns far away,
+  and keeps the game rooms running when nobody is near their far end
+  (see the Watching Eye). It's re-made on every world load (the older
+  `season_temple_vault` and `season_temple_eye` areas are removed then)
+  and takes one of the world's 10 ticking area slots, shared with
+  [Wakestones](#wakestones-chunk-loaders).
 - Anything picked up inside the temple is kept on the way out: it moves
   to a free slot if returning gear needs its place, and drops at the
   player's feet if the inventory is full.
@@ -2428,11 +2431,9 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 - **Kept running.** The server only runs chunks within its simulation
   distance of a player (about 64 blocks on a realm), and blocks in
   chunks it isn't running can't change: from the start line the eye is
-  about 110 blocks away, so it would look frozen. A ticking area,
-  `season_temple_eye` (18 chunks, the whole room), keeps the room
-  running. It's re-made on every world load and takes one of the
-  world's 10 ticking area slots (shared with
-  [Wakestones](#wakestones-chunk-loaders) and the gear vault).
+  about 110 blocks away, so it would look frozen. The temple's ticking
+  area, `season_temple` (see the gear vault), covers the room and keeps
+  it running.
 
 **Commands:**
 

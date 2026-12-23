@@ -43,7 +43,14 @@ const STORED = "season:temple_stored";
 const VAULT_TYPE = "season:gear_vault";
 const VAULT_OWNER = "season:vault_owner";
 const VAULT_LOCATION = { x: 545.5, y: -50, z: 521.5 };
-const VAULT_AREA = "season_temple_vault";
+// The temple's one ticking area: the whole temple (TEMPLE_MIN to TEMPLE_MAX,
+// 9 x 9 = 81 chunks; a ticking area may cover up to 100). It keeps the gear
+// vault loaded, and the game rooms running when nobody is near their far
+// end: the server only runs chunks within its simulation distance of a
+// player (about 64 blocks on a realm), and blocks in chunks it isn't running
+// can't change (the Watching Eye's eye is ~110 blocks from its start line).
+const TEMPLE_AREA = "season_temple";
+const OLD_AREAS = ["season_temple_vault", "season_temple_eye"]; // before 2026-12-23: one each
 
 const INVENTORY_SLOTS = 36;
 // Vault slots 36-40, in this order.
@@ -56,19 +63,21 @@ const isStored = (player) => player.getDynamicProperty(STORED) === true;
 // ── Ticking area ────────────────────────────
 
 // Removed and added again on every load, so there is always exactly one,
-// even if an admin deleted it.
+// even if an admin deleted it; the older per-use areas are removed too.
 system.run(() => {
-  const { x, y, z } = VAULT_LOCATION;
-  const at = `${Math.floor(x)} ${y} ${Math.floor(z)}`;
-  try {
-    overworld().runCommand(`tickingarea remove ${VAULT_AREA}`);
-  } catch {
-    // not there yet
+  for (const name of [TEMPLE_AREA, ...OLD_AREAS]) {
+    try {
+      overworld().runCommand(`tickingarea remove ${name}`);
+    } catch {
+      // not there
+    }
   }
+  const from = `${TEMPLE_MIN.x} ${TEMPLE_MIN.y} ${TEMPLE_MIN.z}`;
+  const to = `${TEMPLE_MAX.x} ${TEMPLE_MAX.y} ${TEMPLE_MAX.z}`;
   try {
-    overworld().runCommand(`tickingarea add ${at} ${at} ${VAULT_AREA}`);
+    overworld().runCommand(`tickingarea add ${from} ${to} ${TEMPLE_AREA}`);
   } catch (e) {
-    console.warn(`[Temple] couldn't add the gear vault's ticking area (all 10 slots in use?): ${e}`);
+    console.warn(`[Temple] couldn't add the temple's ticking area (all 10 slots in use?): ${e}`);
   }
 });
 
