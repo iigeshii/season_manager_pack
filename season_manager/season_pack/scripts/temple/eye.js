@@ -2,14 +2,15 @@ import { world, system } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
-import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
+import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
 import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, makeClocks } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE WATCHING EYE (Patience, the purple gate)
 //  Room three of the temple's games. Rules from the fabricator's concept.md
 //  and script-todo.md (decided with the user, 2026-12-23); every place is a
-//  hook (hooks.js, build 31).
+//  hook (hooks.js, build 32), and the run's direction too (run_direction:
+//  the room is turned in the layout, so nothing here assumes an axis).
 //
 //  Gates. Stepping into the hall's purple gate sends a player to the lock;
 //  the lock's return gate sends them back. While a round is on, the hall
@@ -24,9 +25,13 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, mak
 //  close and a 3-2-1 count runs. Anyone over the line during the count is
 //  put back behind it.
 //
-//  The eye. On the end wall, 37 blocks past the start line. It cycles:
-//  shut (1.5-5 s), then half open for half a second with a sound (the
-//  warning), then open (1-3 s), then shut again. While it is open the
+//  The eye. On the end wall of a 100-block run (the hall spans both north
+//  quarters, build 32). It cycles:
+//  shut (1.5-5 s), then open (1-3 s), then shut again. Before it opens it
+//  usually warns, but not always (user, 2026-12-23: "sometimes little
+//  warning, sometimes no warning"): half open for half a second with a
+//  sound, or only a fifth of a second, or no warning at all (then the grace
+//  before movement counts is longer). While it is open the
 //  signal strips along both side walls glow. Once it is fully open, after a
 //  short grace, anyone between the start line and the finish line who moves
 //  (more than a tenth of a block sideways or forward, or upwards; turning
@@ -75,9 +80,24 @@ const BARS = "minecraft:iron_bars";
 
 // The eye's cycle, in ticks: [shortest, longest].
 const SHUT_TICKS = [30, 100]; // 1.5-5 s
-const HALF_TICKS = 10; // the warning, half a second
 const OPEN_TICKS = [20, 60]; // 1-3 s
-const GRACE_TICKS = 6; // after it opens fully, before movement counts
+// The warning before it opens, picked each time by weight: how long the
+// half-open slit shows (0: none, straight open) and the grace after it opens
+// fully before movement counts. Without a warning the grace is longer, so a
+// realm's lag and a sprint's slide don't decide it.
+const WARNINGS = [
+  { name: "warning", halfTicks: 10, graceTicks: 6, weight: 5 }, // half a second, with a sound
+  { name: "quick", halfTicks: 4, graceTicks: 6, weight: 3 }, // a fifth of a second, with a sound
+  { name: "none", halfTicks: 0, graceTicks: 10, weight: 2 }, // straight open
+];
+function pickWarning() {
+  let roll = Math.random() * WARNINGS.reduce((sum, w) => sum + w.weight, 0);
+  for (const w of WARNINGS) {
+    roll -= w.weight;
+    if (roll < 0) return w;
+  }
+  return WARNINGS[0];
+}
 const MOVE_LIMIT = 0.1; // blocks: more than this sideways, forward or up is moving
 const SOLO_SECONDS = E.solo_seconds ?? 60;
 const SOLO_FINISH = 3; // slivers for crossing solo
@@ -106,40 +126,48 @@ function boxAround(blocks) {
 }
 const gateway = boxAround(bars);
 
-// The whole room: the return gate's alcove through the end wall.
-const room = frameBox([
-  [E.hall[0][0], E.start_line[0][1] - 1, E.return_gate.trigger[0][2]],
-  [E.hall[1][0], E.hall[1][1], E.end_wall[0][2]],
-]);
+// The whole room: the return gate's alcove, the lock, the hall and the end
+// wall, down to the floor under the lines.
+const room = boxAround(
+  [E.return_gate.trigger, E.gather_zone, E.hall, E.end_wall, E.start_line].flatMap((box) => {
+    const { min, max } = frameBox(box);
+    return [min, max];
+  })
+);
 
-// How far down the hall a player is, in the build's frame (z grows towards
-// the eye; world X = 608 - z). Standing in frame block z gives a value in
-// (z, z + 1], so "on line L or past it" is progress > L.
-const progress = (location) => 609 - location.x;
-const START_Z = E.start_line[0][2];
-const FINISH_Z = E.finish_line[0][2];
-const HALFWAY_Z = E.halfway_line[0][2];
+// How far down the run a point is, in world blocks: RUN is the world step
+// towards the eye. A line's edge is where a player first steps onto it.
+const RUN = frameDirection(E.run_direction);
+const along = (location) => location.x * RUN.x + location.z * RUN.z;
+const lineEdge = (line) => along(frameBlock(line[0])) - (RUN.x + RUN.z < 0 ? 1 : 0);
+const START_EDGE = lineEdge(E.start_line);
+const HALFWAY_EDGE = lineEdge(E.halfway_line);
+const FINISH_EDGE = lineEdge(E.finish_line);
 // On the start line or past it (the eye can see you there).
-const onTrack = (location) => inWorldBox(location, hall) && progress(location) > START_Z;
-const toFinish = (location) => Math.max(0, FINISH_Z - progress(location));
+const onTrack = (location) => inWorldBox(location, hall) && along(location) > START_EDGE;
+const toFinish = (location) => Math.max(0, FINISH_EDGE - along(location));
 const tenth = (n) => Math.round(n * 10) / 10;
 
-// Where players wait at the start: a row a block behind the line, spread
-// across the hall.
-const [[HX0], [HX1]] = E.hall;
-const START_ROW_Z = E.start_line[0][2] - 2;
-function startSpot(i) {
-  const width = HX1 - HX0 - 1;
-  const x = HX0 + 1 + ((i * 3) % (width + 1));
-  return frameStand([x, E.start_zone[0][1], START_ROW_Z]);
-}
-const randomStartSpot = () => startSpot(Math.floor(Math.random() * 6));
+// Where players wait at the start: a row two blocks behind the line, every
+// third block across the hall.
+const START_SPOTS = (() => {
+  const { min, max } = frameBox(E.start_line);
+  const spots = [];
+  for (let x = min.x; x <= max.x; x++) {
+    for (let z = min.z; z <= max.z; z++) {
+      spots.push({ x: x - 2 * RUN.x + 0.5, y: min.y + 1, z: z - 2 * RUN.z + 0.5 });
+    }
+  }
+  return spots.filter((_, i) => i % 3 === 1);
+})();
+const startSpot = (i) => START_SPOTS[i % START_SPOTS.length];
+const randomStartSpot = () => startSpot(Math.floor(Math.random() * START_SPOTS.length));
 
 const clocks = makeClocks(E.clocks, E.clock_font_3x5);
 
 const sendToHall = (player) => send(player, hallArrival, HALL_GATE.facing_into_room);
 const sendToLock = (player) => send(player, lockArrival, E.return_gate.facing_into_room);
-const sendToStart = (player, i) => send(player, i === undefined ? randomStartSpot() : startSpot(i), "+z");
+const sendToStart = (player, i) => send(player, i === undefined ? randomStartSpot() : startSpot(i), E.run_direction);
 const inTemple = (player) => player.isValid() && player.dimension.id === TEMPLE_DIMENSION;
 
 // ── State ───────────────────────────────────
@@ -228,7 +256,7 @@ function inLock() {
 }
 
 const SOLO_RULES = `One life: if the Eye sees you move, it's over. Cross the finish line within ${SOLO_SECONDS} seconds for ${sliverText(SOLO_FINISH)}; caught or out of time past the halfway mark earns ${sliverText(SOLO_HALFWAY)}.`;
-const MOVE_RULES = "Move only while the Eye is shut. When it starts to open (it narrows to a slit first), freeze.";
+const MOVE_RULES = "Move only while the Eye is shut. Freeze when it opens: it usually narrows to a slit first, but not always.";
 
 async function askSolo(player) {
   asking = player.id;
@@ -327,7 +355,7 @@ function tendWalkIn() {
 function beginRound() {
   checkSolo();
   phase = "round";
-  round = { start: now(), eye: "shut", eyeEnds: now() + between(SHUT_TICKS), watching: false };
+  round = { start: now(), eye: "shut", eyeEnds: now() + between(SHUT_TICKS), watching: false, warning: WARNINGS[0] };
   showEye("shut");
   lastSecondShown = -1;
   for (const { player } of participants()) {
@@ -340,27 +368,36 @@ const between = ([lo, hi]) => lo + Math.floor(Math.random() * (hi - lo + 1));
 
 // ── The round ───────────────────────────────
 
+function openEye(tick) {
+  round.eye = "open";
+  round.openedAt = tick;
+  round.eyeEnds = tick + between(OPEN_TICKS);
+  round.watching = false;
+  showEye("open");
+  for (const { player } of participants()) player.playSound("mob.endermen.stare", { volume: 0.6 });
+}
+
 function stepEye(tick) {
   if (tick < round.eyeEnds) {
     // Fully open and past the grace: from here on, moving is caught.
-    if (round.eye === "open" && !round.watching && tick >= round.openedAt + GRACE_TICKS) {
+    if (round.eye === "open" && !round.watching && tick >= round.openedAt + round.warning.graceTicks) {
       round.watching = true;
       for (const { player, entry } of participants()) entry.watchFrom = { ...player.location };
     }
     return;
   }
   if (round.eye === "shut") {
+    round.warning = pickWarning();
+    if (round.warning.halfTicks === 0) {
+      openEye(tick);
+      return;
+    }
     round.eye = "half";
-    round.eyeEnds = tick + HALF_TICKS;
+    round.eyeEnds = tick + round.warning.halfTicks;
     showEye("half");
     for (const { player } of participants()) player.playSound("note.bell", { pitch: 0.5 });
   } else if (round.eye === "half") {
-    round.eye = "open";
-    round.openedAt = tick;
-    round.eyeEnds = tick + between(OPEN_TICKS);
-    round.watching = false;
-    showEye("open");
-    for (const { player } of participants()) player.playSound("mob.endermen.stare", { volume: 0.6 });
+    openEye(tick);
   } else {
     round.eye = "shut";
     round.eyeEnds = tick + between(SHUT_TICKS);
@@ -468,7 +505,7 @@ function endRound(why) {
     if (s) {
       const { player, entry } = s;
       if (entry.distance === undefined) entry.distance = toFinish(player.location);
-      const pastHalfway = entry.finished || FINISH_Z - entry.distance > HALFWAY_Z;
+      const pastHalfway = entry.finished || entry.distance < FINISH_EDGE - HALFWAY_EDGE;
       const slivers = entry.finished ? SOLO_FINISH : pastHalfway ? SOLO_HALFWAY : 0;
       if (pay) giveSlivers(player, slivers);
       const headline = entry.finished ? "§aYou made it!" : why === "time" ? "§cOut of time" : "§cThe Eye saw you";
@@ -676,7 +713,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   const lines = [`§6The Watching Eye: ${phase}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}. Test mode ${testMode() ? "on" : "off"}.`];
-  if (round) lines.push(`§7 The Eye is ${round.eye}.`);
+  if (round) lines.push(`§7 The Eye is ${round.eye} (last warning: ${round.warning.name}).`);
   for (const { player, entry } of participants()) {
     lines.push(`§7 ${entry.name}: ${entry.finished ? "crossed" : `${tenth(toFinish(player.location))} blocks to go`}`);
   }

@@ -2351,9 +2351,9 @@ standing wins. It's the one room that can also be played solo.
 
 #### The Watching Eye (Patience, the purple gate)
 
-The temple's third game room, under the north-west quarter (build 31).
-A long hall with a giant eye on the far wall: move while it's shut,
-freeze while it's open. Like the Fading Floor, it can be played solo.
+The temple's third game room, under both north quarters (build 32): a
+hall 111 blocks long with a giant eye on the far wall. Move while it's
+shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 
 - **Getting in.** Step into the purple gate in the Hall of Gates to go
   to the Watching Eye's lock. The lock's own gate takes you back. While
@@ -2369,11 +2369,14 @@ freeze while it's open. Like the Fading Floor, it can be played solo.
   line. Once everyone is there, the bars close and a 3-2-1 count runs;
   anyone over the line during the count is put back. Anyone not at the
   start within 30 seconds is out of the round.
-- **The eye.** It sits on the end wall, 37 blocks past the start line,
-  and starts shut. It stays shut for 1.5 to 5 seconds, narrows to a
-  slit for half a second with a sound (the warning), then opens for 1
-  to 3 seconds. While it's open the strips along both side walls glow.
-  A moment after it fully opens, anyone on or past the start line who
+- **The eye.** It sits on the end wall, past a 100-block run from the
+  start line to the finish line, and starts shut. It stays shut for
+  1.5 to 5 seconds, then opens for 1 to 3 seconds. Before opening it
+  usually warns, but not always: a slit for half a second with a sound,
+  a quick slit (a fifth of a second), or no warning at all. While it's
+  open the strips along both side walls glow. A moment after it fully
+  opens (a little longer when there was no warning), anyone on or past
+  the start line who
   moves (more than a tenth of a block sideways or forward, or upwards)
   is caught. Turning your head is fine. Nobody can be hit in the room,
   so nobody can be knocked into moving.
