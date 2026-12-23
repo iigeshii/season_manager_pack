@@ -360,3 +360,20 @@ same as before.
 - **Pillager patrols follow their captain** properly again.
 - **Mobs stop wearing pet armor.** Zombies, Skeletons, Pillagers and
   Piglins no longer pick up and wear wolf, horse or nautilus armor.
+
+## Season Manager v2.0.206 — The Nether War Bands
+
+- **Nether war bands join the sieges.** In the early waves of every
+  village's siege, piglins, hoglins and a piglin brute march in alongside
+  the pillagers, and some piglins ride in on hoglins. Outside a siege,
+  piglins and brutes still never stick around.
+- **Seal-seekers come faster**, and sometimes two slip in together.
+- **Some siege mobs carry enchanted weapons:** Knockback swords and Punch
+  bows. They drop like any other mob's weapon.
+- **Your spawn point no longer moves during a siege.** Keep inventory is
+  still on. To respawn close to the fight, sleep in a bed in the village.
+- **The Burger is now Bread + Steak** instead of 2 Wheat + Steak.
+- **New recipe: Saddle → 1 Leather + 1 Iron Nugget**, for the saddles
+  you have no use for.
+- **Fixed:** killing a seal thief could leave a second seal behind for
+  whoever returned it.
