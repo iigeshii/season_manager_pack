@@ -34,8 +34,10 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } fr
 //      so anyone can retrace a trail (dead ends light up too);
 //    - a trap: it drops at once and stays a hole for the round, and the
 //      player falls through it into the water.
-//  A player in the pit (under the course) is sent back (FALL_BACK_TO: to the
-//  start landing, so they retrace the lit trail).
+//  The faller is put into the hole as it opens (so nobody is left hanging on
+//  the next tile's edge) and drops into the water, then swims back and
+//  climbs out by the ladders at the start end (user, build 37). The ladders'
+//  top blocks sit in the first row: they're not tiles.
 //
 //  Contest (user). Runs on after the first finisher: places by finish order
 //  (players crossing in the same check share a place). When only one player
@@ -71,19 +73,15 @@ const HALL_GATE = HOOKS.hall.gates.path;
 const TICKS = 1; // every tick: a sprinting player crosses a tile in about 4
 const COUNTDOWN_SECONDS = 3;
 const WALK_IN_SECONDS = 30;
-const RESULTS_SECONDS = R.results_seconds ?? 30; // build 36 has no path results_seconds hook yet
+const RESULTS_SECONDS = R.results_seconds ?? 30; // a hook from build 37
 const GATE_MESSAGE_TICKS = 60;
 const TEST_MODE = "season:path_test";
 const AIR = "minecraft:air";
 const BARS = "minecraft:iron_bars";
 const RESTORE_PER_TICK = 300; // tiles put back per tick at a reset
 
-// Where a fallen player goes: "start" (the start landing: retrace the lit
-// trail, as the user described) or "last_tile" (the last safe tile they
-// stood on: a much smaller penalty, if "start" proves too slow).
-const FALL_BACK_TO = "start";
-const SOLO_SECONDS = 300;
-const CONTEST_LIMIT_SECONDS = 480;
+const SOLO_SECONDS = 180; // script-todo.md: about 3 minutes
+const CONTEST_LIMIT_SECONDS = 300; // about 5 minutes
 const SOLO_FINISH = 3;
 
 // The hidden routes. Runs are in tiles; weights pick the next run.
@@ -155,6 +153,17 @@ const { ROWS, COLS, CELLS, CELL_AT, TILE_Y } = (() => {
   return { ROWS: rows, COLS: cols, CELLS: cells, CELL_AT: at, TILE_Y: cells[0].y };
 })();
 const rowOf = (i) => Math.floor(i / COLS);
+// The ladders' top blocks, in the first row: not tiles (no route uses them,
+// stepping there does nothing, a reset leaves them alone).
+const NOT_TILES = new Set(
+  R.ladders
+    .map(frameBlock)
+    .filter((b) => b.y === TILE_Y)
+    .map((b) => CELL_AT.get(`${b.x},${b.z}`))
+    .filter((i) => i !== undefined)
+);
+for (const i of NOT_TILES) CELL_AT.delete(`${CELLS[i].x},${CELLS[i].z}`);
+const TILES = CELLS.map((_, i) => i).filter((i) => !NOT_TILES.has(i));
 const TILE = R.tile_block.split("[")[0];
 const GOOD = R.tile_good.split("[")[0];
 
@@ -184,7 +193,7 @@ let phaseEnds = 0; // tick
 let solo = false;
 let testContest = false; // test mode: a contest played alone (it never turns solo)
 let lastSecondShown = -1;
-const players = new Map(); // id → { name, slot, finishedAt, best, lastSafe, falls, place }
+const players = new Map(); // id → { name, slot, finishedAt, best, falls, place }
 let round; // { start, finishers }
 let asking; // id of the player looking at the solo prompt
 let needsReset = true;
@@ -220,13 +229,19 @@ function tell(text) {
 
 // ── Blocks ──────────────────────────────────
 
+let lastBlockError = ""; // why the last setBlock failed (status shows it)
+
 function setBlock(location, type) {
   try {
     const block = overworld().getBlock(location);
-    if (!block) return false;
+    if (!block) {
+      lastBlockError = `no block at ${location.x} ${location.y} ${location.z} (chunk not loaded)`;
+      return false;
+    }
     if (block.typeId !== type) block.setType(type);
     return true;
-  } catch {
+  } catch (e) {
+    lastBlockError = `${location.x} ${location.y} ${location.z}: ${e}`;
     return false;
   }
 }
@@ -244,16 +259,21 @@ function setBars(open) {
   }
 }
 
-// Puts back RESTORE_PER_TICK tiles; true once every tile is glass again.
+// Tries up to RESTORE_PER_TICK tiles a tick. A tile that can't be set
+// (its chunk isn't running) goes to the back of the queue, so one stuck
+// tile never holds up the rest; restoreStuck counts the ticks in a row
+// that put nothing back.
+let restoreStuck = 0;
 function tendRestore() {
-  let n = 0;
-  while (restoreQueue.length && n < RESTORE_PER_TICK) {
-    const i = restoreQueue[restoreQueue.length - 1];
-    if (!setBlock(CELLS[i], TILE)) return false; // not running yet: try again next tick
-    restoreQueue.pop();
-    n++;
+  const tries = Math.min(RESTORE_PER_TICK, restoreQueue.length);
+  const failed = [];
+  for (let n = 0; n < tries; n++) {
+    const i = restoreQueue.pop();
+    if (!setBlock(CELLS[i], TILE)) failed.push(i);
   }
-  return restoreQueue.length === 0;
+  restoreQueue.unshift(...failed);
+  restoreStuck = failed.length === tries ? restoreStuck + 1 : 0;
+  if (restoreStuck === 100) console.warn(`[Unseen Path] ${restoreQueue.length} tiles can't be reset: ${lastBlockError}`);
 }
 
 // ── The hidden routes ───────────────────────
@@ -276,13 +296,14 @@ function walkRoute() {
   for (let attempt = 0; attempt < 50; attempt++) {
     let r = 0;
     let c = Math.floor(Math.random() * COLS);
+    while (NOT_TILES.has(id(0, c))) c = Math.floor(Math.random() * COLS);
     const own = new Set([id(r, c)]);
     const cells = [id(r, c)];
     let dir = "forward";
     let left = runLength(dir);
     let stuck = false;
     const fits = (nr, nc, apart) => {
-      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || own.has(id(nr, nc))) return false;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || own.has(id(nr, nc)) || NOT_TILES.has(id(nr, nc))) return false;
       let touching = 0;
       for (const [dr, dc] of Object.values(STEPS)) {
         const tr = nr + dr;
@@ -378,7 +399,7 @@ const marks = () => [Math.ceil(ROWS / 3), Math.ceil((ROWS * 2) / 3)];
 const SOLO_RULES = () =>
   `You have ${SOLO_SECONDS / 60} minutes. Cross the finish line for ${sliverText(SOLO_FINISH)}; otherwise row ${marks()[1]} earns ${sliverText(2)} and row ${marks()[0]} earns ${sliverText(1)} (the furthest you reach).`;
 const COURSE_RULES =
-  "Only some tiles hold, and every tile looks the same. A safe tile lights up green and stays lit for everyone; a wrong one drops and you fall, then go back to the start. There's more than one way through, and some lit trails lead nowhere.";
+  "Only some tiles hold, and every tile looks the same. A safe tile lights up green and stays lit for everyone; a wrong one drops and you fall into the water: swim back and climb out by the ladders at the start. There's more than one way through, and some lit trails lead nowhere.";
 
 async function askSolo(player) {
   asking = player.id;
@@ -431,7 +452,7 @@ function begin(list, isSolo, isTestContest = false) {
   solo = isSolo;
   testContest = isTestContest;
   players.clear();
-  list.forEach((player, i) => players.set(player.id, { name: player.name, slot: i, finishedAt: undefined, best: -1, lastSafe: undefined, falls: 0, place: 1 }));
+  list.forEach((player, i) => players.set(player.id, { name: player.name, slot: i, finishedAt: undefined, best: -1, falls: 0, place: 1 }));
   round = undefined;
   setBars(true);
   tell(`§bThe gate is open: walk onto the start landing. ${COURSE_RULES}`);
@@ -501,31 +522,22 @@ function stepOn(player, entry, i) {
       if (setBlock(CELLS[i], GOOD)) lit.add(i);
       player.playSound("random.orb", { pitch: 1.4, volume: 0.5 });
     }
-    entry.lastSafe = i;
     entry.best = Math.max(entry.best, rowOf(i));
     return;
   }
-  // A trap: it drops, and the player goes down through it.
+  // A trap: it drops, and the player is put into the hole (centred, so they
+  // can't catch the next tile's edge) and falls into the water.
   if (!setBlock(CELLS[i], AIR)) return;
   holes.add(i);
+  entry.falls++;
   const b = CELLS[i];
   try {
-    player.teleport({ x: b.x + 0.5, y: b.y, z: b.z + 0.5 }, { dimension: overworld(), rotation: player.getRotation() });
+    player.teleport({ x: b.x + 0.5, y: b.y - 0.5, z: b.z + 0.5 }, { dimension: overworld(), rotation: player.getRotation() });
   } catch {
     // they fall anyway
   }
   player.playSound("random.glass");
-}
-
-function fell(player, entry, slot) {
-  entry.falls++;
-  if (FALL_BACK_TO === "last_tile" && entry.lastSafe !== undefined && lit.has(entry.lastSafe)) {
-    const b = CELLS[entry.lastSafe];
-    send(player, { x: b.x + 0.5, y: b.y + 1, z: b.z + 0.5 }, R.run_direction);
-  } else {
-    sendToStart(player, slot);
-  }
-  player.onScreenDisplay.setTitle("§cWrong tile", { subtitle: FALL_BACK_TO === "start" ? "§7Back to the start" : "§7Back to your last safe tile", fadeInDuration: 0, stayDuration: 25, fadeOutDuration: 10 });
+  player.onScreenDisplay.setTitle("§cWrong tile", { subtitle: "§7Swim back and climb out at the start", fadeInDuration: 0, stayDuration: 30, fadeOutDuration: 10 });
 }
 
 const onCourse = (entry) => entry.finishedAt === undefined;
@@ -543,10 +555,6 @@ function stepRound() {
       entry.finishedAt = tick;
       entry.best = ROWS;
       finishedNow.push(entry);
-      continue;
-    }
-    if (inWorldBox(player.location, pit)) {
-      fell(player, entry, entry.slot);
       continue;
     }
     const i = tileUnder(player);
@@ -655,7 +663,7 @@ function resetRoom() {
     if (inTemple(player) && inWorldBox(player.location, gateway)) sendToLock(player);
   }
   setBars(false);
-  const changed = restoreAll ? CELLS.map((_, i) => i) : [...lit, ...holes];
+  const changed = restoreAll ? TILES : [...lit, ...holes];
   restoreQueue = [...new Set([...restoreQueue, ...changed])];
   restoreAll = false;
   lit.clear();
@@ -681,7 +689,12 @@ world.afterEvents.buttonPush.subscribe(({ block, source }) => {
     return;
   }
   if (needsReset || restoreQueue.length) {
-    starter?.sendMessage("§eThe path is still being reset; press again in a moment.");
+    const stuck = needsReset || restoreStuck >= 40;
+    starter?.sendMessage(
+      stuck
+        ? `§eThe path can't be reset: ${needsReset ? "the room's far end isn't loaded" : `${restoreQueue.length} tiles can't be set (${lastBlockError})`}. Check that §f/tickingarea list§e shows season_temple.`
+        : `§eThe path is still being reset (${restoreQueue.length} tiles to go); press again in a moment.`
+    );
     return;
   }
   pressStart(starter);
@@ -824,7 +837,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   const lines = [
-    `§6The Unseen Path: ${phase}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}${restoreQueue.length ? ` (${restoreQueue.length} tiles to put back)` : ""}. Test mode ${testMode() ? "on" : "off"}.`,
+    `§6The Unseen Path: ${phase}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}${restoreQueue.length ? ` (${restoreQueue.length} tiles to put back${restoreStuck ? `, stuck: ${lastBlockError}` : ""})` : ""}. Test mode ${testMode() ? "on" : "off"}.`,
   ];
   if (round) lines.push(`§7 ${round.routes} routes, ${safe.size} safe tiles; ${lit.size} lit, ${holes.size} holes.`);
   for (const { entry } of participants()) lines.push(`§7 ${entry.name}: ${progressText(entry)}, ${entry.falls} falls`);

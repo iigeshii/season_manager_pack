@@ -2446,9 +2446,9 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 
 #### The Unseen Path (Courage, the light blue gate)
 
-The temple's fourth game room, under both south quarters (build 36),
+The temple's fourth game room, under both south quarters (build 37),
 below the Gallery and the Fading Floor. One shared course of glass
-tiles, 17 across and 90 rows long, over water: only some tiles hold,
+tiles, 17 across and 45 rows long, over water: only some tiles hold,
 and every tile looks the same. It can be played solo.
 
 - **Getting in.** Step into the light blue gate in the Hall of Gates to
@@ -2472,18 +2472,19 @@ and every tile looks the same. It can be played solo.
     everyone, so anyone can retrace a trail. Dead ends light up too, so
     following someone's trail can lead nowhere.
   - **Wrong:** it drops away and stays a hole for the round, and you
-    fall into the water and go back to the start landing.
+    drop through it into the water. Swim back and climb out by the
+    ladders at the start end.
 
   Nobody can be hit in the room, so nobody can be knocked onto a trap.
 - **The end.**
   - **Contest:** the round runs on after the first finisher; places go
     by finish order. When only one player is left on the course, the
-    round ends and they're last. After 8 minutes it ends anyway, and
+    round ends and they're last. After 5 minutes it ends anyway, and
     anyone still on the course is ranked by the furthest row they
     reached. With N players, 1st place earns N slivers down to 1 for
     last.
-  - **Solo:** 5 minutes. Crossing earns 3 slivers; otherwise row 60
-    earns 2 and row 30 earns 1 (the furthest you reach).
+  - **Solo:** 3 minutes. Crossing earns 3 slivers; otherwise row 30
+    earns 2 and row 15 earns 1 (the furthest you reach).
 
   The action bar shows your furthest row, how many have crossed and the
   time. Results show in a title and chat for 30 seconds, then everyone
