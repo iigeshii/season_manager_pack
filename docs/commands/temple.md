@@ -18,5 +18,6 @@
 | `/scriptevent season:path test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
 | `/scriptevent season:path reset` | Stops any Unseen Path round at once (no slivers), sends everyone past the bars back to the hall and puts every tile back. |
 | `/scriptevent season:path show` | During a round: lights every safe tile (every route), to check them in game. They go back at the reset. |
+| `/scriptevent season:arena fill [players]` | Empties the Proving Ground's armory and fills it again with freshly rolled gear for that many players (default 4, up to 9), and re-labels the chests. |
 | `/scriptevent season:eye show open` | Sets the eye to `open` (strips lit), `half` or `shut` when no round is on, to check it in game. It shuts again at the next reset. |
 | `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks and how much XP the Overseer is holding for you. |

@@ -2523,9 +2523,24 @@ missing every 30 seconds). Underground: the lock is the armory, a narrow
 hall with 10 chests on its side walls; then a passage and a round arena
 31 across with 8 barred mob doors.
 
-**Being built.** So far only the gates work: the red gate takes you to
-the lock and the lock's gate back to the hall, so the room can be looked
-at. The start button says the game isn't open yet. The planned game: grab
+**Being built.** So far:
+
+- **Gates:** the red gate takes you to the armory and its gate back to
+  the hall.
+- **Armory:** stocked when the world loads, with a label sign over each
+  chest: diamond armour, swords and axes (half plain, the rest with
+  random enchantments, a few strong), shields, bows, arrows and golden
+  apples. Everything is loaned: leave the arena room and it's taken back.
+- **Gear check:** the start button checks that everyone in the armory is
+  wearing all four armour pieces, has a shield in their offhand and
+  carries a sword or axe, and tells anyone short what they still need.
+  There's no round yet: the game itself is still being written.
+
+```
+/scriptevent season:arena fill [players]   re-rolls the armory (default 4 players, up to 9)
+```
+
+The planned game: grab
 diamond gear with random enchantments (and golden apples) from the
 armory, then 8 random waves of easy, medium and hard mobs; kills score
 points (1 / 3 / 6), a death costs 5 and respawns you in the middle of
