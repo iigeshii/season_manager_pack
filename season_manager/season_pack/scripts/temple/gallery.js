@@ -4,7 +4,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, makeClocks } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE GALLERY (Precision, the yellow gate)
@@ -45,8 +45,8 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, mak
 //  so stray arrows between players do nothing.
 //
 //  End. Targets go, placings are made (ties share the better place), and
-//  with N players still in the round, place 1 earns N slivers
-//  (newhaven:wyatt_token_sliver) down to 1 for last; 9 craft into an
+//  1st place earns 3 slivers (newhaven:wyatt_token_sliver), 2nd 2,
+//  everyone else 1, however many play (placeSlivers); 9 craft into an
 //  Overseer's Favor. Solo (user, 2026-12-23: score marks): 1 sliver for
 //  reaching SOLO_MARKS[0] points, 2 for the second mark, 3 for the third
 //  (the most); the action bar shows the next mark. The marks are a first
@@ -667,7 +667,6 @@ function endRound() {
   clearTargets();
   drawClocks(0);
   const results = standings();
-  const n = results.length;
   if (solo && results.length === 1) {
     endSolo(results[0]);
     writeSigns(results, "Final");
@@ -676,7 +675,7 @@ function endRound() {
     return;
   }
   for (const s of results) {
-    const slivers = n - s.place + 1;
+    const slivers = placeSlivers(s.place);
     giveSlivers(s.player, slivers);
     s.player.onScreenDisplay.setTitle(`§e${ORDINAL(s.place)} place`, {
       subtitle: `${s.score} points · +${sliverText(slivers)}`,
@@ -686,7 +685,7 @@ function endRound() {
     });
   }
   writeSigns(results, "Final");
-  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}, ${sliverText(n - s.place + 1)}`);
+  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}, ${sliverText(placeSlivers(s.place))}`);
   tell(`§6The Gallery, final standings:\n${lines.join("\n")}`);
   phase = "results";
   phaseEnds = now() + G.results_seconds * 20;

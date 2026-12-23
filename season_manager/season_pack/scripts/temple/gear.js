@@ -32,6 +32,12 @@ import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE
 //  out: it moves to a free slot if a returning item needs its place, and
 //  drops at their feet if the inventory is full.
 //
+//  XP (user, 2026-12-23) works like the gear: on entering the building a
+//  player's XP total is saved (a dynamic property on the player, so it
+//  survives a logout or a crash) and their XP set to 0; on leaving it is set
+//  back to exactly the saved total. XP earned inside (arena kills) is not
+//  kept, and dying inside costs none.
+//
 //  Food: inside the building hunger and saturation are kept full, with a
 //  short hidden Saturation effect renewed by this sweep. It runs out about
 //  a second after stepping out.
@@ -40,6 +46,7 @@ import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE
 const SWEEP_TICKS = 5;
 const FED_TICKS = 20; // Saturation length; renewed every sweep while inside
 const STORED = "season:temple_stored";
+const STORED_XP = "season:temple_xp"; // the saved XP total while inside
 const VAULT_TYPE = "season:gear_vault";
 const VAULT_OWNER = "season:vault_owner";
 const VAULT_LOCATION = { x: 545.5, y: -50, z: 521.5 };
@@ -189,6 +196,32 @@ function giveBack(player) {
   player.sendMessage("§5The Overseer returns your gear.");
 }
 
+// ── XP ──────────────────────────────────────
+
+function clearXp(player) {
+  player.resetLevel();
+  const left = player.getTotalXp(); // progress into the level, if resetLevel kept it
+  if (left > 0) player.addExperience(-left);
+}
+
+function storeXp(player) {
+  const total = player.getTotalXp();
+  player.setDynamicProperty(STORED_XP, total);
+  if (total > 0) {
+    const level = player.level;
+    clearXp(player);
+    player.sendMessage(`§5The Overseer keeps your experience (level ${level}) while you are inside. XP earned in the Temple is not yours to keep.`);
+  }
+}
+
+function giveBackXp(player) {
+  const total = player.getDynamicProperty(STORED_XP) ?? 0;
+  clearXp(player);
+  if (total > 0) player.addExperience(total);
+  player.setDynamicProperty(STORED_XP, undefined);
+  if (total > 0) player.sendMessage(`§5The Overseer returns your experience (level ${player.level}).`);
+}
+
 // ── Sweep ───────────────────────────────────
 
 runTicking(() => {
@@ -198,6 +231,9 @@ runTicking(() => {
       const inside = isInsideTemple(player);
       if (inside && !isStored(player) && !isOperator(player)) store(player);
       else if (!inside && isStored(player)) giveBack(player);
+      const xpStored = player.getDynamicProperty(STORED_XP) !== undefined;
+      if (inside && !xpStored && !isOperator(player)) storeXp(player);
+      else if (!inside && xpStored) giveBackXp(player);
       if (inside) player.addEffect("saturation", FED_TICKS, { amplifier: 0, showParticles: false });
       enforceGameMode(player);
     } catch (e) {
@@ -227,5 +263,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     const vault = findVault(player);
     lines.push(`§7Stored for you: ${vault ? itemCount(containerOf(vault)) : 0} stacks.`);
   }
+  const xp = player.getDynamicProperty(STORED_XP);
+  lines.push(xp === undefined ? "§7No experience stored." : `§7Experience stored for you: ${xp} XP.`);
   player.sendMessage(lines.join("\n"));
 });

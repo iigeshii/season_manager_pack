@@ -32,6 +32,10 @@ export const ORDINAL = (n) =>
 
 export const sliverText = (n) => `${n} sliver${n === 1 ? "" : "s"}`;
 
+// A contest's payout by place (user, 2026-12-23): 1st 3 slivers, 2nd 2,
+// everyone else 1, however many play. (N down to 1 before.)
+export const placeSlivers = (place) => Math.max(1, 4 - place);
+
 export function giveSlivers(player, count) {
   if (count <= 0) return;
   const container = player.getComponent("minecraft:inventory")?.container;

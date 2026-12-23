@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE UNSEEN PATH (Courage, the light blue gate)
@@ -40,12 +40,16 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } fr
 //  climbs out by the ladders at the start end (user, build 37). The ladders'
 //  top blocks sit in the first row: they're not tiles.
 //
+//  Crossing counts only from a safe tile in the last row: a player who jumps
+//  onto the finish landing from further back goes into the water under the
+//  last row, like a fall (user: nobody can jump to the end).
+//
 //  Contest (user). Runs on after the first finisher: places by finish order
 //  (players crossing in the same check share a place). When only one player
 //  is left on the course, the round ends and they take last place. After
 //  CONTEST_LIMIT_SECONDS the round ends anyway, and those still on the course
 //  are ranked by the furthest row they reached (the same row shares the
-//  better place). With N players, place 1 earns N slivers down to 1 for last.
+//  better place). 1st earns 3 slivers, 2nd 2, everyone else 1 (placeSlivers).
 //
 //  Solo. Against the clock (SOLO_SECONDS). Crossing earns 3 slivers; time
 //  running out, by the furthest row reached: 2 past two thirds of the
@@ -415,7 +419,7 @@ function begin(list, isSolo, isTestContest = false) {
   solo = isSolo;
   testContest = isTestContest;
   players.clear();
-  list.forEach((player, i) => players.set(player.id, { name: player.name, slot: i, finishedAt: undefined, best: -1, falls: 0, place: 1 }));
+  list.forEach((player, i) => players.set(player.id, { name: player.name, slot: i, finishedAt: undefined, best: -1, lastRow: -1, falls: 0, place: 1 }));
   round = undefined;
   setBars(true);
   tell(`§bThe gate is open: walk onto the start landing. ${COURSE_RULES}`);
@@ -486,6 +490,7 @@ function stepOn(player, entry, i) {
       player.playSound("random.orb", { pitch: 1.4, volume: 0.5 });
     }
     entry.best = Math.max(entry.best, rowOf(i));
+    entry.lastRow = rowOf(i);
     return;
   }
   // A trap: it drops, and the player is put into the hole (centred, so they
@@ -493,6 +498,7 @@ function stepOn(player, entry, i) {
   if (!setBlock(CELLS[i], AIR)) return;
   holes.add(i);
   entry.falls++;
+  entry.lastRow = -1;
   const b = CELLS[i];
   try {
     player.teleport({ x: b.x + 0.5, y: b.y - 0.5, z: b.z + 0.5 }, { dimension: overworld(), rotation: player.getRotation() });
@@ -504,6 +510,22 @@ function stepOn(player, entry, i) {
 }
 
 const onCourse = (entry) => entry.finishedAt === undefined;
+
+// Reached the finish landing without standing on a safe tile in the last row
+// (a jump over the end of the course): into the water under the last row,
+// like a fall.
+const LAST_ROW_MIDDLE = CELLS[(ROWS - 1) * COLS + Math.floor(COLS / 2)];
+function jumpedShort(player, entry) {
+  entry.falls++;
+  entry.lastRow = -1;
+  const b = LAST_ROW_MIDDLE;
+  try {
+    player.teleport({ x: b.x + 0.5, y: b.y - 3, z: b.z + 0.5 }, { dimension: overworld(), rotation: player.getRotation() });
+  } catch {
+    sendToStart(player, entry.slot);
+  }
+  player.onScreenDisplay.setTitle("§cNo jumping to the end", { subtitle: "§7Step off a safe tile in the last row", fadeInDuration: 0, stayDuration: 40, fadeOutDuration: 10 });
+}
 
 // Every safe tile of the round lights up (the reset puts them back).
 function lightAllSafe() {
@@ -519,7 +541,13 @@ function stepRound() {
       if (inWorldBox(player.location, hall) && !inWorldBox(player.location, finishZone)) sendToFinish(player, entry.slot);
       continue;
     }
+    if (inWorldBox(player.location, pit)) entry.lastRow = -1;
     if (inWorldBox(player.location, finishZone)) {
+      // Only from the last row: no jumping over the last tiles onto the landing.
+      if (entry.lastRow !== ROWS - 1) {
+        jumpedShort(player, entry);
+        continue;
+      }
       entry.finishedAt = tick;
       entry.best = ROWS;
       finishedNow.push(entry);
@@ -594,9 +622,8 @@ function endRound(why) {
     }
   } else {
     const results = standings();
-    const n = results.length;
     for (const { player, entry } of results) {
-      const slivers = n - entry.place + 1;
+      const slivers = placeSlivers(entry.place);
       giveSlivers(player, slivers);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§b${ORDINAL(entry.place)} place`, {
         subtitle: `${progressText(entry)} · +${sliverText(slivers)}`,
@@ -606,7 +633,7 @@ function endRound(why) {
       });
     }
     const head = why === "time" ? `Time's up (${CONTEST_LIMIT_SECONDS / 60} minutes)` : "Everyone's across";
-    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${sliverText(n - entry.place + 1)}`);
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
     tell(`§6The Unseen Path: ${head}. Final standings:\n${lines.join("\n")}`);
   }
   // Show the whole answer while the results are up: every safe tile lit.

@@ -19,4 +19,4 @@
 | `/scriptevent season:path reset` | Stops any Unseen Path round at once (no slivers), sends everyone past the bars back to the hall and puts every tile back. |
 | `/scriptevent season:path show` | During a round: lights every safe tile (every route), to check them in game. They go back at the reset. |
 | `/scriptevent season:eye show open` | Sets the eye to `open` (strips lit), `half` or `shut` when no round is on, to check it in game. It shuts again at the next reset. |
-| `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks the Overseer is holding for you. |
+| `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks and how much XP the Overseer is holding for you. |

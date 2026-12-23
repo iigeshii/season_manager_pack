@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE WATCHING EYE (Patience, the purple gate)
@@ -45,8 +45,8 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } fr
 //  someone crosses the glowing finish line: they win (players crossing in
 //  the same check share first). Everyone else is ranked by how close they
 //  are to the finish line at that moment (the same distance, to a tenth of
-//  a block, shares the better place). With N players, place 1 earns N
-//  slivers down to 1 for last.
+//  a block, shares the better place). 1st earns 3 slivers, 2nd 2,
+//  everyone else 1 (placeSlivers).
 //  A contest nobody finishes ends after CONTEST_LIMIT_SECONDS, ranked by
 //  distance (a safety net; the user hasn't set one).
 //
@@ -535,9 +535,8 @@ function endRound(why) {
     }
   } else {
     const results = standings();
-    const n = results.length;
     for (const { player, entry } of results) {
-      const slivers = n - entry.place + 1;
+      const slivers = placeSlivers(entry.place);
       giveSlivers(player, slivers);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§5${ORDINAL(entry.place)} place`, {
         subtitle: `${distanceText(entry)} · +${sliverText(slivers)}`,
@@ -548,7 +547,7 @@ function endRound(why) {
     }
     const winners = results.filter(({ entry }) => entry.finished).map(({ entry }) => entry.name);
     const head = winners.length ? `${winners.join(" and ")} crossed the line` : `Time's up (${CONTEST_LIMIT_SECONDS / 60} minutes)`;
-    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${distanceText(entry)}, ${sliverText(n - entry.place + 1)}`);
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${distanceText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
     tell(`§6The Watching Eye: ${head}. Final standings:\n${lines.join("\n")}`);
   }
   phase = "results";

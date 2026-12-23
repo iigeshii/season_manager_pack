@@ -2142,6 +2142,13 @@ takes and returns gear.
 - Non-operators can't break blocks on the grounds, as a second line
   behind adventure mode.
 
+**Experience.** XP works like the gear. Stepping inside saves your XP
+total and sets your XP to 0; once you're out of the building again it's
+set back to exactly what you had. XP earned inside the temple (arena
+kills, say) isn't kept, and dying inside costs none. The saved total is
+stored on the player, so a logout or crash doesn't lose it. Operators
+are left alone.
+
 **Food.** Inside the temple, hunger and saturation are kept full by a
 short, hidden Saturation effect renewed 4 times a second (everyone
 inside, operators included). With a full bar, natural regeneration
@@ -2196,8 +2203,8 @@ following their owner) are left alone.
 ```
 
 Tells you your position, whether you're on the grounds and whether
-you're inside, the grounds' bounds, and how many stacks are stored for
-you.
+you're inside, the grounds' bounds, and how many stacks and how much
+XP are stored for you.
 
 #### The Gallery (Precision, the yellow gate)
 
@@ -2278,9 +2285,8 @@ played solo.
   over the fence is put back on the deck. Players in the Gallery can't
   be hurt, so stray arrows between players do nothing.
 - **The end.**
-  - **Contest:** placings by points; ties share the better place. With N
-    players still in the round, 1st place earns N slivers, 2nd N−1, down
-    to 1 for last.
+  - **Contest:** placings by points; ties share the better place. 1st place
+    earns 3 slivers, 2nd 2, and everyone else 1, however many play.
   - **Solo:** 30 points = 1 sliver, 60 = 2, 90 or more = 3 (the most);
     the action bar shows your next mark instead of a leader. These marks
     are a first guess, to be set from a few solo runs (each solo score
@@ -2356,8 +2362,8 @@ standing wins. It's the one room that can also be played solo.
   - **Contest:** ends when one player is left (they win) or nobody is.
     Places go in reverse order of falling; players who fall in the same
     instant share the better place (if the last two fall together, both
-    win). With N players still in the round, 1st place earns N slivers
-    down to 1 for last.
+    win). 1st place earns 3 slivers, 2nd 2, and everyone else 1, however
+    many play.
 
   A contest down to one player before the floor starts fading (the
   others didn't get on, or left) is played as a solo round. Results show
@@ -2414,8 +2420,8 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
     ends the moment someone crosses the glowing finish line: they win
     (players crossing together share first). Everyone else is ranked by
     how close they are to the finish line at that moment (the same
-    distance, to a tenth of a block, shares the better place). With N
-    players, 1st place earns N slivers down to 1 for last. A contest
+    distance, to a tenth of a block, shares the better place). 1st place
+    earns 3 slivers, 2nd 2, and everyone else 1. A contest
     nobody finishes ends after 5 minutes, ranked by distance.
   - **Solo:** a race against 60 seconds. Crossing the finish line in
     time earns 3 slivers. Out of time past the halfway mark (the
@@ -2476,13 +2482,16 @@ hold, and every tile looks the same. It can be played solo.
     ladders at the start end.
 
   Nobody can be hit in the room, so nobody can be knocked onto a trap.
+  Crossing counts only from a safe tile in the last row: jump onto the
+  finish landing from further back and you land in the water under the
+  last row instead.
 - **The end.**
   - **Contest:** the round runs on after the first finisher; places go
     by finish order. When only one player is left on the course, the
     round ends and they're last. After 5 minutes it ends anyway, and
     anyone still on the course is ranked by the furthest row they
-    reached. With N players, 1st place earns N slivers down to 1 for
-    last.
+    reached. 1st place earns 3 slivers, 2nd 2, and everyone else 1,
+    however many play.
   - **Solo:** 3 minutes. Crossing earns 3 slivers; otherwise row 30
     earns 2 and row 15 earns 1 (the furthest you reach).
 

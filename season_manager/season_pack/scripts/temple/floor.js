@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, makeClocks } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE FADING FLOOR (Poise, the magenta gate)
@@ -39,8 +39,8 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, mak
 //    Solo: ends when the player falls. 30 s = 1, 60 s = 2, 90 s or more = 3.
 //    Contest: ends when one player is left (they win) or nobody is. Places
 //    go in reverse order of falling; players who fall in the same check
-//    share the better place. With N players still in the round, place 1
-//    earns N slivers down to 1 for last.
+//    share the better place. 1st earns 3 slivers, 2nd 2, everyone else 1
+//    (placeSlivers).
 //  A contest that is down to one player before the floor starts fading is
 //  played as a solo round. Results in a title and chat for 30 s, then
 //  everyone in the room past the bars goes back to the hall and the room
@@ -479,9 +479,8 @@ function endRound() {
       clocks.draw(s.entry.seconds);
     }
   } else {
-    const n = results.length;
     for (const s of results) {
-      const slivers = n - s.place + 1;
+      const slivers = placeSlivers(s.place);
       giveSlivers(s.player, slivers);
       s.player.onScreenDisplay.setTitle(s.place === 1 ? "§dYou win!" : `§d${ORDINAL(s.place)} place`, {
         subtitle: `${s.entry.seconds} s · +${sliverText(slivers)}`,
@@ -490,7 +489,7 @@ function endRound() {
         fadeOutDuration: 20,
       });
     }
-    const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.entry.name}: ${s.entry.seconds} s, ${sliverText(n - s.place + 1)}`);
+    const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.entry.name}: ${s.entry.seconds} s, ${sliverText(placeSlivers(s.place))}`);
     tell(`§6The Fading Floor, final standings:\n${lines.join("\n")}`);
   }
   phase = "results";
