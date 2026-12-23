@@ -2513,6 +2513,23 @@ hold, and every tile looks the same. It can be played solo.
 /scriptevent season:path show         lights every safe tile of the current round, to check the routes
 ```
 
+#### The Proving Ground (Endurance, the red gate)
+
+The temple's fifth game room, the melee room, under the north-west
+quarter below the Watching Eye (build 44). A sword over the red gate in
+the Hall of Gates marks it. Underground: a wide lock with the armory
+(10 chests along the north wall), a passage, and a round arena 31
+across with 8 barred mob doors.
+
+**Being built.** So far only the gates work: the red gate takes you to
+the lock and the lock's gate back to the hall, so the room can be looked
+at. The start button says the game isn't open yet. The planned game: grab
+diamond gear with random enchantments (and golden apples) from the
+armory, then 8 random waves of easy, medium and hard mobs; kills score
+points (1 / 3 / 6), a death costs 5 and respawns you in the middle of
+the arena with your gear; 1st place earns 3 slivers, 2nd 2, everyone
+else 1.
+
 Not built yet (every game room): the one-game-per-23-hours limit.
 
 ### Village seals

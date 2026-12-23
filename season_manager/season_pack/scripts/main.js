@@ -27,6 +27,7 @@ import "./temple/gallery.js";
 import "./temple/floor.js";
 import "./temple/eye.js";
 import "./temple/path.js";
+import "./temple/arena.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES
