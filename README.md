@@ -2487,10 +2487,11 @@ and every tile looks the same. It can be played solo.
     earns 2 and row 15 earns 1 (the furthest you reach).
 
   The action bar shows your furthest row, how many have crossed and the
-  time. Results show in a title and chat for 30 seconds, then everyone
-  past the bars goes back to the hall and every tile goes back to blue
-  glass. Logging out or dying during a round puts you out, with no
-  slivers.
+  time. When the round ends, every safe tile lights up green, so everyone
+  sees all the ways through. Results show in a title and chat for 30
+  seconds, then everyone past the bars goes back to the hall and every
+  tile goes back to blue glass. Logging out or dying during a round puts
+  you out, with no slivers.
 - **After a reload** every tile is put back (a few hundred a tick)
   before the button works, and anyone past the bars is sent to the hall.
 

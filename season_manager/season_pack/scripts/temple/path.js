@@ -50,8 +50,9 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } fr
 //  running out, by the furthest row reached: 2 past two thirds of the
 //  course, 1 past one third, otherwise nothing.
 //
-//  Time is on the action bar (the room has no clocks). Results show in a
-//  title and chat for 30 s, then everyone past the bars goes back to the
+//  Time is on the action bar (the room has no clocks). At the end every
+//  safe tile lights up, so everyone sees all the ways through (user).
+//  Results show in a title and chat for 30 s, then everyone past the bars goes back to the
 //  hall and the room resets: every tile back to light blue glass (holes
 //  filled, lit tiles back), the bars shut. A player who logs out or dies
 //  during the round is out and earns nothing.
@@ -542,6 +543,11 @@ function stepOn(player, entry, i) {
 
 const onCourse = (entry) => entry.finishedAt === undefined;
 
+// Every safe tile of the round turns lime (the reset puts them back).
+function lightAllSafe() {
+  for (const i of safe) if (setBlock(CELLS[i], GOOD)) lit.add(i);
+}
+
 function stepRound() {
   const tick = now();
   const finishedNow = [];
@@ -641,6 +647,9 @@ function endRound(why) {
     const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${sliverText(n - entry.place + 1)}`);
     tell(`§6The Unseen Path: ${head}. Final standings:\n${lines.join("\n")}`);
   }
+  // Show the whole answer while the results are up: every safe tile lit.
+  lightAllSafe();
+  tell("§7Every safe tile is lit now: the green is the whole network of ways through.");
   round = undefined;
   phase = "results";
   phaseEnds = tick + RESULTS_SECONDS * 20;
@@ -828,7 +837,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
       reply("§eOnly during a round (the routes are laid at \"Go\").");
       return;
     }
-    for (const i of safe) if (setBlock(CELLS[i], GOOD)) lit.add(i);
+    lightAllSafe();
     reply(`§6Lit all ${safe.size} safe tiles (${round.routes} routes and their dead ends). They go back at the reset.`);
     return;
   }
