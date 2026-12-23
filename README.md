@@ -2103,7 +2103,7 @@ per its `placement.md`). Two zones, both in the Overworld:
 - **Inside:** the temple building itself: the Hall of Gates (the cross
   under the dome: entrance arm, crossing and the west, east and back
   arms, X 490–571, Y 36–53), the drum and dome over the crossing, the
-  seven gate alcoves, and everything under the main floor's foundation
+  nine gate alcoves, and everything under the main floor's foundation
   (Y -29 to 25, where the game rooms go). The front door's threshold
   counts as outside. The boxes come from the fabricator's build
   (`overseer_temple.py`, `complete15-hooks.json`) turned into world
@@ -2516,10 +2516,12 @@ hold, and every tile looks the same. It can be played solo.
 #### The Proving Ground (Endurance, the red gate)
 
 The temple's fifth game room, the melee room, under the north-west
-quarter below the Watching Eye (build 44). A sword over the red gate in
-the Hall of Gates marks it. Underground: a wide lock with the armory
-(10 chests along the north wall), a passage, and a round arena 31
-across with 8 barred mob doors.
+quarter below the Watching Eye (build 45). Over the red gate in the Hall
+of Gates, three armour stands in diamond armour with swords stand on a
+ledge (the pack places and dresses them, and puts back any that go
+missing every 30 seconds). Underground: the lock is the armory, a narrow
+hall with 10 chests on its side walls; then a passage and a round arena
+31 across with 8 barred mob doors.
 
 **Being built.** So far only the gates work: the red gate takes you to
 the lock and the lock's gate back to the hall, so the room can be looked

@@ -13,7 +13,7 @@
 //  INSIDE: the temple building itself, a set of boxes:
 //    the Hall of Gates (the cross under the dome: entrance arm, crossing,
 //    west, east and back arms), the drum and dome over the crossing, the
-//    seven gate alcoves, and everything under the main floor's
+//    nine gate alcoves, and everything under the main floor's
 //    foundation (where the game rooms go, reached through the gates).
 //  The front door's threshold counts as outside.
 //
@@ -53,6 +53,10 @@ const INSIDE_FRAME = [
   [107, 109, HALL_FLOOR, 72, 74, 78], // Proving Ground
   [90, 94, HALL_FLOOR, 72, 63, 65], // Fading Floor
   [90, 94, HALL_FLOOR, 72, 87, 89], // Long Climb
+  // The back arm's side walls (hall build 34 on, 2026-12-23): games to come.
+  // Missing until then, so stepping into them handed back everyone's gear.
+  [50, 52, HALL_FLOOR, 72, 103, 107], // gate 8 (cyan, west wall)
+  [74, 76, HALL_FLOOR, 72, 103, 107], // gate 9 (pink, east wall)
   [0, 126, 0, 54, 0, 127], // under the foundation: the game rooms
 ];
 
