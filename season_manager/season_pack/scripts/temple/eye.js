@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, makeClocks } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE WATCHING EYE (Patience, the purple gate)
@@ -18,7 +18,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, mak
 //
 //  Start. The button in the lock counts the players standing in the lock.
 //  2 or more: a contest starts at once. Exactly 1: the presser is asked
-//  first (a solo round: one life against the clock); only "Start solo"
+//  first (a solo round: a race against the clock); only "Start solo"
 //  starts it. Nobody else joins once it has started. The game gate's bars
 //  open and the players walk to the start, behind the gold line; once they
 //  are all there (or after 30 s, when anyone not there is out) the bars
@@ -38,23 +38,28 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, mak
 //  the head doesn't count) is caught. Players can't hit each other in the
 //  hall (Weakness), so nobody can be knocked into moving.
 //
-//  Contest. Caught: back behind the start line. The round ends as soon as
+//  Caught (contest and solo alike): back behind the start line. The room
+//  has no wall clocks (build 33): the action bar shows the time.
+//
+//  Contest. The round ends as soon as
 //  someone crosses the glowing finish line: they win (players crossing in
 //  the same check share first). Everyone else is ranked by how close they
 //  are to the finish line at that moment (the same distance, to a tenth of
 //  a block, shares the better place). With N players, place 1 earns N
-//  slivers down to 1 for last. Both clocks count the seconds (held at 99).
+//  slivers down to 1 for last.
 //  A contest nobody finishes ends after CONTEST_LIMIT_SECONDS, ranked by
 //  distance (a safety net; the user hasn't set one).
 //
-//  Solo. One life: caught, or the clock (60 s) running out, ends the round.
-//  Crossing the finish line earns 3 slivers; caught or out of time past the
-//  halfway mark, 1; otherwise nothing. Both clocks count down. A contest
-//  that is down to one player before the count ends is played solo.
+//  Solo. A race against the clock (60 s). Being caught sends you back to the
+//  start, as in a contest (user, 2026-12-23: with openings that give no
+//  warning, game over was too harsh). Crossing the finish line earns 3
+//  slivers; past the halfway mark when time runs out, 1; otherwise nothing.
+//  A contest that is down to one player before the count ends is played
+//  solo.
 //
 //  Results show in a title and chat for 30 s, then everyone past the bars
-//  goes back to the hall and the room resets (eye shut, strips dark,
-//  clocks at 60, bars shut). A player who logs out or dies during the round
+//  goes back to the hall and the room resets (eye shut, strips dark, bars
+//  shut). A player who logs out or dies during the round
 //  is out and earns nothing.
 //
 //  Room state isn't saved: after a reload the room is reset as soon as its
@@ -101,7 +106,7 @@ function pickWarning() {
 const MOVE_LIMIT = 0.1; // blocks: more than this sideways, forward or up is moving
 const SOLO_SECONDS = E.solo_seconds ?? 60;
 const SOLO_FINISH = 3; // slivers for crossing solo
-const SOLO_HALFWAY = 1; // ... for being caught or timed out past halfway
+const SOLO_HALFWAY = 1; // ... for being past halfway when time runs out
 const CONTEST_LIMIT_SECONDS = 300;
 
 // ── Places (world) ──────────────────────────
@@ -135,6 +140,29 @@ const room = boxAround(
   })
 );
 
+// ── Keeping the room running ────────────────
+// The server only runs chunks near players (the simulation distance: about
+// 64 blocks on a realm), and blocks in chunks it isn't running can't be
+// changed; players further away still see them, frozen. From the start line
+// the eye is about 110 blocks away, so it didn't open or shut (seen in game,
+// 2026-12-23). One ticking area over the whole room keeps it running. Like
+// the gear vault's, it's removed and added again on every load, so there is
+// always exactly one; it takes one of the world's 10 ticking area slots.
+const ROOM_AREA = "season_temple_eye";
+system.run(() => {
+  const { min, max } = room;
+  try {
+    overworld().runCommand(`tickingarea remove ${ROOM_AREA}`);
+  } catch {
+    // not there yet
+  }
+  try {
+    overworld().runCommand(`tickingarea add ${min.x} ${min.y} ${min.z} ${max.x} ${max.y} ${max.z} ${ROOM_AREA}`);
+  } catch (e) {
+    console.warn(`[Watching Eye] couldn't add the room's ticking area (all 10 slots in use?): ${e}`);
+  }
+});
+
 // How far down the run a point is, in world blocks: RUN is the world step
 // towards the eye. A line's edge is where a player first steps onto it.
 const RUN = frameDirection(E.run_direction);
@@ -163,7 +191,6 @@ const START_SPOTS = (() => {
 const startSpot = (i) => START_SPOTS[i % START_SPOTS.length];
 const randomStartSpot = () => startSpot(Math.floor(Math.random() * START_SPOTS.length));
 
-const clocks = makeClocks(E.clocks, E.clock_font_3x5);
 
 const sendToHall = (player) => send(player, hallArrival, HALL_GATE.facing_into_room);
 const sendToLock = (player) => send(player, lockArrival, E.return_gate.facing_into_room);
@@ -184,7 +211,14 @@ let needsReset = true;
 const gateMessageAt = new Map(); // player id → tick
 
 const testMode = () => world.getDynamicProperty(TEST_MODE) === true;
-const roomLoaded = () => overworld().getBlock(startButton) !== undefined;
+// The lock and the eye at the far end (the ticking area keeps both running).
+const roomLoaded = () => {
+  try {
+    return overworld().getBlock(startButton) !== undefined && overworld().getBlock(EYE_CELLS[0].at) !== undefined;
+  } catch {
+    return false;
+  }
+};
 
 function participants() {
   const list = [];
@@ -205,12 +239,15 @@ function tell(text) {
 // for every block the eye and strips use, so only the type is set.
 const typeOf = (block) => block.split("[")[0];
 
+// True once the block is `type` (false: its chunk isn't running; try again).
 function setBlock(location, type) {
   try {
     const block = overworld().getBlock(location);
-    if (block && block.typeId !== type) block.setType(type);
+    if (!block) return false;
+    if (block.typeId !== type) block.setType(type);
+    return true;
   } catch {
-    // chunk not loaded
+    return false; // chunk not loaded
   }
 }
 
@@ -238,16 +275,19 @@ const STRIP_ON = typeOf(E.signal_strips.on);
 const STRIP_OFF = typeOf(E.signal_strips.off);
 let eyeShown; // "open" | "half" | "shut" | undefined (unknown: set every cell)
 
+// Only recorded as shown if every block took, so a failed change is retried
+// in full (stepRound asks again every step until it holds).
 function showEye(state) {
   if (eyeShown === state) return;
+  let ok = true;
   for (const cell of EYE_CELLS) {
-    if (eyeShown === undefined || cell[eyeShown] !== cell[state]) setBlock(cell.at, cell[state]);
+    if (eyeShown === undefined || cell[eyeShown] !== cell[state]) ok = setBlock(cell.at, cell[state]) && ok;
   }
   const lit = state === "open";
   if (eyeShown === undefined || (eyeShown === "open") !== lit) {
-    for (const s of STRIPS) setBlock(s, lit ? STRIP_ON : STRIP_OFF);
+    for (const s of STRIPS) ok = setBlock(s, lit ? STRIP_ON : STRIP_OFF) && ok;
   }
-  eyeShown = state;
+  eyeShown = ok ? state : undefined;
 }
 
 // ── Starting ────────────────────────────────
@@ -256,7 +296,7 @@ function inLock() {
   return world.getAllPlayers().filter((p) => inTemple(p) && inWorldBox(p.location, lock));
 }
 
-const SOLO_RULES = `One life: if the Eye sees you move, it's over. Cross the finish line within ${SOLO_SECONDS} seconds for ${sliverText(SOLO_FINISH)}; caught or out of time past the halfway mark earns ${sliverText(SOLO_HALFWAY)}.`;
+const SOLO_RULES = `If the Eye sees you move, you go back to the start. Cross the finish line within ${SOLO_SECONDS} seconds for ${sliverText(SOLO_FINISH)}; past the halfway mark when time runs out earns ${sliverText(SOLO_HALFWAY)}.`;
 const MOVE_RULES = "Move only while the Eye is shut. Freeze when it opens: it usually narrows to a slit first, but not always.";
 
 async function askSolo(player) {
@@ -316,7 +356,6 @@ function begin(list, isSolo, isTestContest = false) {
   );
   round = undefined;
   showEye("shut");
-  clocks.draw(solo ? SOLO_SECONDS : 0);
   setBars(true);
   if (solo) tell(`§5The gate is open: walk to the start, behind the gold line. ${MOVE_RULES} ${SOLO_RULES}`);
   else tell(`§5The gate is open: walk to the start, behind the gold line. ${MOVE_RULES} Caught means back to the start. The first over the glowing finish line wins; the rest are ranked by how close they got.`);
@@ -329,7 +368,6 @@ function begin(list, isSolo, isTestContest = false) {
 function checkSolo() {
   if (solo || testContest || players.size !== 1) return;
   solo = true;
-  clocks.draw(SOLO_SECONDS);
   tell(`§5You're the only one left, so this is a solo round. ${SOLO_RULES}`);
 }
 
@@ -438,6 +476,7 @@ function catchMovers() {
 function stepRound() {
   const tick = now();
   stepEye(tick);
+  if (eyeShown !== round.eye) showEye(round.eye); // a change that didn't take
 
   // Crossing the finish line.
   const crossers = participants().filter(({ player, entry }) => !entry.finished && inWorldBox(player.location, finishZone));
@@ -450,20 +489,14 @@ function stepRound() {
   // Caught.
   for (const { player, entry } of catchMovers()) {
     player.playSound("note.bass");
-    if (solo) {
-      entry.caught = true;
-      entry.distance = toFinish(player.location);
-      player.onScreenDisplay.setTitle("§cThe Eye saw you", { fadeInDuration: 0, stayDuration: 30, fadeOutDuration: 10 });
-      endRound("caught");
-      return;
-    }
     sendToStart(player);
     entry.watchFrom = undefined;
+    entry.caught = true;
     player.onScreenDisplay.setTitle("§cThe Eye saw you", { subtitle: "§7Back to the start", fadeInDuration: 0, stayDuration: 30, fadeOutDuration: 10 });
-    tell(`§7${entry.name} moved while the Eye was open: back to the start.`);
+    if (!solo) tell(`§7${entry.name} moved while the Eye was open: back to the start.`);
   }
 
-  // Clocks and the action bar, once a second.
+  // The time and the action bar.
   const seconds = Math.floor((tick - round.start) / 20);
   if (solo && seconds >= SOLO_SECONDS) {
     endRound("time");
@@ -478,12 +511,8 @@ function stepRound() {
   for (const { player, entry } of everyone) {
     if (entry.finished) continue;
     const left = Math.ceil(toFinish(player.location));
-    const extra = solo ? `§f${Math.max(0, SOLO_SECONDS - seconds)}s left` : `§f${left} to go`;
+    const extra = solo ? `§f${Math.max(0, SOLO_SECONDS - seconds)}s left   ${left} to go` : `§f${left} to go`;
     player.onScreenDisplay.setActionBar(`${eyeText}   ${extra}`);
-  }
-  if (seconds !== lastSecondShown) {
-    lastSecondShown = seconds;
-    clocks.draw(solo ? SOLO_SECONDS - seconds : seconds);
   }
 }
 
@@ -515,12 +544,11 @@ function endRound(why) {
       const pastHalfway = entry.finished || entry.distance < FINISH_EDGE - HALFWAY_EDGE;
       const slivers = entry.finished ? SOLO_FINISH : pastHalfway ? SOLO_HALFWAY : 0;
       giveSlivers(player, slivers);
-      const headline = entry.finished ? "§aYou made it!" : why === "time" ? "§cOut of time" : "§cThe Eye saw you";
+      const headline = entry.finished ? "§aYou made it!" : "§cOut of time";
       const paid = slivers > 0 ? `+${sliverText(slivers)}` : "Get past the halfway mark for a sliver";
       player.onScreenDisplay.setTitle(headline, { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
-      const how = entry.finished ? `crossed the line in ${seconds} s` : `${why === "time" ? "ran out of time" : "were caught"} ${tenth(entry.distance)} blocks from the line`;
+      const how = entry.finished ? `crossed the line in ${seconds} s` : `ran out of time ${tenth(entry.distance)} blocks from the line`;
       player.sendMessage(`§6The Watching Eye: you ${how}${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.`);
-      clocks.draw(entry.finished ? Math.max(0, SOLO_SECONDS - seconds) : 0);
     }
   } else {
     const results = standings();
@@ -539,7 +567,6 @@ function endRound(why) {
     const head = winners.length ? `${winners.join(" and ")} crossed the line` : `Time's up (${CONTEST_LIMIT_SECONDS / 60} minutes)`;
     const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${distanceText(entry)}, ${sliverText(n - entry.place + 1)}`);
     tell(`§6The Watching Eye: ${head}. Final standings:\n${lines.join("\n")}`);
-    clocks.draw(Math.min(99, seconds));
   }
   phase = "results";
   phaseEnds = tick + E.results_seconds * 20;
@@ -565,8 +592,6 @@ function resetRoom() {
   setBars(false);
   eyeShown = undefined;
   showEye("shut");
-  clocks.forget();
-  clocks.draw(SOLO_SECONDS);
   phase = "idle";
   needsReset = false;
 }

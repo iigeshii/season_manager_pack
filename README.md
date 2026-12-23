@@ -2129,7 +2129,8 @@ takes and returns gear.
 - A one-chunk ticking area, `season_temple_vault`, keeps the vault
   loaded so gear comes back even when someone respawns far away. It's
   re-made on every world load and takes one of the world's 10 ticking
-  area slots (shared with [Wakestones](#wakestones-chunk-loaders)).
+  area slots (shared with [Wakestones](#wakestones-chunk-loaders) and
+  the Watching Eye's `season_temple_eye`).
 - Anything picked up inside the temple is kept on the way out: it moves
   to a free slot if returning gear needs its place, and drops at the
   player's feet if the inventory is full.
@@ -2384,7 +2385,7 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 - **Starting.** Press the button in the lock. Everyone standing in the
   lock plays; nobody joins after that.
   - **2 or more:** a contest starts at once.
-  - **Just you:** a form asks first: it's a solo round with one life.
+  - **Just you:** a form asks first: it's a solo round against the clock.
     Only *Start solo* starts it; *Not now* (or closing the form)
     changes nothing.
 
@@ -2401,29 +2402,37 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
   opens (a little longer when there was no warning), anyone on or past
   the start line who
   moves (more than a tenth of a block sideways or forward, or upwards)
-  is caught. Turning your head is fine. Nobody can be hit in the room,
-  so nobody can be knocked into moving.
+  is caught and goes back behind the start line (solo too). Turning
+  your head is fine. Nobody can be hit in the room, so nobody can be
+  knocked into moving. There are no wall clocks: the action bar shows
+  the eye's state, your distance to go and, solo, the seconds left.
 - **The end.**
-  - **Contest:** caught means back behind the start line. The round
+  - **Contest:** the round
     ends the moment someone crosses the glowing finish line: they win
     (players crossing together share first). Everyone else is ranked by
     how close they are to the finish line at that moment (the same
     distance, to a tenth of a block, shares the better place). With N
-    players, 1st place earns N slivers down to 1 for last. The clocks
-    count the seconds (held at 99). A contest nobody finishes ends
-    after 5 minutes, ranked by distance.
-  - **Solo:** one life against a 60-second clock (the wall clocks count
-    down). Crossing the finish line earns 3 slivers. Caught or out of
-    time past the halfway mark (the sandstone line) earns 1; before it,
-    nothing.
+    players, 1st place earns N slivers down to 1 for last. A contest
+    nobody finishes ends after 5 minutes, ranked by distance.
+  - **Solo:** a race against 60 seconds. Crossing the finish line in
+    time earns 3 slivers. Out of time past the halfway mark (the
+    sandstone line) earns 1; before it, nothing.
 
   A contest down to one player before the count ends is played as a
   solo round. Results show in a title and chat for 30 seconds, then
   everyone past the bars goes back to the hall and the room resets: the
-  eye shut, the strips dark, the clocks at 60, the bars shut. Logging
+  eye shut, the strips dark, the bars shut. Logging
   out or dying during a round puts you out, with no slivers.
 - **After a reload** the room resets once its chunks load, and anyone
   past the bars is sent back to the hall.
+- **Kept running.** The server only runs chunks within its simulation
+  distance of a player (about 64 blocks on a realm), and blocks in
+  chunks it isn't running can't change: from the start line the eye is
+  about 110 blocks away, so it would look frozen. A ticking area,
+  `season_temple_eye` (18 chunks, the whole room), keeps the room
+  running. It's re-made on every world load and takes one of the
+  world's 10 ticking area slots (shared with
+  [Wakestones](#wakestones-chunk-loaders) and the gear vault).
 
 **Commands:**
 
