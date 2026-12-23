@@ -30,7 +30,7 @@ const DISHES = {
   "newhaven:burger": {
     name: "Burger",
     village: "savanna",
-    ingredients: ["minecraft:wheat", "minecraft:wheat", "minecraft:cooked_beef"],
+    ingredients: ["minecraft:bread", "minecraft:cooked_beef"],
     makes: 1,
     effects: [["absorption", 60, 0]],
   },

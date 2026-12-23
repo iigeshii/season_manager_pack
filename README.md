@@ -2454,7 +2454,7 @@ crafting table).
 
 | Dish | Recipe | Hunger | Buff | Taught by |
 |---|---|---|---|---|
-| Burger | 2 wheat + steak | 10 | Absorption I, 60 s | Savanna |
+| Burger | bread + steak | 10 | Absorption I, 60 s | Savanna |
 | Stew | potato + carrot + beetroot + bowl | 10, bowl back (stacks to 1) | Regeneration I, 8 s | Snowy |
 | Sushi Roll | 2 dried kelp + raw cod | 6 | Water Breathing, 60 s | Taiga |
 | Chili Powder (makes 2) | spider eye + beetroot | 1, can be eaten when full | Fire Resistance, 10 s | Desert |

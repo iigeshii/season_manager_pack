@@ -9,10 +9,7 @@
     ],
     "ingredients": [
       {
-        "item": "minecraft:wheat"
-      },
-      {
-        "item": "minecraft:wheat"
+        "item": "minecraft:bread"
       },
       {
         "item": "minecraft:cooked_beef"
