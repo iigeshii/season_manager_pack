@@ -62,7 +62,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, mak
 //
 //  Operator commands:
 //    /scriptevent season:eye                    status
-//    /scriptevent season:eye test on|off        test mode: no slivers
+//    /scriptevent season:eye test on|off        test mode: alone, the solo form also offers a test contest
 //    /scriptevent season:eye reset              ends any round at once (no slivers) and resets the room
 //    /scriptevent season:eye show open|half|shut   sets the eye (when no round is on), to check it in game
 // ─────────────────────────────────────────────
@@ -175,6 +175,7 @@ const inTemple = (player) => player.isValid() && player.dimension.id === TEMPLE_
 let phase = "idle"; // idle | walk_in | countdown | round | results
 let phaseEnds = 0; // tick
 let solo = false;
+let testContest = false; // test mode: a contest played alone (it never turns solo)
 let lastSecondShown = -1;
 const players = new Map(); // id → { name, slot, finished, caught, distance, place, watchFrom }
 let round; // { start, eye: "shut" | "half" | "open", eyeEnds, watching, caughtCount }
@@ -262,9 +263,11 @@ async function askSolo(player) {
   asking = player.id;
   const form = new ActionFormData()
     .title("The Watching Eye: solo")
-    .body(`You're the only one here, so this is you against the Eye.\n\n${MOVE_RULES}\n\n${SOLO_RULES}` + (testMode() ? "\n\n(Test mode: no slivers.)" : "") + `\n\nStart?`)
-    .button("Start solo")
-    .button("Not now");
+    .body(`You're the only one here, so this is you against the Eye.\n\n${MOVE_RULES}\n\n${SOLO_RULES}` + (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") + `\n\nStart?`)
+    .button("Start solo");
+  const offerContest = testMode(); // test mode: try the contest rules alone (rounds still pay)
+  if (offerContest) form.button("Contest (test)");
+  form.button("Not now");
   let response;
   try {
     response = await form.show(player);
@@ -273,11 +276,16 @@ async function askSolo(player) {
   } finally {
     asking = undefined;
   }
-  if (!response || response.canceled || response.selection !== 0) return;
+  if (!response || response.canceled) return;
+  const choice = response.selection === 0 ? "solo" : offerContest && response.selection === 1 ? "contest" : undefined;
+  if (!choice) return;
   if (phase !== "idle" || needsReset || !player.isValid()) return;
   const here = inLock();
   if (here.length >= 2) begin(here, false);
-  else if (here.length === 1 && here[0].id === player.id) begin(here, true);
+  else if (here.length === 1 && here[0].id === player.id) {
+    if (choice === "contest") player.sendMessage("§7(Test contest: the contest rules, played by yourself.)");
+    begin(here, choice === "solo", choice === "contest");
+  }
   else player.sendMessage("§eYou need to be standing in the lock to start.");
 }
 
@@ -299,8 +307,9 @@ function pressStart(starter) {
   askSolo(player);
 }
 
-function begin(list, isSolo) {
+function begin(list, isSolo, isTestContest = false) {
   solo = isSolo;
+  testContest = isTestContest;
   players.clear();
   list.forEach((player, i) =>
     players.set(player.id, { name: player.name, slot: i, finished: false, caught: false, distance: undefined, place: 1, watchFrom: undefined })
@@ -311,7 +320,6 @@ function begin(list, isSolo) {
   setBars(true);
   if (solo) tell(`§5The gate is open: walk to the start, behind the gold line. ${MOVE_RULES} ${SOLO_RULES}`);
   else tell(`§5The gate is open: walk to the start, behind the gold line. ${MOVE_RULES} Caught means back to the start. The first over the glowing finish line wins; the rest are ranked by how close they got.`);
-  if (testMode()) tell("§7(Test mode: no slivers this round.)");
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -319,7 +327,7 @@ function begin(list, isSolo) {
 
 // A contest down to one player before the count ends is played solo.
 function checkSolo() {
-  if (solo || players.size !== 1) return;
+  if (solo || testContest || players.size !== 1) return;
   solo = true;
   clocks.draw(SOLO_SECONDS);
   tell(`§5You're the only one left, so this is a solo round. ${SOLO_RULES}`);
@@ -496,7 +504,6 @@ const distanceText = (entry) => (entry.finished ? "crossed the line" : `${entry.
 
 function endRound(why) {
   const tick = now();
-  const pay = !testMode();
   const seconds = Math.floor((tick - round.start) / 20);
   round = undefined;
   showEye("shut");
@@ -507,12 +514,12 @@ function endRound(why) {
       if (entry.distance === undefined) entry.distance = toFinish(player.location);
       const pastHalfway = entry.finished || entry.distance < FINISH_EDGE - HALFWAY_EDGE;
       const slivers = entry.finished ? SOLO_FINISH : pastHalfway ? SOLO_HALFWAY : 0;
-      if (pay) giveSlivers(player, slivers);
+      giveSlivers(player, slivers);
       const headline = entry.finished ? "§aYou made it!" : why === "time" ? "§cOut of time" : "§cThe Eye saw you";
-      const paid = slivers > 0 ? (pay ? `+${sliverText(slivers)}` : `${sliverText(slivers)} (test mode: not paid)`) : "Get past the halfway mark for a sliver";
+      const paid = slivers > 0 ? `+${sliverText(slivers)}` : "Get past the halfway mark for a sliver";
       player.onScreenDisplay.setTitle(headline, { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       const how = entry.finished ? `crossed the line in ${seconds} s` : `${why === "time" ? "ran out of time" : "were caught"} ${tenth(entry.distance)} blocks from the line`;
-      player.sendMessage(`§6The Watching Eye: you ${how}${slivers > 0 && pay ? `, ${sliverText(slivers)}` : ""}.`);
+      player.sendMessage(`§6The Watching Eye: you ${how}${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.`);
       clocks.draw(entry.finished ? Math.max(0, SOLO_SECONDS - seconds) : 0);
     }
   } else {
@@ -520,9 +527,9 @@ function endRound(why) {
     const n = results.length;
     for (const { player, entry } of results) {
       const slivers = n - entry.place + 1;
-      if (pay) giveSlivers(player, slivers);
+      giveSlivers(player, slivers);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§5${ORDINAL(entry.place)} place`, {
-        subtitle: `${distanceText(entry)}${pay ? ` · +${sliverText(slivers)}` : ""}`,
+        subtitle: `${distanceText(entry)} · +${sliverText(slivers)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
@@ -530,8 +537,8 @@ function endRound(why) {
     }
     const winners = results.filter(({ entry }) => entry.finished).map(({ entry }) => entry.name);
     const head = winners.length ? `${winners.join(" and ")} crossed the line` : `Time's up (${CONTEST_LIMIT_SECONDS / 60} minutes)`;
-    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${distanceText(entry)}${pay ? `, ${sliverText(n - entry.place + 1)}` : ""}`);
-    tell(`§6The Watching Eye: ${head}. Final standings:\n${lines.join("\n")}${pay ? "" : "\n§7Test mode is on, so no slivers were paid (/scriptevent season:eye test off)."}`);
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${distanceText(entry)}, ${sliverText(n - entry.place + 1)}`);
+    tell(`§6The Watching Eye: ${head}. Final standings:\n${lines.join("\n")}`);
     clocks.draw(Math.min(99, seconds));
   }
   phase = "results";
@@ -550,6 +557,7 @@ function resetRoom() {
   players.clear();
   round = undefined;
   solo = false;
+  testContest = false;
   // Nobody is left standing in the gateway when the bars come back.
   for (const player of world.getAllPlayers()) {
     if (inTemple(player) && inWorldBox(player.location, gateway)) sendToLock(player);
@@ -685,7 +693,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
 
   if (word === "test" && (arg === "on" || arg === "off")) {
     world.setDynamicProperty(TEST_MODE, arg === "on" ? true : undefined);
-    reply(`§6Watching Eye test mode: ${testMode() ? "on (no slivers)" : "off"}.`);
+    reply(`§6Watching Eye test mode: ${testMode() ? "on (alone, the solo form also offers a test contest)" : "off"}.`);
     return;
   }
   if (word === "reset") {

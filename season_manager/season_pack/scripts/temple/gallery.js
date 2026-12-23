@@ -1,9 +1,10 @@
 import * as mc from "@minecraft/server";
 import { world, system, ItemStack, BlockPermutation, EquipmentSlot } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, giveSlivers, makeClocks } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, makeClocks } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE GALLERY (Precision, the yellow gate)
@@ -16,8 +17,10 @@ import { overworld, now, playerById, send, ORDINAL, giveSlivers, makeClocks } fr
 //  round is on, the hall gate sends nobody.
 //
 //  Start. The button in the lock starts a round for everyone standing in
-//  the lock (at least 2; 1 in test mode). Nobody else joins once it has
-//  started. The chests are always full (Infinity bows, Multishot crossbows,
+//  the lock. Nobody else joins once it has started. 2 or more: a contest
+//  starts at once. Just one: a form asks first (a solo round: slivers by
+//  score, see End); only "Start solo" starts it. A contest down to one
+//  player before the count ends is played solo. The chests are always full (Infinity bows, Multishot crossbows,
 //  Quick Charge III crossbows, stacks of arrows; take what you like;
 //  refilled every second), and everyone in the lock must carry a bow or
 //  crossbow and arrows, or the round doesn't start. During the round,
@@ -44,7 +47,10 @@ import { overworld, now, playerById, send, ORDINAL, giveSlivers, makeClocks } fr
 //  End. Targets go, placings are made (ties share the better place), and
 //  with N players still in the round, place 1 earns N slivers
 //  (newhaven:wyatt_token_sliver) down to 1 for last; 9 craft into an
-//  Overseer's Favor. Standings on the signs, in a title and in chat for
+//  Overseer's Favor. Solo (user, 2026-12-23: score marks): 1 sliver for
+//  reaching SOLO_MARKS[0] points, 2 for the second mark, 3 for the third
+//  (the most); the action bar shows the next mark. The marks are a first
+//  guess, to be set from test-mode runs (each solo score is logged). Standings on the signs, in a title and in chat for
 //  30 s, then everyone goes back to the hall and the room resets. A player
 //  who logs out or dies during the round is out and earns nothing.
 //
@@ -58,7 +64,7 @@ import { overworld, now, playerById, send, ORDINAL, giveSlivers, makeClocks } fr
 //
 //  Operator commands:
 //    /scriptevent season:gallery            status
-//    /scriptevent season:gallery test on|off   test mode: 1 player can start; no slivers
+//    /scriptevent season:gallery test on|off   test mode: alone, the solo form also offers a test contest
 //    /scriptevent season:gallery reset      ends any round at once (no slivers) and resets the room
 //    /scriptevent season:gallery signs      unwaxes the score signs for 60 s, to apply glow ink
 // ─────────────────────────────────────────────
@@ -86,7 +92,10 @@ function pickTier() {
 const TARGETS_MULTIPLIER = 4; // targets up at once: 4 x (players + 1)
 const MAX_TARGETS = 40;
 const REPLACED = "season:gallery_replaced"; // [[x, y, z, typeId]] under live targets, for a reload
-const MIN_PLAYERS = 2;
+// Solo: points for 1, 2 and 3 slivers. A first guess (user, 2026-12-23:
+// set them after a few test-mode runs; each solo score is logged).
+const SOLO_MARKS = [30, 60, 90];
+const soloSlivers = (score) => SOLO_MARKS.filter((mark) => score >= mark).length;
 export const LOANER_LORE = "§7Loaned by the Overseer";
 const TEST_MODE = "season:gallery_test";
 const GATE_MESSAGE_TICKS = 60;
@@ -171,6 +180,9 @@ let lastSecondShown = -1;
 const players = new Map(); // id → { name, score, spot }
 const live = new Map(); // spot key → { block location, expires tick }
 let needsReset = true;
+let solo = false;
+let testContest = false; // test mode: a contest played alone (it never turns solo)
+let asking; // id of the player looking at the solo prompt
 const gateMessageAt = new Map(); // player id → tick
 
 const testMode = () => world.getDynamicProperty(TEST_MODE) === true;
@@ -514,19 +526,76 @@ function tell(text) {
   for (const { player } of participants()) player.sendMessage(text);
 }
 
-function startRound(starter) {
-  const inLock = world.getAllPlayers().filter((p) => p.dimension.id === TEMPLE_DIMENSION && inWorldBox(p.location, lock));
-  const tellLock = (text) => inLock.forEach((p) => p.sendMessage(text));
-  const needed = testMode() ? 1 : MIN_PLAYERS;
-  if (inLock.length < needed) {
-    starter?.sendMessage(`§eThe Gallery needs at least ${needed} players in the lock to start.`);
-    return;
-  }
+const playersInLock = () => world.getAllPlayers().filter((p) => p.dimension.id === TEMPLE_DIMENSION && inWorldBox(p.location, lock));
+
+// Everyone in the lock must be armed; says who isn't.
+function armed(inLock) {
   const unarmed = inLock.filter((p) => !hasGear(p));
-  if (unarmed.length) {
-    tellLock(`§eEveryone needs a bow or crossbow and arrows from the chests first. Still empty-handed: ${unarmed.map((p) => p.name).join(", ")}.`);
+  if (!unarmed.length) return true;
+  const text = `§eEveryone needs a bow or crossbow and arrows from the chests first. Still empty-handed: ${unarmed.map((p) => p.name).join(", ")}.`;
+  inLock.forEach((p) => p.sendMessage(text));
+  return false;
+}
+
+const marksText = () => SOLO_MARKS.map((mark, i) => `${mark} points = ${sliverText(i + 1)}`).join(", ");
+
+async function askSolo(player) {
+  asking = player.id;
+  const form = new ActionFormData()
+    .title("The Gallery: solo")
+    .body(
+      `You're the only one here, so this is you against the targets.\n\n` +
+        `${G.round_seconds} seconds; you earn slivers by your score: ${marksText()} (the most).` +
+        (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") +
+        `\n\nStart?`
+    )
+    .button("Start solo");
+  const offerContest = testMode(); // test mode: try the contest rules alone (rounds still pay)
+  if (offerContest) form.button("Contest (test)");
+  form.button("Not now");
+  let response;
+  try {
+    response = await form.show(player);
+  } catch {
+    response = undefined; // left the game
+  } finally {
+    asking = undefined;
+  }
+  if (!response || response.canceled) return;
+  const choice = response.selection === 0 ? "solo" : offerContest && response.selection === 1 ? "contest" : undefined;
+  if (!choice) return;
+  if (phase !== "idle" || needsReset || !player.isValid()) return;
+  const here = playersInLock();
+  if (here.length >= 2) begin(here, false);
+  else if (here.length === 1 && here[0].id === player.id) {
+    if (choice === "contest") player.sendMessage("§7(Test contest: the contest rules, played by yourself.)");
+    begin(here, choice === "solo", choice === "contest");
+  }
+  else player.sendMessage("§eYou need to be standing in the lock to start.");
+}
+
+function startRound(starter) {
+  const inLock = playersInLock();
+  if (inLock.length === 0) {
+    starter?.sendMessage("§eStand in the lock to start a Gallery round.");
     return;
   }
+  if (!armed(inLock)) return;
+  if (inLock.length >= 2) {
+    begin(inLock, false);
+    return;
+  }
+  if (starter && starter.id !== inLock[0].id) {
+    starter.sendMessage("§eStand in the lock to start a Gallery round.");
+    return;
+  }
+  askSolo(inLock[0]);
+}
+
+function begin(inLock, isSolo, isTestContest = false) {
+  if (!armed(inLock)) return;
+  solo = isSolo;
+  testContest = isTestContest;
   const chosen = inLock.slice(0, deckArrivals.length);
   players.clear();
   chosen.forEach((player, i) => players.set(player.id, { name: player.name, score: 0, spot: i }));
@@ -540,7 +609,7 @@ function startRound(starter) {
   drawClocks(G.round_seconds);
   openGate();
   tell(`§6The gate is open: walk through onto the deck. It closes behind you. Targets appear anywhere downrange and on the far wall: the farther, the more points; the first hit takes each one. ${G.round_seconds} seconds.`);
-  if (testMode()) tell("§7(Test mode: no slivers this round.)");
+  if (solo) tell(`§6Solo round: ${marksText()}.`);
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -563,6 +632,10 @@ function tendWalkIn() {
     resetRoom();
     return;
   }
+  if (!solo && !testContest && players.size === 1) {
+    solo = true;
+    tell(`§6You're the only one left, so this is a solo round: ${marksText()}.`);
+  }
   phase = "countdown";
   phaseEnds = now() + COUNTDOWN_SECONDS * 20;
   lastSecondShown = -1;
@@ -577,25 +650,44 @@ function beginShooting() {
   }
 }
 
+function endSolo(s) {
+  const slivers = soloSlivers(s.score);
+  giveSlivers(s.player, slivers);
+  const next = SOLO_MARKS.find((mark) => s.score < mark);
+  const paid = slivers > 0 ? `+${sliverText(slivers)}` : `${SOLO_MARKS[0]} points for a sliver`;
+  s.player.onScreenDisplay.setTitle(`§e${points(s.score)}`, { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
+  s.player.sendMessage(
+    `§6The Gallery: you scored ${points(s.score)}${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.` +
+      (next !== undefined ? ` §7Next mark: ${next} points.` : " §7Every mark reached.")
+  );
+  console.warn(`[Gallery] solo score: ${s.name} ${s.score} points (marks ${SOLO_MARKS.join("/")})`);
+}
+
 function endRound() {
   clearTargets();
   drawClocks(0);
   const results = standings();
   const n = results.length;
-  const pay = !testMode();
+  if (solo && results.length === 1) {
+    endSolo(results[0]);
+    writeSigns(results, "Final");
+    phase = "results";
+    phaseEnds = now() + G.results_seconds * 20;
+    return;
+  }
   for (const s of results) {
     const slivers = n - s.place + 1;
-    if (pay) giveSlivers(s.player, slivers);
+    giveSlivers(s.player, slivers);
     s.player.onScreenDisplay.setTitle(`§e${ORDINAL(s.place)} place`, {
-      subtitle: `${s.score} points${pay ? ` · +${slivers} sliver${slivers === 1 ? "" : "s"}` : ""}`,
+      subtitle: `${s.score} points · +${sliverText(slivers)}`,
       fadeInDuration: 5,
       stayDuration: 100,
       fadeOutDuration: 20,
     });
   }
   writeSigns(results, "Final");
-  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}${pay ? `, ${n - s.place + 1} sliver${n - s.place + 1 === 1 ? "" : "s"}` : ""}`);
-  tell(`§6The Gallery, final standings:\n${lines.join("\n")}${pay ? "" : "\n§7Test mode is on, so no slivers were paid (/scriptevent season:gallery test off)."}`);
+  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}, ${sliverText(n - s.place + 1)}`);
+  tell(`§6The Gallery, final standings:\n${lines.join("\n")}`);
   phase = "results";
   phaseEnds = now() + G.results_seconds * 20;
 }
@@ -610,6 +702,8 @@ function closeRoom() {
 
 function resetRoom() {
   players.clear();
+  solo = false;
+  testContest = false;
   clearTargets();
   closeGate();
   restockChests();
@@ -634,6 +728,10 @@ world.afterEvents.buttonPush.subscribe(({ block, source }) => {
   const starter = source?.typeId === "minecraft:player" ? source : undefined;
   if (phase !== "idle") {
     starter?.sendMessage("§eA Gallery round is already on.");
+    return;
+  }
+  if (asking) {
+    if (starter && starter.id !== asking) starter.sendMessage("§eSomeone is choosing whether to play solo; wait a moment and press again.");
     return;
   }
   if (needsReset) return;
@@ -708,7 +806,13 @@ function everySecond() {
     writeSigns(results, "Scores");
     const leader = results[0];
     for (const s of results) {
-      s.player.onScreenDisplay.setActionBar(`§eYour score §f${s.score}   §eLeader §f${leader.name} ${leader.score}   §e${left}s`);
+      if (solo) {
+        const next = SOLO_MARKS.find((mark) => s.score < mark);
+        const goal = next !== undefined ? `§eNext mark §f${next} (${sliverText(SOLO_MARKS.indexOf(next) + 1)})` : "§aEvery mark reached";
+        s.player.onScreenDisplay.setActionBar(`§eYour score §f${s.score}   ${goal}   §e${left}s`);
+      } else {
+        s.player.onScreenDisplay.setActionBar(`§eYour score §f${s.score}   §eLeader §f${leader.name} ${leader.score}   §e${left}s`);
+      }
     }
   }
 }
@@ -769,7 +873,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
 
   if (word === "test" && (arg === "on" || arg === "off")) {
     world.setDynamicProperty(TEST_MODE, arg === "on" ? true : undefined);
-    reply(`§6Gallery test mode: ${testMode() ? "on (1 player can start; no slivers)" : "off"}.`);
+    reply(`§6Gallery test mode: ${testMode() ? "on (alone, the solo form also offers a test contest)" : "off"}.`);
     return;
   }
   if (word === "signs") {
@@ -796,7 +900,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     reply("§cUse: /scriptevent season:gallery [test on|off | signs | reset]");
     return;
   }
-  const lines = [`§6The Gallery: ${phase}${needsReset ? " (waiting to reset)" : ""}. Test mode ${testMode() ? "on" : "off"}.`];
+  const lines = [`§6The Gallery: ${phase}${solo && phase !== "idle" ? ` (solo; marks ${SOLO_MARKS.join("/")})` : ""}${needsReset ? " (waiting to reset)" : ""}. Test mode ${testMode() ? "on" : "off"}.`];
   for (const { entry } of participants()) lines.push(`§7 ${entry.name}: ${points(entry.score)}`);
   if (live.size) lines.push(`§7 ${live.size} targets up.`);
   reply(lines.join("\n"));

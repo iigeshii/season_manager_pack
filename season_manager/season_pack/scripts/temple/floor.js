@@ -52,7 +52,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, mak
 //
 //  Operator commands:
 //    /scriptevent season:floor                status
-//    /scriptevent season:floor test on|off    test mode: no slivers
+//    /scriptevent season:floor test on|off    test mode: alone, the solo form also offers a test contest
 //    /scriptevent season:floor reset          ends any round at once (no slivers) and resets the room
 // ─────────────────────────────────────────────
 
@@ -144,6 +144,7 @@ const inTemple = (player) => player.isValid() && player.dimension.id === TEMPLE_
 let phase = "idle"; // idle | walk_in | countdown | round | results
 let phaseEnds = 0; // tick
 let solo = false;
+let testContest = false; // test mode: a contest played alone (it never turns solo)
 let lastSecondShown = -1;
 const players = new Map(); // id → { name, fellAt: tick | undefined, seconds, place }
 let round; // { start, intact: Set, pending, regrowing, still: Map, budget, rings, suddenDeath }
@@ -215,11 +216,13 @@ async function askSolo(player) {
     .body(
       `You're the only one here, so this is you against the floor.\n\n` +
         `You earn slivers by how long you stay up: ${SOLO_STEP} s = 1, ${SOLO_STEP * 2} s = 2, ${SOLO_STEP * 3} s = 3 (the most).` +
-        (testMode() ? "\n\n(Test mode: no slivers.)" : "") +
+        (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") +
         `\n\nStart?`
     )
-    .button("Start solo")
-    .button("Not now");
+    .button("Start solo");
+  const offerContest = testMode(); // test mode: try the contest rules alone (rounds still pay)
+  if (offerContest) form.button("Contest (test)");
+  form.button("Not now");
   let response;
   try {
     response = await form.show(player);
@@ -228,11 +231,16 @@ async function askSolo(player) {
   } finally {
     asking = undefined;
   }
-  if (!response || response.canceled || response.selection !== 0) return;
+  if (!response || response.canceled) return;
+  const choice = response.selection === 0 ? "solo" : offerContest && response.selection === 1 ? "contest" : undefined;
+  if (!choice) return;
   if (phase !== "idle" || needsReset || !player.isValid()) return;
   const here = inLock();
   if (here.length >= 2) begin(here, false);
-  else if (here.length === 1 && here[0].id === player.id) begin(here, true);
+  else if (here.length === 1 && here[0].id === player.id) {
+    if (choice === "contest") player.sendMessage("§7(Test contest: the contest rules, played by yourself.)");
+    begin(here, choice === "solo", choice === "contest");
+  }
   else player.sendMessage("§eYou need to be standing in the lock to start.");
 }
 
@@ -254,8 +262,9 @@ function pressStart(starter) {
   askSolo(player);
 }
 
-function begin(list, isSolo) {
+function begin(list, isSolo, isTestContest = false) {
   solo = isSolo;
+  testContest = isTestContest;
   players.clear();
   for (const player of list) players.set(player.id, { name: player.name, fellAt: undefined, seconds: 0, place: 1 });
   round = undefined;
@@ -269,7 +278,6 @@ function begin(list, isSolo) {
   } else {
     tell(`§dThe gate is open: cross the bridge onto the floor. It closes behind you. ${rules} Last one standing wins.`);
   }
-  if (testMode()) tell("§7(Test mode: no slivers this round.)");
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -277,7 +285,7 @@ function begin(list, isSolo) {
 
 // A contest down to one player before the floor fades is played solo.
 function checkSolo() {
-  if (solo || players.size !== 1) return;
+  if (solo || testContest || players.size !== 1) return;
   solo = true;
   tell(`§dYou're the only one left, so this is a solo round: stay up ${SOLO_STEP} s for 1 sliver, ${SOLO_STEP * 2} s for 2, ${SOLO_STEP * 3} s for 3.`);
 }
@@ -399,7 +407,7 @@ function stepRound() {
   }
 
   const up = stillUp();
-  if (solo ? up.length === 0 : up.length <= 1) {
+  if (solo || testContest ? up.length === 0 : up.length <= 1) {
     endRound();
     return;
   }
@@ -457,7 +465,6 @@ function standings() {
 
 function endRound() {
   const tick = now();
-  const pay = !testMode();
   const results = standings();
   for (const s of results) if (s.entry.fellAt === undefined) s.entry.seconds = secondsSince(tick);
   round = undefined;
@@ -465,26 +472,26 @@ function endRound() {
     const s = results[0];
     if (s) {
       const slivers = Math.min(SOLO_MAX, Math.floor(s.entry.seconds / SOLO_STEP));
-      if (pay) giveSlivers(s.player, slivers);
-      const subtitle = slivers > 0 ? (pay ? `+${sliverText(slivers)}` : `${sliverText(slivers)} (test mode: not paid)`) : `Stay up ${SOLO_STEP} s for a sliver`;
+      giveSlivers(s.player, slivers);
+      const subtitle = slivers > 0 ? `+${sliverText(slivers)}` : `Stay up ${SOLO_STEP} s for a sliver`;
       s.player.onScreenDisplay.setTitle(`§dYou lasted ${s.entry.seconds} s`, { subtitle, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
-      s.player.sendMessage(`§6The Fading Floor: you lasted ${s.entry.seconds} s${slivers > 0 && pay ? `, ${sliverText(slivers)}` : ""}.`);
+      s.player.sendMessage(`§6The Fading Floor: you lasted ${s.entry.seconds} s${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.`);
       clocks.draw(s.entry.seconds);
     }
   } else {
     const n = results.length;
     for (const s of results) {
       const slivers = n - s.place + 1;
-      if (pay) giveSlivers(s.player, slivers);
+      giveSlivers(s.player, slivers);
       s.player.onScreenDisplay.setTitle(s.place === 1 ? "§dYou win!" : `§d${ORDINAL(s.place)} place`, {
-        subtitle: `${s.entry.seconds} s${pay ? ` · +${sliverText(slivers)}` : ""}`,
+        subtitle: `${s.entry.seconds} s · +${sliverText(slivers)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
       });
     }
-    const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.entry.name}: ${s.entry.seconds} s${pay ? `, ${sliverText(n - s.place + 1)}` : ""}`);
-    tell(`§6The Fading Floor, final standings:\n${lines.join("\n")}${pay ? "" : "\n§7Test mode is on, so no slivers were paid (/scriptevent season:floor test off)."}`);
+    const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.entry.name}: ${s.entry.seconds} s, ${sliverText(n - s.place + 1)}`);
+    tell(`§6The Fading Floor, final standings:\n${lines.join("\n")}`);
   }
   phase = "results";
   phaseEnds = tick + F.results_seconds * 20;
@@ -502,6 +509,7 @@ function resetRoom() {
   players.clear();
   round = undefined;
   solo = false;
+  testContest = false;
   // Nobody is left standing in the gateway when the bars come back.
   for (const player of world.getAllPlayers()) {
     if (inTemple(player) && inWorldBox(player.location, gateway)) sendToLock(player);
@@ -640,7 +648,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
 
   if (word === "test" && (arg === "on" || arg === "off")) {
     world.setDynamicProperty(TEST_MODE, arg === "on" ? true : undefined);
-    reply(`§6Fading Floor test mode: ${testMode() ? "on (no slivers)" : "off"}.`);
+    reply(`§6Fading Floor test mode: ${testMode() ? "on (alone, the solo form also offers a test contest)" : "off"}.`);
     return;
   }
   if (word === "reset") {

@@ -2200,7 +2200,8 @@ you.
 The temple's first game room, under the south-west quarter (build 29 of
 the fabricator's temple; every place comes from its hooks file, copied
 into `scripts/temple/hooks.js` by `python scripts/copy_temple_hooks.py`,
-which takes the newest build). An archery contest.
+which takes the newest build). An archery contest, which can also be
+played solo.
 
 - **Getting in.** Step into the yellow gate in the Hall of Gates to go
   to the Gallery's lock. The lock's own gate takes you back to the hall.
@@ -2219,9 +2220,16 @@ which takes the newest build). An archery contest.
   use up arrows, so during a round anyone carrying a crossbow is topped
   up with 64 more whenever they're under 32.
 - **Starting.** Press the button in the lock. Everyone standing in the
-  lock plays (at least 2, at most 10); nobody joins after that. Everyone
+  lock plays (at most 10); nobody joins after that. Everyone
   in the lock must carry a bow or crossbow and arrows, or the round doesn't start
-  and chat names who is still empty-handed. Then the bars of the game
+  and chat names who is still empty-handed.
+  - **2 or more:** a contest starts at once.
+  - **Just you:** a form asks first: it's a solo round, you earn slivers
+    by your score. Only *Start solo* starts it; *Not now* (or closing
+    the form) changes nothing.
+
+  A contest down to one player before the count ends is played as a
+  solo round. Then the bars of the game
   gate open and the players walk through onto the deck. Once they are
   all through, the bars close behind them; anyone not through within 30
   seconds is out of the round. Then a 3-2-1 count runs. Anyone not in
@@ -2265,9 +2273,16 @@ which takes the newest build). An archery contest.
   again. The glow lasts, since the signs are never replaced. Anyone who climbs
   over the fence is put back on the deck. Players in the Gallery can't
   be hurt, so stray arrows between players do nothing.
-- **The end.** Placings by points; ties share the better place. With N
-  players still in the round, 1st place earns N slivers, 2nd N−1, down
-  to 1 for last. The standings show on the signs, in a title and in chat
+- **The end.**
+  - **Contest:** placings by points; ties share the better place. With N
+    players still in the round, 1st place earns N slivers, 2nd N−1, down
+    to 1 for last.
+  - **Solo:** 30 points = 1 sliver, 60 = 2, 90 or more = 3 (the most);
+    the action bar shows your next mark instead of a leader. These marks
+    are a first guess, to be set from a few solo runs (each solo score
+    is written to the content log as `[Gallery] solo score`).
+
+  The standings show on the signs, in a title and in chat
   for 30 seconds, then everyone goes back to the hall and the room
   resets. Logging out or dying during a round puts you out, with no
   slivers.
@@ -2277,6 +2292,14 @@ which takes the newest build). An archery contest.
 - **After a reload** the room resets once its chunks load, and anyone on
   the deck or downrange is sent back to the hall.
 
+**Test mode (all three rooms).** `/scriptevent season:<room> test on`
+(`gallery`, `floor` or `eye`): when you're alone in the lock, the solo
+form also offers **Contest (test)**: the contest rules played by
+yourself, so you can try the multiplayer game without other players.
+Rounds pay slivers as usual. A test contest never turns into a solo
+round, and the Fading Floor's ends when you fall rather than when one
+player is left. Saved with the world; `test off` turns it off.
+
 **Slivers.** `newhaven:wyatt_token_sliver`, *Sliver of Overseer's
 Favor*. Nine in a full 3×3 grid on a crafting table make one Overseer's
 Favor (`newhaven:wyatt_token`).
@@ -2285,7 +2308,7 @@ Favor (`newhaven:wyatt_token`).
 
 ```
 /scriptevent season:gallery              status: phase, players, scores
-/scriptevent season:gallery test on|off  test mode: 1 player can start; no slivers
+/scriptevent season:gallery test on|off  test mode: alone, you can pick a test contest
 /scriptevent season:gallery reset        stops any round (no slivers) and resets the room
 /scriptevent season:gallery signs        unwaxes the score signs for 60 s, to apply glow ink
 ```
@@ -2345,7 +2368,7 @@ standing wins. It's the one room that can also be played solo.
 
 ```
 /scriptevent season:floor              status: phase, players, tiles left
-/scriptevent season:floor test on|off  test mode: no slivers
+/scriptevent season:floor test on|off  test mode: alone, you can pick a test contest
 /scriptevent season:floor reset        stops any round (no slivers) and resets the room
 ```
 
@@ -2406,7 +2429,7 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 
 ```
 /scriptevent season:eye                       status: phase, the eye, how far each player has to go
-/scriptevent season:eye test on|off           test mode: no slivers
+/scriptevent season:eye test on|off           test mode: alone, you can pick a test contest
 /scriptevent season:eye reset                 stops any round (no slivers) and resets the room
 /scriptevent season:eye show open|half|shut   sets the eye when no round is on, to check it
 ```
