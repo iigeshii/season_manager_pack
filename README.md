@@ -2543,7 +2543,10 @@ hall with 10 chests on its side walls; then a passage and a round arena
 
   The bars open and the players walk into the arena. Once everyone is
   in, the bars close and a 3-2-1 count runs. Anyone not in the arena
-  within 30 seconds is out of the round.
+  within 30 seconds is out of the round. There's no way back to the
+  armory during the fight: the bars stay shut (they're put back if
+  broken), and anyone who gets into the armory is sent back to the
+  middle of the arena.
 - **The waves.** 8 waves of mobs from the 8 doors round the arena, a
   different mix every time: 2 or 3 kinds per wave, from three sets.
   - **Easy:** zombie, husk, zombie villager, skeleton, stray, bogged,
@@ -2556,15 +2559,16 @@ hall with 10 chests on its side walls; then a passage and a round arena
   Waves 1 and 2 are easy mobs only; from wave 3 there's always a medium
   kind, and from wave 5 always a hard one. Waves get bigger with each
   wave and with more players, and no more than 30 mobs are out at once.
-  A wave ends when every mob is dead or after 60 seconds (what's left
-  stays in the fight), then there's a 10 second break.
+  A wave lasts until every mob is dead, however long that takes; then
+  there's a 15 second break before the next. A mob that gets out of the
+  arena is put back at a door.
 - **Points.** A kill scores 1 (easy), 3 (medium) or 6 (hard); vexes
   score 1. The kill goes to whoever's hit killed the mob, arrows
   included, or to whoever hit it in the 10 seconds before (fire, a
   fall). A death costs 5 points, and scores can go below zero. The
   scores show in the sidebar, for everyone on the server while a round
-  is on. The action bar shows the wave, the mobs left, the time and your
-  points.
+  is on. The action bar shows the wave, the mobs left, how long the wave
+  has run and your points (in a break: the seconds to the next wave).
 - **Dying.** You respawn in the middle of the arena with the gear you
   had a second before, and 5 seconds of Resistance. What you dropped,
   and any gravestone, is removed. A death from another player's hit
@@ -2574,9 +2578,10 @@ hall with 10 chests on its side walls; then a passage and a round arena
   Players can't hurt each other: a player's hit on a player is healed
   back.
 - **No loot.** Mob drops vanish as they land, so nothing from the arena
-  leaves it.
-- **The end.** After wave 8 is cleared, or its 60 seconds run out, every
-  mob is removed.
+  leaves it. Anything picked up anyway is taken back at the end of the
+  round: you keep only what you came in with (and your slivers). Leaving
+  mid-round, or logging out, takes it back too (on your next login).
+- **The end.** When wave 8 is cleared.
   - **Contest:** places by points (ties share). 1st earns 3 slivers,
     2nd 2, and everyone else 1, however many play.
   - **Solo:** 20 points earn 1 sliver, 40 earn 2, 60 earn 3.
@@ -2595,7 +2600,7 @@ hall with 10 chests on its side walls; then a passage and a round arena
 /scriptevent season:arena                  status: phase, wave, mobs, each player's points, kills and deaths
 /scriptevent season:arena test on|off      test mode: alone, you can pick a test contest
 /scriptevent season:arena reset            stops any round (no slivers) and resets the room
-/scriptevent season:arena next             ends the current wave or break now, to test later waves
+/scriptevent season:arena next             ends the current wave (removing its mobs) or break now, to test later waves
 /scriptevent season:arena fill [players]   re-rolls the armory (default 4 players, up to 9; not during a round)
 ```
 

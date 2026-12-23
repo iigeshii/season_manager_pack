@@ -45,15 +45,19 @@ import { discardGravesFor } from "./graves.js";
 //  at once; exactly 1 gets the solo form (in test mode also Contest
 //  (test)). The bars open and the players walk into the arena; once all
 //  are in (or after 30 s, when anyone not there is out) the bars shut and a
-//  3-2-1 count runs.
+//  3-2-1 count runs. From then on the bars stay shut (put back every second
+//  if broken: an operator keeps their tools), and a player found in the
+//  armory during the fight is sent back to the arena's centre.
 //
 //  Waves. 8. Each wave has a budget (wave and player count) spent on 2-3
 //  kinds drawn from the easy / medium / hard sets: only easy in waves 1-2,
 //  at least one medium kind from wave 3 and one hard from wave 5. A mob
 //  costs what it scores. Mobs come out of the 8 mob doors (their bars are
 //  open for the whole round) a few a second, never more than MAX_ALIVE at
-//  once. A wave ends when no mob is left or after 60 s (leftovers stay),
-//  then a 10 s break. Evokers' vexes are kept (mobs.js adoptTempleMobs).
+//  once. A wave ends only when every mob is dead (user: "always wait till
+//  the end"; no time limit), then a BREAK_SECONDS break before the next. A
+//  mob that gets out of the arena is put back at a door, so none can hold
+//  a wave up out of reach. Evokers' vexes are kept (mobs.js adoptTempleMobs).
 //
 //  Points. A kill scores by its set: easy 1, medium 3, hard 6 (vexes 1);
 //  it goes to the player whose hit killed it, arrows included, or who last
@@ -66,7 +70,8 @@ import { discardGravesFor } from "./graves.js";
 //  respawns at the arena's centre (respawn.js onTempleRespawn) with that
 //  copy put back, and 5 s of Resistance. Items dropped in the arena are
 //  removed the moment they appear (deaths' drops and mob loot alike, so
-//  nothing from here leaves), and a Gravestone grave is thrown away
+//  nothing from here leaves; anything picked up anyway is taken back at the
+//  end: see Loot), and a Gravestone grave is thrown away
 //  (graves.js discardGravesFor). While a dead player is between the world
 //  spawn and the arena, gear.js leaves their stored gear alone.
 //
@@ -76,7 +81,7 @@ import { discardGravesFor } from "./graves.js";
 //  Players can't cancel each other's hits (the Script API can't), so the
 //  damage of a player's hit on a player is healed back.
 //
-//  End. After wave 8 is cleared or its 60 s run out: every mob is removed.
+//  End. When wave 8 is cleared.
 //  Contest: places by points (ties share), 1st 3 slivers, 2nd 2, everyone
 //  else 1 (placeSlivers). Solo: SOLO_MARKS points for 1 / 2 / 3 slivers.
 //  Results for 30 s, then everyone in the room goes to the hall (their
@@ -102,8 +107,7 @@ const TICKS = 2;
 const WALK_IN_SECONDS = 30;
 const COUNTDOWN_SECONDS = 3;
 const WAVES = 8;
-const WAVE_SECONDS = 60;
-const BREAK_SECONDS = 10;
+const BREAK_SECONDS = 15; // between waves (user: "give some time between")
 const RESULTS_SECONDS = 30;
 const MAX_ALIVE = 30;
 const SPAWN_GAP_TICKS = 6; // one mob every 6 ticks while a wave is coming in
@@ -160,7 +164,9 @@ const mobGates = A.mob_gates.map((g) => {
 });
 // Everything a round touches: the room and the niches.
 const area = boxAround([room, ...mobGates.flatMap((g) => g.spawns.map((s) => blockBox({ x: Math.floor(s.x), y: s.y, z: Math.floor(s.z) })))]);
-const inRoom = (player) => inWorldBox(player.location, room);
+// In the room: the lock, the passage, the arena and the mob doors' cells
+// (the cells stick out past the arena's square box).
+const inRoom = (player) => inWorldBox(player.location, area);
 const inGameArea = (player) => inWorldBox(player.location, area) && !inWorldBox(player.location, lock);
 const inTemple = (entity) => entity.isValid() && entity.dimension.id === TEMPLE_DIMENSION;
 
@@ -628,11 +634,68 @@ const healthOf = (player) => player.getComponent("minecraft:health");
 const isAlive = (player) => (healthOf(player)?.currentValue ?? 0) > 0;
 const respawning = (entry) => entry.diedAt !== undefined && now() - entry.diedAt < 200;
 
+// ── Loot ────────────────────────────────────
+// Anything picked up in the fight is taken back at the end (user): at the
+// start each player's own (non-loaner) items are counted and saved on the
+// player (a dynamic property, so it survives a logout); when they're done
+// (the round's end, leaving it, or their next login after logging out
+// mid-round) every non-loaner item beyond that count is removed. The
+// loaners go anyway, outside the room.
+
+const BEFORE = "season:arena_before";
+
+function eachItem(player, visit) {
+  const inventory = player.getComponent("minecraft:inventory")?.container;
+  if (inventory) for (let i = 0; i < inventory.size; i++) {
+    const item = inventory.getItem(i);
+    if (item) visit(item, (next) => inventory.setItem(i, next));
+  }
+  const equipment = player.getComponent("minecraft:equippable");
+  if (equipment) for (const slot of EQUIPMENT) {
+    const item = equipment.getEquipment(slot);
+    if (item) visit(item, (next) => equipment.setEquipment(slot, next));
+  }
+}
+
+function markBefore(player) {
+  const counts = {};
+  eachItem(player, (item) => {
+    if (!isLoaner(item)) counts[item.typeId] = (counts[item.typeId] ?? 0) + item.amount;
+  });
+  player.setDynamicProperty(BEFORE, JSON.stringify(counts));
+}
+
+function takeLoot(player) {
+  const saved = player.getDynamicProperty(BEFORE);
+  if (saved === undefined) return;
+  player.setDynamicProperty(BEFORE, undefined);
+  let left;
+  try {
+    left = JSON.parse(saved);
+  } catch {
+    return;
+  }
+  let taken = 0;
+  eachItem(player, (item, put) => {
+    if (isLoaner(item)) return;
+    const keep = Math.min(item.amount, left[item.typeId] ?? 0);
+    left[item.typeId] = (left[item.typeId] ?? 0) - keep;
+    if (keep === item.amount) return;
+    taken += item.amount - keep;
+    if (keep === 0) put(undefined);
+    else {
+      item.amount = keep;
+      put(item);
+    }
+  });
+  if (taken > 0) player.sendMessage("§7The Overseer takes back what you picked up in the arena.");
+}
+
 // ── Starting ────────────────────────────────
 
 const SOLO_RULES = `Score ${SOLO_MARKS[0]} points for ${sliverText(1)}, ${SOLO_MARKS[1]} for ${sliverText(2)}, ${SOLO_MARKS[2]} for ${sliverText(3)}.`;
 const ARENA_RULES =
-  `${WAVES} waves of mobs from the doors round the arena; each ends when it's cleared or after ${WAVE_SECONDS} s. A kill scores 1 (easy), 3 (medium) or 6 (hard); a death costs ${DEATH_COST} and you're back in the middle with your gear. No natural healing in here: the golden apples are the healing.`;
+  `${WAVES} waves of mobs from the doors round the arena; the next comes only when every mob of the last is dead, after a ${BREAK_SECONDS} s break. A kill scores 1 (easy), 3 (medium) or 6 (hard); a death costs ${DEATH_COST} and you're back in the middle with your gear. No natural healing in here: the golden apples are the healing.`;
 
 async function askSolo(player) {
   asking = player.id;
@@ -696,6 +759,7 @@ function begin(list, isSolo, isTestContest = false) {
   lastHit.clear();
   for (const player of list) {
     players.set(player.id, { name: player.name, points: 0, kills: 0, deaths: 0, gear: undefined, diedAt: undefined, health: undefined, place: 1 });
+    markBefore(player);
   }
   wave = undefined;
   setGameBars(true);
@@ -714,6 +778,7 @@ function tendWalkIn() {
   for (const { player } of list) {
     if (inArena(player)) continue;
     players.delete(player.id);
+    takeLoot(player);
     player.sendMessage("§eYou didn't get into the arena in time, so you're out of this round.");
     if (inGameArea(player)) sendToLock(player);
   }
@@ -763,16 +828,26 @@ function stepWave() {
       console.warn(`[Proving Ground] couldn't spawn ${next.mob.id}: ${e}`);
     }
     wave.nextSpawn = tick + SPAWN_GAP_TICKS;
-    if (tick - wave.start < WAVE_SECONDS * 20) return; // counted again next step
+    return; // counted again next step
   }
-  const cleared = wave.queue.length === 0 && alive === 0 && wave.spawned > 0;
-  const timeUp = tick - wave.start >= WAVE_SECONDS * 20;
-  if (cleared || timeUp) endWave(cleared);
+  if (tick % 20 < TICKS) herdMobs();
+  if (wave.queue.length === 0 && alive === 0 && wave.spawned > 0) endWave();
 }
 
-function endWave(cleared) {
-  if (cleared) tell(`§aWave ${wave.n} cleared.`);
-  else tell(`§eWave ${wave.n}'s time is up${arenaMobs().length ? ": what's left stays in the fight" : ""}.`);
+// A mob outside the arena (through a wall, knocked out of a door's cell)
+// goes back to a door: the wave waits for every mob.
+function herdMobs() {
+  for (const mob of arenaMobs()) {
+    try {
+      if (!inWorldBox(mob.location, area)) mob.teleport(pickGate().mouth, { dimension: overworld() });
+    } catch {
+      // gone
+    }
+  }
+}
+
+function endWave(byOperator = false) {
+  tell(byOperator ? `§eWave ${wave.n} was ended by an operator.` : `§aWave ${wave.n} cleared.`);
   if (wave.n >= WAVES) return endRound();
   phase = "break";
   phaseEnds = now() + BREAK_SECONDS * 20;
@@ -790,6 +865,7 @@ const tallyText = (entry) => `${entry.points} point${entry.points === 1 ? "" : "
 
 function endRound() {
   removeMobs();
+  for (const { player } of participants()) takeLoot(player); // before the slivers
   if (solo) {
     const s = participants()[0];
     if (s) {
@@ -1024,14 +1100,25 @@ function perPlayer(player) {
   if (!entry || phase === "idle") {
     // Nobody is past the bars without a round (e.g. logged in here after one).
     if (inGameArea(player) && isAlive(player)) phase === "idle" ? sendToHall(player) : sendToLock(player);
-    else if (!inRoom(player) && now() % STRIP_TICKS < TICKS) stripLoaners(player);
+    else if (!inRoom(player) && now() % STRIP_TICKS < TICKS) {
+      stripLoaners(player);
+      takeLoot(player); // logged out mid-round, or left before the end
+    }
     return;
   }
   if (!isAlive(player) || respawning(entry)) return;
+  // No way back to the armory once the fight is on (the bars are shut, but
+  // an operator can break them): anyone there goes back to the centre.
+  if ((isPlaying() || phase === "countdown") && inWorldBox(player.location, lock)) {
+    sendToCentre(player);
+    player.sendMessage("§eNo leaving the arena during a round.");
+    return;
+  }
   if (!inRoom(player) && phase !== "results") {
     players.delete(player.id);
     dropFromBoard(entry);
     stripLoaners(player);
+    takeLoot(player);
     player.sendMessage("§eYou left the arena, so you're out of the round.");
     return;
   }
@@ -1059,12 +1146,12 @@ function everySecond() {
       player.playSound("note.pling");
     }
   } else if (phase === "wave" || phase === "break") {
-    const seconds = phase === "wave" ? Math.max(0, WAVE_SECONDS - Math.floor((now() - wave.start) / 20)) : left;
+    const seconds = phase === "wave" ? Math.floor((now() - wave.start) / 20) : left; // a wave: time so far
     if (seconds === lastSecondShown) return;
     lastSecondShown = seconds;
     const mobs = arenaMobs().length + (phase === "wave" ? wave.queue.length : 0);
     for (const { player, entry } of participants()) {
-      const head = phase === "wave" ? `§cWave ${wave.n}/${WAVES}   §f${mobs} mob${mobs === 1 ? "" : "s"}   §c${seconds}s` : `§eWave ${wave.n + 1}/${WAVES} in ${seconds}s${mobs ? `   §f${mobs} left` : ""}`;
+      const head = phase === "wave" ? `§cWave ${wave.n}/${WAVES}   §f${mobs} mob${mobs === 1 ? "" : "s"} left   §7${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : `§eWave ${wave.n + 1}/${WAVES} in ${seconds}s${mobs ? `   §f${mobs} left` : ""}`;
       player.onScreenDisplay.setActionBar(`${head}   §6${entry.points} pts`);
     }
   }
@@ -1109,6 +1196,8 @@ runTicking(() => {
     else if (phase === "wave") stepWave();
     else if (phase === "break" && now() >= phaseEnds) startWave(wave.n + 1);
     else if (phase === "results" && now() >= phaseEnds) closeRoom();
+    // The armory's bars stay shut through the fight (put back if broken).
+    if ((isPlaying() || phase === "countdown") && now() % 20 < TICKS) setGameBars(false);
     if (phase !== "idle") everySecond();
   } catch (e) {
     console.warn(`[Proving Ground] round step failed: ${e}`);
@@ -1142,8 +1231,9 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (word === "next") {
     if (phase === "wave") {
       wave.queue = [];
-      endWave(false);
-      reply("§6Wave ended.");
+      removeMobs();
+      endWave(true);
+      reply("§6Wave ended (its mobs removed).");
     } else if (phase === "break") {
       phaseEnds = now();
       reply("§6Break ended.");
