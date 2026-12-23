@@ -2097,14 +2097,15 @@ pickups are kept.
 The temple in the lush cave (build from `minecraft_fabricator`, placed
 per its `placement.md`). Two zones, both in the Overworld:
 
-- **Grounds:** the box **X 481–608, Y -29 to 102, Z 458–584**, the four
-  pieces' footprint from their bottom to the top of the grotto: plaza,
+- **Grounds:** the box **X 481–608, Y -64 to 102, Z 458–584**, the four
+  pieces' footprint from their bottom (the world's floor, from build 46)
+  to the top of the grotto: plaza,
   stairs, gardens, colonnades, roofs and the cave around them.
 - **Inside:** the temple building itself: the Hall of Gates (the cross
   under the dome: entrance arm, crossing and the west, east and back
   arms, X 490–571, Y 36–53), the drum and dome over the crossing, the
   nine gate alcoves, and everything under the main floor's foundation
-  (Y -29 to 25, where the game rooms go). The front door's threshold
+  (Y -64 to 25, where the game rooms go). The front door's threshold
   counts as outside. The boxes come from the fabricator's build
   (`overseer_temple.py`, `complete15-hooks.json`) turned into world
   coordinates with `placement.md`, so they move if the placement does.
@@ -2486,17 +2487,17 @@ hold, and every tile looks the same. It can be played solo.
   finish landing from further back and you land in the water under the
   last row instead.
 - **The end.**
-  - **Contest:** the round runs on after the first finisher; places go
-    by finish order. When only one player is left on the course, the
-    round ends and they're last. After 5 minutes it ends anyway, and
-    anyone still on the course is ranked by the furthest row they
-    reached. 1st place earns 3 slivers, 2nd 2, and everyone else 1,
+  - **Contest:** no time limit: first to the finish wins. The round
+    runs on after the first finisher; places go by finish order. When
+    only one player is left on the course, every safe tile lights up
+    and they have 60 seconds to walk it to the finish (they're last
+    either way). 1st place earns 3 slivers, 2nd 2, and everyone else 1,
     however many play.
   - **Solo:** 3 minutes. Crossing earns 3 slivers; otherwise row 30
     earns 2 and row 15 earns 1 (the furthest you reach).
 
   The action bar shows your furthest row, how many have crossed and the
-  time. When the round ends, every safe tile lights up yellow, so everyone
+  time (solo: the time left). When the round ends, every safe tile lights up yellow, so everyone
   sees all the ways through. Results show in a title and chat for 30
   seconds, then everyone past the bars goes back to the hall and every
   tile goes back to clear glass. Logging out or dying during a round puts

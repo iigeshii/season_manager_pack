@@ -6,8 +6,8 @@
 //
 //  GROUNDS: the whole site, a box (world blocks, inclusive):
 //    X 481-608, Z 458-584: the four pieces' footprint.
-//    Y -29 to 102: the pieces' bottom (-29, or -28 if the top structure
-//    block sits at Y 50; not confirmed) up to their top.
+//    Y -64 to 102: the pieces' bottom (the world's floor; -29 until build
+//    46 went 35 deeper, user 2026-12-23) up to their top.
 //  Plaza, stairs, gardens, colonnades, roofs and the cave around them.
 //
 //  INSIDE: the temple building itself, a set of boxes:
@@ -19,45 +19,47 @@
 //
 //  Boxes are written in the build's frame (x east 0-126, y up from the
 //  pieces' bottom, z south 0-127) and turned into world blocks with
-//  placement.md: world X = 608 - z, world Z = 458 + x, world Y = -29 + y.
-//  Each hall box reaches one block into the floor and the roof, so a
-//  bottom of -28 instead of -29 still fits.
+//  placement.md: world X = 608 - z, world Z = 458 + x, world Y = -64 + y
+//  (from build 46: the frame's Y numbers are 35 higher than before, and
+//  every place is where it was in the world). Each hall box reaches one
+//  block into the floor and the roof.
 //
 //  No imports, so the Nether rules can use it without an import cycle.
 // ─────────────────────────────────────────────
 
 export const TEMPLE_DIMENSION = "minecraft:overworld";
-export const TEMPLE_MIN = { x: 481, y: -29, z: 458 };
+export const TEMPLE_MIN = { x: 481, y: -64, z: 458 };
 export const TEMPLE_MAX = { x: 608, y: 102, z: 584 };
 
-const BOTTOM_Y = -29;
+const BOTTOM_Y = -64;
 const FRAME_X0 = 608; // world X of design z 0
 const FRAME_Z0 = 458; // world Z of design x 0
 
 // [x0, x1, y0, y1, z0, z1] in the build's frame.
-const HALL_FLOOR = 65; // floor block under the hall (feet at 66)
-const HALL_ROOF = 82; // the arms' roof (interior 66-81)
+const HALL_FLOOR = 100; // floor block under the hall (feet at 101)
+const HALL_ROOF = 117; // the arms' roof (interior 101-116)
+const ALCOVE_TOP = 107; // the gate alcoves' top
 const INSIDE_FRAME = [
   [53, 73, HALL_FLOOR, HALL_ROOF, 37, 61], // entrance arm
   [49, 77, HALL_FLOOR, HALL_ROOF, 62, 90], // crossing
   [20, 48, HALL_FLOOR, HALL_ROOF, 66, 86], // west arm
   [78, 106, HALL_FLOOR, HALL_ROOF, 66, 86], // east arm
   [53, 73, HALL_FLOOR, HALL_ROOF, 91, 118], // back arm
-  [52, 74, HALL_ROOF, 113, 65, 87], // drum and dome over the crossing (radius 11.5 around 63, 76)
+  [52, 74, HALL_ROOF, 148, 65, 87], // drum and dome over the crossing (radius 11.5 around 63, 76)
   // Gate alcoves: each gate's trigger zone (where the pack teleports you),
   // up to the alcove's top. They touch the arm they open off.
-  [61, 65, HALL_FLOOR, 72, 119, 121], // Watching Eye
-  [17, 19, HALL_FLOOR, 72, 74, 78], // Overseer's Lock
-  [32, 36, HALL_FLOOR, 72, 63, 65], // Gallery
-  [32, 36, HALL_FLOOR, 72, 87, 89], // Unseen Path
-  [107, 109, HALL_FLOOR, 72, 74, 78], // Proving Ground
-  [90, 94, HALL_FLOOR, 72, 63, 65], // Fading Floor
-  [90, 94, HALL_FLOOR, 72, 87, 89], // Long Climb
+  [61, 65, HALL_FLOOR, ALCOVE_TOP, 119, 121], // Watching Eye
+  [17, 19, HALL_FLOOR, ALCOVE_TOP, 74, 78], // Overseer's Lock
+  [32, 36, HALL_FLOOR, ALCOVE_TOP, 63, 65], // Gallery
+  [32, 36, HALL_FLOOR, ALCOVE_TOP, 87, 89], // Unseen Path
+  [107, 109, HALL_FLOOR, ALCOVE_TOP, 74, 78], // Proving Ground
+  [90, 94, HALL_FLOOR, ALCOVE_TOP, 63, 65], // Fading Floor
+  [90, 94, HALL_FLOOR, ALCOVE_TOP, 87, 89], // Long Climb
   // The back arm's side walls (hall build 34 on, 2026-12-23): games to come.
   // Missing until then, so stepping into them handed back everyone's gear.
-  [50, 52, HALL_FLOOR, 72, 103, 107], // gate 8 (cyan, west wall)
-  [74, 76, HALL_FLOOR, 72, 103, 107], // gate 9 (pink, east wall)
-  [0, 126, 0, 54, 0, 127], // under the foundation: the game rooms
+  [50, 52, HALL_FLOOR, ALCOVE_TOP, 103, 107], // gate 8 (cyan, west wall)
+  [74, 76, HALL_FLOOR, ALCOVE_TOP, 103, 107], // gate 9 (pink, east wall)
+  [0, 126, 0, 89, 0, 127], // under the foundation (89, the foundation at 90): the game rooms
 ];
 
 function toWorld([x0, x1, y0, y1, z0, z1]) {

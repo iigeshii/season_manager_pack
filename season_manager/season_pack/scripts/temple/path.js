@@ -44,12 +44,13 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  onto the finish landing from further back goes into the water under the
 //  last row, like a fall (user: nobody can jump to the end).
 //
-//  Contest (user). Runs on after the first finisher: places by finish order
-//  (players crossing in the same check share a place). When only one player
-//  is left on the course, the round ends and they take last place. After
-//  CONTEST_LIMIT_SECONDS the round ends anyway, and those still on the course
-//  are ranked by the furthest row they reached (the same row shares the
-//  better place). 1st earns 3 slivers, 2nd 2, everyone else 1 (placeSlivers).
+//  Contest (user). No time limit: first to the finish wins, and the round
+//  runs on after the first finisher; places by finish order (players
+//  crossing in the same check share a place). When only one player is left
+//  on the course, every safe tile lights up (user: "let the full path
+//  show") and they walk it to finish last; if they haven't crossed
+//  LAST_ONE_SECONDS later the round ends anyway. 1st earns 3 slivers, 2nd
+//  2, everyone else 1 (placeSlivers).
 //
 //  Solo. Against the clock (SOLO_SECONDS). Crossing earns 3 slivers; time
 //  running out, by the furthest row reached: 2 past two thirds of the
@@ -87,7 +88,7 @@ const BARS = "minecraft:iron_bars";
 const RESTORE_PER_TICK = 300; // tiles put back per tick at a reset
 
 const SOLO_SECONDS = 180; // script-todo.md: about 3 minutes
-const CONTEST_LIMIT_SECONDS = 300; // about 5 minutes
+const LAST_ONE_SECONDS = 60; // contest: the last player's time to cross once the whole path is lit
 const SOLO_FINISH = 3;
 
 // The hidden routes. Runs are in tiles; weights pick the next run.
@@ -424,7 +425,7 @@ function begin(list, isSolo, isTestContest = false) {
   setBars(true);
   tell(`§bThe gate is open: walk onto the start landing. ${COURSE_RULES}`);
   if (solo) tell(`§b${SOLO_RULES()}`);
-  else tell("§bThe round runs until everyone has crossed, or until one player is left on the course (they're last).");
+  else tell("§bNo time limit: first to the finish wins. When one player is left on the course, the whole path lights up for them.");
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -569,9 +570,15 @@ function stepRound() {
     if (seconds >= SOLO_SECONDS) return endRound("time");
   } else {
     const crossed = everyone.length - left.length;
-    // Everyone across, or one player left behind finishers (they're last).
-    if (left.length === 0 || (left.length === 1 && crossed >= 1)) return endRound("finish");
-    if (seconds >= CONTEST_LIMIT_SECONDS) return endRound("time");
+    // No time limit (user). One player left behind finishers: the whole
+    // path lights up for them, and they have LAST_ONE_SECONDS to cross.
+    if (left.length === 0) return endRound("finish");
+    if (left.length === 1 && crossed >= 1 && round.lastOne === undefined) {
+      round.lastOne = tick;
+      lightAllSafe();
+      tell(`§b${left[0].entry.name} is the last one on the course: every safe tile is lit now. ${LAST_ONE_SECONDS} s to cross.`);
+    }
+    if (round.lastOne !== undefined && tick - round.lastOne >= LAST_ONE_SECONDS * 20) return endRound("last");
   }
 
   if (seconds !== lastSecondShown) {
@@ -581,7 +588,8 @@ function stepRound() {
       const row = `§fRow ${Math.max(0, entry.best + 1)}/${ROWS}`;
       if (solo) player.onScreenDisplay.setActionBar(`${row}   §b${Math.max(0, SOLO_SECONDS - seconds)}s left`);
       else if (!onCourse(entry)) player.onScreenDisplay.setActionBar(`§aCrossed   §f${crossed}/${everyone.length} across   §b${seconds}s`);
-      else player.onScreenDisplay.setActionBar(`${row}   §f${crossed}/${everyone.length} across   §b${Math.max(0, CONTEST_LIMIT_SECONDS - seconds)}s left`);
+      else if (round.lastOne !== undefined) player.onScreenDisplay.setActionBar(`${row}   §eThe path is lit   §b${Math.max(0, LAST_ONE_SECONDS - Math.floor((tick - round.lastOne) / 20))}s to cross`);
+      else player.onScreenDisplay.setActionBar(`${row}   §f${crossed}/${everyone.length} across   §b${seconds}s`);
     }
   }
 }
@@ -632,7 +640,7 @@ function endRound(why) {
         fadeOutDuration: 20,
       });
     }
-    const head = why === "time" ? `Time's up (${CONTEST_LIMIT_SECONDS / 60} minutes)` : "Everyone's across";
+    const head = why === "last" ? "The last player's time ran out" : "Everyone's across";
     const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
     tell(`§6The Unseen Path: ${head}. Final standings:\n${lines.join("\n")}`);
   }
