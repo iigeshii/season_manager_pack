@@ -4,18 +4,20 @@
 
 A scripted raid on a village to steal its seal: Desert, Snowy, Taiga or Savanna, each with its own twist.
 
+Every command is a function, so it tab-completes. Functions can't take arguments, so there's one per choice: `<village>` is `desert`, `snowy`, `taiga` or `savanna`, and `<n>` is 1 to 10 (e.g. `/function season/siege_wave_7`). Each one runs `/scriptevent season:siege <command> [choice]`, which works from chat too.
+
 | Command | What it does |
 |---|---|
 | `/function season/siege_desert` | Starts the Desert siege (husks, parched, camel husks). Stand near the village centre: the pedestal and seal go up near the bell. |
 | `/function season/siege_snowy` | Starts the Snowy siege (strays). |
 | `/function season/siege_taiga` | Starts the Taiga siege (Pillager Hounds). |
 | `/function season/siege_savanna` | Starts the Savanna siege (extra ravagers). |
-| `/scriptevent season:siege status` | Each seal's result (with its prize chest and how many prizes are taken), and the running siege (wave, mobs left, where the seal is). |
-| `/scriptevent season:siege wave <n>` | Jumps the running siege to wave n (testing): the current wave's mobs and any seekers are removed, and wave n lands at once. |
-| `/scriptevent season:siege end` | Finishes the running siege now. Stragglers removed; the seal is saved unless already lost. |
-| `/scriptevent season:siege cancel` | Stops the running siege and removes its mobs, pedestal and seal. Nothing recorded. |
-| `/scriptevent season:siege closechest <village>` | Removes just a village's prize chest (e.g. a defender never came back for theirs). The result stays. |
-| `/scriptevent season:siege clear <village>` | Forgets a village's result (and who has taken a prize) and removes its pedestal, seal and prize chest, so it can run again (testing). |
+| `/function season/siege_status` | Each seal's result (with its prize chest and how many prizes are taken), and the running siege (wave, mobs left, where the seal is). |
+| `/function season/siege_wave_<n>` | Jumps the running siege to wave n (testing): the current wave's mobs and any seekers are removed, and wave n lands at once. `<n>`: 1 to 10. |
+| `/function season/siege_end` | Finishes the running siege now. Stragglers removed; the seal is saved unless already lost. |
+| `/function season/siege_cancel` | Stops the running siege and removes its mobs, pedestal and seal. Nothing recorded. |
+| `/function season/siege_closechest_<village>` | Removes just a village's prize chest (e.g. a defender never came back for theirs). The result stays. `<village>`: `desert`, `snowy`, `taiga` or `savanna`. |
+| `/function season/siege_clear_<village>` | Forgets a village's result (and who has taken a prize) and removes its pedestal, seal and prize chest, so it can run again (testing). `<village>`: `desert`, `snowy`, `taiga` or `savanna`. |
 
 ## Testing in a test world
 
@@ -57,10 +59,10 @@ A scripted raid on a village to steal its seal: Desert, Snowy, Taiga or Savanna,
    - Snowy: strays not burning in daylight. Taiga: Pillager Hounds
      (black, angry, named) coming for you, and your own tamed dogs
      unaffected. Savanna: the extra ravagers charging in from far out.
-7. **While it runs:** `/scriptevent season:siege status` shows the wave,
+7. **While it runs:** `/function season/siege_status` shows the wave,
    the mobs left (with where the first few are) and where the seal is.
-8. **Run it again:** `/scriptevent season:siege cancel` while it's
-   running, or `/scriptevent season:siege clear desert` (or the village
+8. **Run it again:** `/function season/siege_cancel` while it's
+   running, or `/function season/siege_clear_desert` (or the village
    you ran) after it has
    finished, then start again.
 9. **If something breaks:** turn on the content log (Settings > Creator >

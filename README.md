@@ -1797,7 +1797,8 @@ library is ready to open:
 6. `/scriptevent season:library status`: check that everything starts
    at 0 except Mending (Level I, 32 emeralds).
 
-After that, hand out tokens with `/give <player> newhaven:wyatt_token <n>`.
+After that, hand out tokens with `/give <player> newhaven:wyatt_token <n>`
+(`<player>`: the player's name; `<n>`: how many).
 The other librarians appear on their own as their group's first book
 unlocks. To move the library later, stand at the new entrance spot and
 run `board` again.
@@ -1859,6 +1860,35 @@ put tokens where, and when) are saved with the world.
   puts its display copy in the frame.
 - `lost <book>`: an admin correction: the treasure book goes back to not
   found and its frame is emptied. Its tokens stay recorded.
+
+What goes in each placeholder:
+
+- `<book>`: one of the 40 books, by group, with its top level:
+  - Mending: Mending (I)
+  - General: Unbreaking (III), Feather Falling (IV), Thorns (III),
+    Looting (III)
+  - Fishing: Luck of the Sea (III), Lure (III)
+  - Armor: Protection (IV), Blast Protection (IV), Projectile
+    Protection (IV), Frost Walker (II), Swift Sneak (III)\*, Soul
+    Speed (III)\*
+  - Melee: Sharpness (V), Smite (V), Bane of Arthropods (V),
+    Knockback (II), Density (V), Breach (IV), Lunge (III), Wind
+    Burst (III)\*
+  - Tools: Efficiency (V), Fortune (III), Silk Touch (I)
+  - Ranged: Power (V), Punch (II), Infinity (I), Piercing (IV), Quick
+    Charge (III), Multishot (I), Flame (I)
+  - Fire: Fire Aspect (II), Fire Protection (IV)
+  - Water: Respiration (III), Aqua Affinity (I), Depth Strider (III),
+    Impaling (V), Loyalty (III), Riptide (III), Channeling (I)
+
+  \* Treasure books, the only ones `found` and `lost` take.
+- `<level>`: a number from 0 (Mending: 1) up to the book's top level.
+  For `found`, 0 up to the top level; left out, it's 0 (found, but no
+  levels unlocked yet).
+- `[discount]`: 0 to 3, and only on a book at its top level: 0 is 32
+  emeralds, 1 is 16, 2 is 8 and 3 is 1. Left out, it's 0.
+- `<n>`: how many tokens, a whole number.
+- `<player>`, `[player]`: a player's name, as shown in chat.
 
 Book names can be typed in any case, with or without spaces, or as the
 start of the name: `Bane of Arthropods`, `bane_of_arthropods` and
@@ -2389,24 +2419,28 @@ up; `status` shows where it is, and `end` finishes the siege.
   the seal goes back on its pedestal (unless already lost), and nothing
   is recorded. Starting it again reuses the same pedestal.
 
-**Admin commands:**
-- `/scriptevent season:siege status`: each seal's result, and the
+**Admin commands.** Each is a function, so it tab-completes; the `scriptevent` in brackets
+does the same from chat. Functions can't take arguments, so there's one
+per choice (`_desert`, `_snowy`, `_taiga`, `_savanna`; waves `_1` to `_10`).
+- `/function season/siege_status` (`/scriptevent season:siege status`): each seal's result, and the
   running siege (wave, mobs left with where the first few are, where the
   seal is).
-- `/scriptevent season:siege wave 7`: jump the running siege to wave 7
-  (for testing). The current wave's mobs and any seekers are removed and
-  wave 7 lands at once. A seal being carried goes back on its pedestal;
+- `/function season/siege_wave_<n>` (`/scriptevent season:siege wave <n>`): jump the running siege to wave
+  `<n>`, a number from 1 to 10 (for testing). The current wave's mobs
+  and any seekers are removed and that wave lands at once. A seal being carried goes back on its pedestal;
   a dropped one stays where it is.
-- `/scriptevent season:siege end`: finish now. Stragglers are removed;
+- `/function season/siege_end` (`/scriptevent season:siege end`): finish now. Stragglers are removed;
   the seal is saved unless it was already lost.
-- `/scriptevent season:siege cancel`: stop and remove the mobs, the
+- `/function season/siege_cancel` (`/scriptevent season:siege cancel`): stop and remove the mobs, the
   pedestal and the seal. Nothing is recorded.
-- `/scriptevent season:siege closechest desert`: remove just the Desert
-  prize chest (or `snowy`, `taiga`, `savanna`) (if a defender never comes back for theirs, say). The
-  result stays.
-- `/scriptevent season:siege clear desert`: forget the Desert result
-  (and who has taken a prize) and remove its pedestal, seal and prize
-  chest, and lock its dishes again, to run it again (for testing).
+- `/function season/siege_closechest_<village>` (`/scriptevent season:siege closechest <village>`): remove just that
+  village's prize chest (if a defender never comes back for theirs,
+  say). The result stays. `<village>` is one of `desert`, `snowy`,
+  `taiga` or `savanna`.
+- `/function season/siege_clear_<village>` (`/scriptevent season:siege clear <village>`): forget that village's
+  result (and who has taken a prize) and remove its pedestal, seal and
+  prize chest, and lock its dishes again, to run it again (for testing).
+  `<village>` is one of `desert`, `snowy`, `taiga` or `savanna`.
 
 ### Village dishes
 
@@ -2452,12 +2486,17 @@ Sushi Roll has its own image instead,
 script). To change the art, replace an image (the combined one in the
 same order) and re-run the script.
 
-**Admin commands:**
-- `/scriptevent season:dishes status`: which villages' dishes are
+**Admin commands.** Each is a function, so it tab-completes; the
+`scriptevent` in brackets does the same from chat. There's one function
+per village (`_desert`, `_snowy`, `_taiga`, `_savanna`).
+- `/function season/dishes_status` (`/scriptevent season:dishes status`): which villages' dishes are
   unlocked.
-- `/scriptevent season:dishes unlock desert`: unlock the Desert dishes
-  now (or `savanna`, `snowy`, `taiga`).
-- `/scriptevent season:dishes lock desert`: lock them again (testing).
+- `/function season/dishes_unlock_<village>` (`/scriptevent season:dishes unlock <village>`): unlock that village's
+  dishes now. `<village>` is one of `desert`, `snowy`, `taiga` or
+  `savanna`.
+- `/function season/dishes_lock_<village>` (`/scriptevent season:dishes lock <village>`): lock them again
+  (testing). `<village>` is one of `desert`, `snowy`, `taiga` or
+  `savanna`.
 
 ### Starter chest
 
@@ -2470,7 +2509,7 @@ stone sword, stone pickaxe, 16 torches, 16 bread and a white bed. A
 large chest holds 6 kits. The layout is in `COLUMNS` in the script.
 
 **Setting it up.** Stand on the chest and run
-`/scriptevent season:starterchest set` (or give its `x y z`). It's
+`/function season/starterchest_set` (or `/scriptevent season:starterchest set <x> <y> <z>` for a chest elsewhere). It's
 filled straight away.
 
 **Refilling.** GeshGiezel refills it by crouching and right-clicking it
@@ -2482,13 +2521,15 @@ its item back, and a short stack of torches or bread is filled again. A
 slot holding something else is left alone. The chest's position is saved
 with the world (`season:starter_chest`).
 
-**Admin commands:**
-- `/scriptevent season:starterchest set [x y z]`: make this the starter
-  chest and fill it.
-- `/scriptevent season:starterchest refill`: refill it now (same as a
+**Admin commands.** Each is a function, so it tab-completes; the
+`scriptevent` in brackets does the same from chat.
+- `/function season/starterchest_set` (`/scriptevent season:starterchest set [x y z]`): make the chest you're
+  standing on the starter chest and fill it. To give a chest's block
+  coordinates instead (`[x y z]`), use the `scriptevent`.
+- `/function season/starterchest_refill` (`/scriptevent season:starterchest refill`): refill it now (same as a
   keeper's crouch-right-click).
-- `/scriptevent season:starterchest status`: where it is.
-- `/scriptevent season:starterchest clear`: forget it (the chest is left
+- `/function season/starterchest_status` (`/scriptevent season:starterchest status`): where it is.
+- `/function season/starterchest_clear` (`/scriptevent season:starterchest clear`): forget it (the chest is left
   as it is).
 
 ### Pausing/resuming

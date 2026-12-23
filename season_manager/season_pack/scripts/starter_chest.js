@@ -1,4 +1,5 @@
 import { world, system, ItemStack } from "@minecraft/server";
+import { commandPlayer } from "./command_source.js";
 
 // ─────────────────────────────────────────────
 //  STARTER CHEST
@@ -118,7 +119,7 @@ function chestUnder(player) {
 system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (event.id !== "season:starterchest") return;
   const [command, ...args] = event.message.trim().split(/\s+/);
-  const player = event.sourceEntity?.typeId === "minecraft:player" ? event.sourceEntity : undefined;
+  const player = commandPlayer(event); // chat, or a function file (command_source.js)
   const reply = (text) => (player ? player.sendMessage(text) : console.warn(text.replace(/§./g, "")));
 
   if (command === "set") {

@@ -1,4 +1,5 @@
 import { world, system, ItemStack } from "@minecraft/server";
+import { commandPlayer } from "./command_source.js";
 
 // ─────────────────────────────────────────────
 //  VILLAGE DISHES
@@ -184,10 +185,8 @@ world.afterEvents.itemCompleteUse.subscribe(({ itemStack, source }) => {
 system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (event.id !== "season:dishes") return;
   const [command, village] = event.message.trim().toLowerCase().split(/\s+/);
-  const reply = (text) => {
-    if (event.sourceEntity?.typeId === "minecraft:player") event.sourceEntity.sendMessage(text);
-    else console.warn(text.replace(/§./g, ""));
-  };
+  const source = commandPlayer(event); // chat, or a function file (command_source.js)
+  const reply = (text) => (source ? source.sendMessage(text) : console.warn(text.replace(/§./g, "")));
   if (command === "status") {
     const open = unlocked();
     const lines = Object.keys(TAUGHT).map((v) => `${open.has(v) ? "§a✔" : "§7✘"} ${VILLAGE_NAMES[v]}: ${TAUGHT[v]}`);

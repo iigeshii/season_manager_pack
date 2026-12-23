@@ -24,3 +24,32 @@ Book names can be typed in any case, with or without spaces, or as the start of 
 | `/scriptevent season:library board fresh` | Builds the stacks with empty frames, to fill and capture again. |
 | `/scriptevent season:library board info` | Where the stacks are, and whether they're captured or still being filled. |
 | `/scriptevent season:library board remove` | Removes the stacks (and the old obsidian board, if it's still standing). The ledger and the saved books are kept. |
+
+## What goes in each placeholder
+
+- `<book>`: one of the 40 books, by group, with its top level:
+  - Mending: Mending (I)
+  - General: Unbreaking (III), Feather Falling (IV), Thorns (III),
+    Looting (III)
+  - Fishing: Luck of the Sea (III), Lure (III)
+  - Armor: Protection (IV), Blast Protection (IV), Projectile
+    Protection (IV), Frost Walker (II), Swift Sneak (III)\*, Soul
+    Speed (III)\*
+  - Melee: Sharpness (V), Smite (V), Bane of Arthropods (V),
+    Knockback (II), Density (V), Breach (IV), Lunge (III), Wind
+    Burst (III)\*
+  - Tools: Efficiency (V), Fortune (III), Silk Touch (I)
+  - Ranged: Power (V), Punch (II), Infinity (I), Piercing (IV), Quick
+    Charge (III), Multishot (I), Flame (I)
+  - Fire: Fire Aspect (II), Fire Protection (IV)
+  - Water: Respiration (III), Aqua Affinity (I), Depth Strider (III),
+    Impaling (V), Loyalty (III), Riptide (III), Channeling (I)
+
+  \* Treasure books, the only ones `found` and `lost` take.
+- `<level>`: a number from 0 (Mending: 1) up to the book's top level.
+  For `found`, 0 up to the top level; left out, it's 0 (found, but no
+  levels unlocked yet).
+- `[discount]`: 0 to 3, and only on a book at its top level: 0 is 32
+  emeralds, 1 is 16, 2 is 8 and 3 is 1. Left out, it's 0.
+- `<n>`: how many tokens, a whole number.
+- `<player>`, `[player]`: a player's name, as shown in chat.

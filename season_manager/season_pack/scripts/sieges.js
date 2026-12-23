@@ -1,6 +1,7 @@
 import { world, system, BlockPermutation, GameMode, ItemStack } from "@minecraft/server";
 import { choosePrize, freeSlots } from "./prizes.js";
 import { unlockVillageDishes, lockVillageDishes } from "./dishes.js";
+import { commandPlayer } from "./command_source.js";
 
 // ─────────────────────────────────────────────
 //  VILLAGE SIEGES
@@ -1891,7 +1892,7 @@ function clear(village) {
 system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (event.id !== "season:siege") return;
   const [command = "status", arg = ""] = event.message.trim().toLowerCase().split(/\s+/);
-  const source = event.sourceEntity?.typeId === "minecraft:player" ? event.sourceEntity : undefined;
+  const source = commandPlayer(event); // chat, or a function file (command_source.js)
   const reply = (text) => (source ? source.sendMessage(text) : console.warn(text.replace(/§./g, "")));
 
   if (command === "start") {

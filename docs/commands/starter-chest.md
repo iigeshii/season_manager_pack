@@ -6,8 +6,8 @@ A chest of beginner kits. GeshGiezel (or anyone tagged `season:starter_keeper`) 
 
 | Command | What it does |
 |---|---|
-| `/scriptevent season:starterchest set` | Makes the chest you're standing on the starter chest and fills it. Stand on it, or add its `x y z`. |
-| `/scriptevent season:starterchest refill` | Refills it now. |
+| `/function season/starterchest_set` | Makes the chest you're standing on the starter chest and fills it. To give its coordinates instead: `/scriptevent season:starterchest set <x> <y> <z>`. |
+| `/function season/starterchest_refill` | Refills it now. |
 | `/tag <player> add season:starter_keeper` | Lets that player refill it with a crouch-right-click too. |
-| `/scriptevent season:starterchest status` | Where it is and how many kits it holds. |
-| `/scriptevent season:starterchest clear` | Forgets the starter chest. The chest and its contents stay. |
+| `/function season/starterchest_status` | Where it is and how many kits it holds. |
+| `/function season/starterchest_clear` | Forgets the starter chest. The chest and its contents stay. |
