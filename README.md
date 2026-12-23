@@ -2228,11 +2228,15 @@ which takes the newest build). An archery contest.
   the round who walks through the open gate is sent back to the lock.
 - **The round, 90 seconds.** Target blocks appear anywhere on the far
   wall's solid face inside its glowing frame (21 × 9 cells, the
-  `target_wall` hook), never touching each
-  other: 4 × (players + 1) at once (2 players: 12, 3 players: 16; at
-  most 40). A target replaces the wall block under it, which comes back
-  when the target goes (also after a reload: what each target replaced
-  is saved). Three kinds:
+  `target_wall` hook), or floating in mid-air anywhere in the range in
+  front of it (the same width and height, from 5 blocks past the firing
+  line to 1 block short of the wall). Every spot is equally likely, so
+  most targets float in the range and only about 1 in 25 lands on the
+  wall. Targets never touch each other: 4 × (players + 1) at once (2
+  players: 12, 3 players: 16; at most 40). A target replaces the block
+  under it (wall block or air), which comes back when the target goes
+  (also after a reload: what each target replaced is saved); a range
+  target is only placed in open air. Three kinds:
 
   | Block | Points | Share | Stays up |
   |---|---|---|---|
@@ -2240,9 +2244,18 @@ which takes the newest build). An archery contest.
   | Gold block | 3 | about 1 in 6 | 1.5–3 s |
   | Pearlescent froglight (glowing purple) | 5 | about 1 in 15 | 1–2 s |
 
+  Farther targets are worth more. On top of its kind's points, a target
+  gets a depth bonus:
+
+  | Where | Bonus | Target / gold / froglight |
+  |---|---|---|
+  | Front third of the range (5–13 blocks past the firing line) | +0 | 1 / 3 / 5 |
+  | Middle third (14–21 blocks) | +1 | 2 / 4 / 6 |
+  | Back third (22–27 blocks) and the far wall (29) | +2 | 3 / 5 / 7 |
+
   The first arrow to hit a target scores its points for the shooter
-  (with its own sound, and "+3" or "+5" in the action bar), and that
-  target moves on. Both wall clocks count
+  (with its own sound, and the points in the action bar when more than
+  1), and that target moves on. Both wall clocks count
   down, the action bar shows your score, the leader and the time, and
   the sign boards beside the deck show the top six (birch signs, dark
   text). The signs stay up between rounds (the reset only clears their
@@ -2803,6 +2816,7 @@ or from chat/a command block via the bundled function:
 Each call flips the state and announces it to everyone in chat (`Season
 Manager paused.` / `Season Manager resumed.`). It starts enabled on world
 load. This requires cheats to be enabled in the world settings.
+
 ### Timers switch (lag testing)
 
 Every repeating job in the pack can be paused at once, to see whether the

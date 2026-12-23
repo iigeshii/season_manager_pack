@@ -28,12 +28,14 @@ import { overworld, now, playerById, send, ORDINAL, giveSlivers, makeClocks } fr
 //  the round who wanders through is sent back to the lock.
 //
 //  Round, 90 s. Target blocks appear anywhere on the far wall (inside
-//  its frame, never touching each other),
+//  its frame) or floating in mid-air in the range in front of it, every
+//  spot equally likely, never touching each other,
 //  4 x (players + 1) at once (2 players: 12), each staying 2-6 s before moving
 //  on. Most targets are target blocks worth 1; about 1 in 6 is a gold
 //  block worth 3 (up 1.5-3 s), about 1 in 15 a pearlescent froglight worth
-//  5 (up 1-2 s). The first arrow to hit a live target scores its points for
-//  its shooter and the target moves on. Both wall clocks count down; the action bar shows
+//  5 (up 1-2 s). Farther targets are worth more: +1 in the range's middle
+//  third, +2 in its back third and on the wall. The first arrow to hit a
+//  live target scores its points for its shooter and the target moves on. Both wall clocks count down; the action bar shows
 //  each player's score, the leader and the time; the sign boards on the
 //  deck's side walls show the top six. Anyone who gets downrange is put
 //  back on the deck. Players in the Gallery can't be hurt (Resistance V),
@@ -113,18 +115,31 @@ const room = frameBox([
   [G.range[1][0], G.range[1][1] + 1, G.target_spots[0][2]],
 ]);
 
-// The far wall's face inside its frame (hook target_wall, [min, max]; or
-// the box around target_spots). Targets go on any of these cells.
-const wallCells = (() => {
+// Where targets go: any cell of the far wall's face inside its frame (hook
+// target_wall, [min, max]; or the box around target_spots), or any cell of
+// the range in mid-air, at the wall frame's width and height, from
+// FIELD_NEAREST blocks past the firing line to one block short of the
+// wall. Every cell is equally likely, so most targets float in the range.
+// A target's points are its kind's plus a depth bonus by how far it is
+// from the firing line: front third +0, middle third +1, back third and
+// the wall +2.
+const FIELD_NEAREST = 5;
+const cells = (() => {
   const corners = G.target_wall ?? G.target_spots;
   const xs = corners.map((p) => p[0]);
   const ys = corners.map((p) => p[1]);
   const wz = corners[0][2];
-  const cells = [];
+  const near = G.firing_line[0][2] + FIELD_NEAREST;
+  const third = (wz - near + 1) / 3;
+  const bonusAt = (z) => Math.min(2, Math.floor((z - near) / third));
+  const list = [];
   for (let x = Math.min(...xs); x <= Math.max(...xs); x++) {
-    for (let y = Math.min(...ys); y <= Math.max(...ys); y++) cells.push(frameBlock([x, y, wz]));
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
+      list.push({ location: frameBlock([x, y, wz]), bonus: 2, wall: true });
+      for (let z = near; z < wz - 1; z++) list.push({ location: frameBlock([x, y, z]), bonus: bonusAt(z), wall: false });
+    }
   }
-  return cells;
+  return list;
 })();
 const chests = G.bow_chests.map(frameBlock);
 const bars = G.game_gate_bars.map(frameBlock);
@@ -312,13 +327,15 @@ function tendTargets() {
   const dimension = overworld();
   let tries = 0;
   while (live.size < wanted && tries++ < 200) {
-    const cell = wallCells[Math.floor(Math.random() * wallCells.length)];
+    const { location: cell, bonus, wall } = cells[Math.floor(Math.random() * cells.length)];
     if (live.has(key(cell)) || touchesLive(cell)) continue;
     const block = dimension.getBlock(cell);
     if (!block) return;
     if (TIER_BLOCKS.has(block.typeId)) continue;
+    // Range targets only go in open air (nothing built there is replaced).
+    if (!wall && block.typeId !== "minecraft:air") continue;
     const tier = pickTier();
-    live.set(key(cell), { location: cell, replaced: block.typeId, tier, expires: now() + randomInt(...tier.life) });
+    live.set(key(cell), { location: cell, replaced: block.typeId, tier, points: tier.points + bonus, expires: now() + randomInt(...tier.life) });
     block.setType(tier.block);
   }
   saveReplaced();
@@ -334,7 +351,8 @@ world.afterEvents.projectileHitBlock.subscribe((event) => {
   const shooter = event.source;
   const entry = shooter && players.get(shooter.id);
   if (!entry) return;
-  const { points, sound } = target.tier;
+  const { points } = target;
+  const { sound } = target.tier;
   entry.score += points;
   removeTarget(spotKey);
   try {
@@ -521,7 +539,7 @@ function startRound(starter) {
   shownStandings = "";
   drawClocks(G.round_seconds);
   openGate();
-  tell(`§6The gate is open: walk through onto the deck. It closes behind you. Hit the targets on the far wall; the first hit takes each one. ${G.round_seconds} seconds.`);
+  tell(`§6The gate is open: walk through onto the deck. It closes behind you. Targets appear anywhere downrange and on the far wall: the farther, the more points; the first hit takes each one. ${G.round_seconds} seconds.`);
   if (testMode()) tell("§7(Test mode: no slivers this round.)");
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
