@@ -1,6 +1,6 @@
 import { world, system } from "@minecraft/server";
 import { HOOKS } from "./hooks.js";
-import { TEMPLE_DIMENSION, frameBlock } from "./zone.js";
+import { TEMPLE_DIMENSION, TEMPLE_MAX, TEMPLE_MIN, frameBlock } from "./zone.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: DEPLOY
@@ -38,6 +38,9 @@ const PIECE_DEPTH = 64; // along frame z, every piece
 const PIECE_HEIGHT = 166;
 const BUILD_PROPERTY = "season:temple_build";
 const PIECE_TICKS = 20;
+const TEMPLE_AREA = "season_temple"; // gear.js makes it on every load
+const WAIT_TICKS = 20; // how often to look whether the area has loaded
+const WAIT_TRIES = 30; // and for how long: 30 s
 
 const overworld = () => world.getDimension(TEMPLE_DIMENSION);
 
@@ -48,7 +51,8 @@ function corner([, x0, z0]) {
 }
 
 // Both ends of a piece's footprint, to check they're loaded (the season_temple ticking area covers them all; it's
-// re-made on every world load and takes a moment).
+// re-made on every world load and takes a moment; once it was missing all the same, 2026-12-24, so a deploy adds it
+// if the temple isn't loaded and waits).
 function ends(piece) {
   const [, x0, z0, width] = piece;
   return [frameBlock([x0, 0, z0 + PIECE_DEPTH - 1]), frameBlock([x0 + width - 1, PIECE_HEIGHT - 1, z0])];
@@ -64,12 +68,49 @@ function loaded(location) {
 
 let deploying = false;
 
-function deploy(reply) {
-  const unloaded = PIECES.filter((piece) => !ends(piece).every(loaded)).map(([name]) => name);
-  if (unloaded.length) {
-    reply(`§cThe temple's area isn't all loaded (${unloaded.join(", ")}). Check that §f/tickingarea list§c shows season_temple, wait a moment and try again.`);
+const unloadedPieces = () => PIECES.filter((piece) => !ends(piece).every(loaded)).map(([name]) => name);
+
+function addTickingArea() {
+  const from = `${TEMPLE_MIN.x} ${TEMPLE_MIN.y} ${TEMPLE_MIN.z}`;
+  const to = `${TEMPLE_MAX.x} ${TEMPLE_MAX.y} ${TEMPLE_MAX.z}`;
+  try {
+    overworld().runCommand(`tickingarea add ${from} ${to} ${TEMPLE_AREA}`);
+    return true;
+  } catch (e) {
+    console.warn(`[Temple] couldn't add the temple's ticking area: ${e}`);
+    return false;
+  }
+}
+
+// Adds the ticking area when the temple isn't loaded, waits for it, then loads the pieces.
+function deployWhenLoaded(reply) {
+  if (!unloadedPieces().length) {
+    deploy(reply);
     return;
   }
+  deploying = true;
+  const added = addTickingArea();
+  reply(
+    added
+      ? "§7The temple's area wasn't loaded: added the season_temple ticking area, waiting for it to load..."
+      : "§7Waiting for the temple's area to load (season_temple wasn't added; it may be there already)..."
+  );
+  let tries = 0;
+  const wait = system.runInterval(() => {
+    tries++;
+    const unloaded = unloadedPieces();
+    if (!unloaded.length) {
+      system.clearRun(wait);
+      deploy(reply);
+    } else if (tries >= WAIT_TRIES) {
+      system.clearRun(wait);
+      deploying = false;
+      reply(`§cThe temple's area still isn't loaded (${unloaded.join(", ")}). Check §f/tickingarea list§c for season_temple (at most 10 ticking areas) and try again.`);
+    }
+  }, WAIT_TICKS);
+}
+
+function deploy(reply) {
   deploying = true;
   world.sendMessage(`§5The Overseer is rebuilding the Temple (build ${HOOKS.build})...`);
   PIECES.forEach((piece, i) => {
@@ -102,7 +143,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   if (word === "confirm") {
-    deploy(reply);
+    deployWhenLoaded(reply);
     return;
   }
   if (word !== "") {

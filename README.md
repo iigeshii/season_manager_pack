@@ -2123,8 +2123,9 @@ a second, the way the structure blocks in `placement.md` do (rotated 90
 degrees, entities included, not waterlogged, each at its corner of the
 footprint from world Y -64). It replaces every block in the footprint
 but the structure void, so anything changed in the temple is lost;
-entities (the gear vaults) stay. It needs the `season_temple` ticking
-area loaded, and doesn't reset a game round in progress (use that
+entities (the gear vaults) stay. If the temple isn't loaded it adds the
+`season_temple` ticking area and waits up to 30 seconds for it. It
+doesn't reset a game round in progress (use that
 room's reset).
 
 **Game mode.** Anyone on the grounds is put in adventure mode, and back
