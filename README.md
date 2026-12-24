@@ -2115,6 +2115,8 @@ in survival once they're off them.
 
 **Gear.** Stepping inside the temple takes everything a player carries
 into safekeeping at once: all 36 inventory slots, armor and offhand.
+The village seals are the exception: they stay with the player, to be
+set on the seal portal's pedestals.
 When they're out of the building again — walked out the door, died and
 respawned elsewhere, or logged in outside — it all goes back into the
 same slots. On the grounds outside the building they keep their gear
@@ -2206,6 +2208,41 @@ following their owner) are left alone.
 Tells you your position, whether you're on the grounds and whether
 you're inside, the grounds' bounds, and how many stacks and how much
 XP are stored for you.
+
+#### The seal portal
+
+Under the dome in the middle of the Hall of Gates (build 57): a portal
+that needs all five village seals, with a pedestal for each round it.
+Each pedestal is marked in its seal's colour (Hearth yellow, Sun orange,
+Frost light blue, Pines green, Herd red). Where the portal leads isn't
+decided yet.
+
+- **Setting a seal.** Use the seal on its own pedestal, or toss it onto
+  the pedestal. It's set on top, and everyone inside the temple is told.
+  The wrong pedestal tells you which seal it waits for.
+- **Lifting a seal.** Use the set seal with an empty hand: it comes back
+  to your inventory, and the portal goes back a step.
+- **As seals go in:**
+  - that seal's runes light up in its colour, from its pedestal to the
+    portal;
+  - the portal's frame builds itself, a quarter of its height with each
+    of the first four seals;
+  - at 4 seals the portal's surface flickers; at 5 it opens (purple).
+    Stepping up to it says the way beyond isn't ready yet;
+  - a hum near the portal grows louder with each seal, and particles
+    rise over every set seal.
+- **Seals in the temple:** you keep them inside (the Overseer doesn't
+  hold them), but they can't go into the game rooms. Going through a
+  game gate with a seal sends you back to the hall.
+- The portal shows whatever seals are on the pedestals, so it survives a
+  reload as it is.
+
+**Commands:**
+
+```
+/scriptevent season:seals          status: which seals are set
+/scriptevent season:seals clear    lifts every seal (dropped at the portal) and resets the portal
+```
 
 #### The Gallery (Precision, the yellow gate)
 
@@ -2674,8 +2711,8 @@ Not built yet (every game room): the one-game-per-23-hours limit.
 ### Village seals
 
 The five seals from the storyline, one per village, as placeable blocks
-(`newhaven:seal_<name>`). They're meant to be placed at set spots in the
-Temple of the Overseer to open its gate; that part isn't built yet.
+(`newhaven:seal_<name>`). All five set on their pedestals in the Temple
+of the Overseer open the seal portal (see *The seal portal*).
 
 | Block | Seal | Village |
 |---|---|---|

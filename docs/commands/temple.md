@@ -28,4 +28,6 @@
 | `/scriptevent season:climb test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
 | `/scriptevent season:climb reset` | Stops any Long Climb round at once (no fragments), sends everyone in the shaft back to the hall and puts every pad back. |
 | `/scriptevent season:climb trap arrows` | During a round: sets off a trap now (`arrows`, `gust` or `darkness`) at the climbers off the ledges, to check it in game. |
+| `/scriptevent season:seals` | Seal portal status: which of the five seals are set on their pedestals, and whether the portal is flickering (4) or open (5). |
+| `/scriptevent season:seals clear` | Lifts every set seal (each dropped as an item at the portal) and resets the portal: runes dark, no frame. |
 | `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks and how much XP the Overseer is holding for you. |

@@ -42,6 +42,9 @@ import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE
 //  short hidden Saturation effect renewed by this sweep. It runs out about
 //  a second after stepping out.
 //
+//  The village seals (newhaven:seal_*) are never taken: players carry them
+//  in to set them on the seal portal's pedestals (seals.js).
+//
 //  Rooms can change this for their players: holdGearWhile(rule) leaves a
 //  player's stored gear and XP where they are while the rule holds (the
 //  Proving Ground, for the moment a dead player is at the world spawn
@@ -139,6 +142,9 @@ function anyRule(rules, player) {
   });
 }
 
+// Kept by the player inside: the village seals, for the seal portal (seals.js).
+const keptInside = (item) => item.typeId.startsWith("newhaven:seal_");
+
 function store(player) {
   if (!vaultLoaded()) {
     if (!warnedUnloaded) console.warn("[Temple] gear vault chunk not loaded; can't store gear yet.");
@@ -152,11 +158,12 @@ function store(player) {
   // A vault slot that is somehow still full keeps its item; the player's
   // item in that slot stays with them rather than being overwritten.
   for (let i = 0; i < INVENTORY_SLOTS; i++) {
-    if (inventory.getItem(i) && !vault.getItem(i)) inventory.moveItem(i, i, vault);
+    const item = inventory.getItem(i);
+    if (item && !keptInside(item) && !vault.getItem(i)) inventory.moveItem(i, i, vault);
   }
   EQUIPMENT.forEach((slot, k) => {
     const item = equipment.getEquipment(slot);
-    if (!item || vault.getItem(INVENTORY_SLOTS + k)) return;
+    if (!item || keptInside(item) || vault.getItem(INVENTORY_SLOTS + k)) return;
     vault.setItem(INVENTORY_SLOTS + k, item);
     equipment.setEquipment(slot, undefined);
   });
