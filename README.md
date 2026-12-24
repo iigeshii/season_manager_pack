@@ -2236,7 +2236,7 @@ played solo.
   in the lock must carry a bow or crossbow and arrows, or the round doesn't start
   and chat names who is still empty-handed.
   - **2 or more:** a contest starts at once.
-  - **Just you:** a form asks first: it's a solo round, you earn slivers
+  - **Just you:** a form asks first: it's a solo round, you earn fragments
     by your score. Only *Start solo* starts it; *Not now* (or closing
     the form) changes nothing.
 
@@ -2287,8 +2287,8 @@ played solo.
   be hurt, so stray arrows between players do nothing.
 - **The end.**
   - **Contest:** placings by points; ties share the better place. 1st place
-    earns 3 slivers, 2nd 2, and everyone else 1, however many play.
-  - **Solo:** 30 points = 1 sliver, 60 = 2, 90 or more = 3 (the most);
+    earns 3 fragments, 2nd 2, and everyone else 1, however many play.
+  - **Solo:** 30 points = 1 fragment, 60 = 2, 90 or more = 3 (the most);
     the action bar shows your next mark instead of a leader. These marks
     are a first guess, to be set from a few solo runs (each solo score
     is written to the content log as `[Gallery] solo score`).
@@ -2296,10 +2296,10 @@ played solo.
   The standings show on the signs, in a title and in chat
   for 30 seconds, then everyone goes back to the hall and the room
   resets. Logging out or dying during a round puts you out, with no
-  slivers.
+  fragments.
 - **Loaner items.** The bows and arrows carry the lore line *Loaned by
   the Overseer*. Anyone outside the Gallery loses every loaner item they
-  carry, so they never leave the room. Slivers aren't loaners.
+  carry, so they never leave the room. Fragments aren't loaners.
 - **After a reload** the room resets once its chunks load, and anyone on
   the deck or downrange is sent back to the hall.
 
@@ -2307,11 +2307,11 @@ played solo.
 (`gallery`, `floor`, `eye` or `path`): when you're alone in the lock, the solo
 form also offers **Contest (test)**: the contest rules played by
 yourself, so you can try the multiplayer game without other players.
-Rounds pay slivers as usual. A test contest never turns into a solo
+Rounds pay fragments as usual. A test contest never turns into a solo
 round, and the Fading Floor's ends when you fall rather than when one
 player is left. Saved with the world; `test off` turns it off.
 
-**Slivers.** `newhaven:wyatt_token_sliver`, *Sliver of Overseer's
+**Fragments.** `newhaven:wyatt_token_sliver`, *Fragment of Overseer's
 Favor*. Nine in a full 3×3 grid on a crafting table make one Overseer's
 Favor (`newhaven:wyatt_token`).
 
@@ -2320,7 +2320,7 @@ Favor (`newhaven:wyatt_token`).
 ```
 /scriptevent season:gallery              status: phase, players, scores
 /scriptevent season:gallery test on|off  test mode: alone, you can pick a test contest
-/scriptevent season:gallery reset        stops any round (no slivers) and resets the room
+/scriptevent season:gallery reset        stops any round (no fragments) and resets the room
 /scriptevent season:gallery signs        unwaxes the score signs for 60 s, to apply glow ink
 ```
 
@@ -2336,7 +2336,7 @@ standing wins. It's the one room that can also be played solo.
 - **Starting.** Press the button in the lock. Everyone standing in the
   lock plays; nobody joins after that.
   - **2 or more:** a contest starts at once.
-  - **Just you:** a form asks first: it's a solo round, you earn slivers
+  - **Just you:** a form asks first: it's a solo round, you earn fragments
     by how long you stay up. Only *Start solo* starts it; *Not now* (or
     closing the form) changes nothing.
 
@@ -2357,13 +2357,13 @@ standing wins. It's the one room that can also be played solo.
   fall is announced in chat with its place, and the action bar shows how
   many are still up. Nobody can be hurt or knocked about in the room.
 - **The end.**
-  - **Solo:** ends when you fall. 30 s = 1 sliver, 60 s = 2, 90 s or
+  - **Solo:** ends when you fall. 30 s = 1 fragment, 60 s = 2, 90 s or
     more = 3 (the most); under 30 s earns nothing. The clocks stop on
     your time.
   - **Contest:** ends when one player is left (they win) or nobody is.
     Places go in reverse order of falling; players who fall in the same
     instant share the better place (if the last two fall together, both
-    win). 1st place earns 3 slivers, 2nd 2, and everyone else 1, however
+    win). 1st place earns 3 fragments, 2nd 2, and everyone else 1, however
     many play.
 
   A contest down to one player before the floor starts fading (the
@@ -2371,7 +2371,7 @@ standing wins. It's the one room that can also be played solo.
   in a title and chat for 30 seconds, then everyone past the bars (pool,
   viewing gallery, floor) goes back to the hall and the room resets:
   every tile back, the bridge back, the bars shut, the clocks at 00.
-  Logging out or dying during a round puts you out, with no slivers.
+  Logging out or dying during a round puts you out, with no fragments.
 - **After a reload** the room resets once its chunks load, and anyone
   past the bars is sent back to the hall.
 
@@ -2380,7 +2380,7 @@ standing wins. It's the one room that can also be played solo.
 ```
 /scriptevent season:floor              status: phase, players, tiles left
 /scriptevent season:floor test on|off  test mode: alone, you can pick a test contest
-/scriptevent season:floor reset        stops any round (no slivers) and resets the room
+/scriptevent season:floor reset        stops any round (no fragments) and resets the room
 ```
 
 #### The Watching Eye (Patience, the purple gate)
@@ -2422,17 +2422,17 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
     (players crossing together share first). Everyone else is ranked by
     how close they are to the finish line at that moment (the same
     distance, to a tenth of a block, shares the better place). 1st place
-    earns 3 slivers, 2nd 2, and everyone else 1. A contest
+    earns 3 fragments, 2nd 2, and everyone else 1. A contest
     nobody finishes ends after 5 minutes, ranked by distance.
   - **Solo:** a race against 60 seconds. Crossing the finish line in
-    time earns 3 slivers. Out of time past the halfway mark (the
+    time earns 3 fragments. Out of time past the halfway mark (the
     sandstone line) earns 1; before it, nothing.
 
   A contest down to one player before the count ends is played as a
   solo round. Results show in a title and chat for 30 seconds, then
   everyone past the bars goes back to the hall and the room resets: the
   eye shut, the strips dark, the bars shut. Logging
-  out or dying during a round puts you out, with no slivers.
+  out or dying during a round puts you out, with no fragments.
 - **After a reload** the room resets once its chunks load, and anyone
   past the bars is sent back to the hall.
 - **Kept running.** The server only runs chunks within its simulation
@@ -2447,7 +2447,7 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
 ```
 /scriptevent season:eye                       status: phase, the eye, how far each player has to go
 /scriptevent season:eye test on|off           test mode: alone, you can pick a test contest
-/scriptevent season:eye reset                 stops any round (no slivers) and resets the room
+/scriptevent season:eye reset                 stops any round (no fragments) and resets the room
 /scriptevent season:eye show open|half|shut   sets the eye when no round is on, to check it
 ```
 
@@ -2491,9 +2491,9 @@ hold, and every tile looks the same. It can be played solo.
     runs on after the first finisher; places go by finish order. When
     only one player is left on the course, every safe tile lights up
     and they have 60 seconds to walk it to the finish (they're last
-    either way). 1st place earns 3 slivers, 2nd 2, and everyone else 1,
+    either way). 1st place earns 3 fragments, 2nd 2, and everyone else 1,
     however many play.
-  - **Solo:** 3 minutes. Crossing earns 3 slivers; otherwise row 30
+  - **Solo:** 3 minutes. Crossing earns 3 fragments; otherwise row 30
     earns 2 and row 15 earns 1 (the furthest you reach).
 
   The action bar shows your furthest row, how many have crossed and the
@@ -2501,7 +2501,7 @@ hold, and every tile looks the same. It can be played solo.
   sees all the ways through. Results show in a title and chat for 30
   seconds, then everyone past the bars goes back to the hall and every
   tile goes back to clear glass. Logging out or dying during a round puts
-  you out, with no slivers.
+  you out, with no fragments.
 - **After a reload** every tile is put back (a few hundred a tick)
   before the button works, and anyone past the bars is sent to the hall.
 
@@ -2510,7 +2510,7 @@ hold, and every tile looks the same. It can be played solo.
 ```
 /scriptevent season:path              status: phase, routes, lit tiles and holes, each player's row and falls
 /scriptevent season:path test on|off  test mode: alone, you can pick a test contest
-/scriptevent season:path reset        stops any round (no slivers) and resets the room
+/scriptevent season:path reset        stops any round (no fragments) and resets the room
 /scriptevent season:path show         lights every safe tile of the current round, to check the routes
 ```
 
@@ -2580,18 +2580,18 @@ hall with 10 chests on its side walls; then a passage and a round arena
   back.
 - **No loot.** Mob drops vanish as they land, so nothing from the arena
   leaves it. Anything picked up anyway is taken back at the end of the
-  round: you keep only what you came in with (and your slivers). Leaving
+  round: you keep only what you came in with (and your fragments). Leaving
   mid-round, or logging out, takes it back too (on your next login).
 - **The end.** When wave 8 is cleared.
-  - **Contest:** places by points (ties share). 1st earns 3 slivers,
+  - **Contest:** places by points (ties share). 1st earns 3 fragments,
     2nd 2, and everyone else 1, however many play.
-  - **Solo:** 20 points earn 1 sliver, 40 earn 2, 60 earn 3.
+  - **Solo:** 20 points earn 1 fragment, 40 earn 2, 60 earn 3.
 
   Results show in a title and chat for 30 seconds. Then everyone in the
   arena goes back to the hall (the loaned gear is taken there), and the
   room resets: mobs, items and the sidebar cleared, the armory re-rolled,
   every bar shut. Logging out during a round puts you out, with no
-  slivers.
+  fragments.
 - **After a reload** the room resets once it's loaded, and anyone past
   the bars is sent to the hall.
 
@@ -2600,7 +2600,7 @@ hall with 10 chests on its side walls; then a passage and a round arena
 ```
 /scriptevent season:arena                  status: phase, wave, mobs, each player's points, kills and deaths
 /scriptevent season:arena test on|off      test mode: alone, you can pick a test contest
-/scriptevent season:arena reset            stops any round (no slivers) and resets the room
+/scriptevent season:arena reset            stops any round (no fragments) and resets the room
 /scriptevent season:arena next             ends the current wave (removing its mobs) or break now, to test later waves
 /scriptevent season:arena fill [players]   re-rolls the armory (default 4 players, up to 9; not during a round)
 ```
@@ -2649,9 +2649,9 @@ high over a pool. It can be played solo.
   - **Contest:** no time limit: first to the summit wins; places go by
     finish order. When only one climber is left, they get 60 seconds to
     reach the top. Anyone still climbing is placed by the ledge they
-    reached, then by how high they got. 1st earns 3 slivers, 2nd 2,
+    reached, then by how high they got. 1st earns 3 fragments, 2nd 2,
     everyone else 1.
-  - **Solo:** 3 minutes. The summit earns 3 slivers, the north balcony
+  - **Solo:** 3 minutes. The summit earns 3 fragments, the north balcony
     2, the south balcony 1.
 
   The action bar shows your section and the time. Results show for 30
@@ -2665,7 +2665,7 @@ high over a pool. It can be played solo.
 ```
 /scriptevent season:climb                          status: phase, this round's traps, each player's ledge and falls
 /scriptevent season:climb test on|off              test mode: alone, you can pick a test contest
-/scriptevent season:climb reset                    stops any round (no slivers) and resets the room
+/scriptevent season:climb reset                    stops any round (no fragments) and resets the room
 /scriptevent season:climb trap arrows|gust|darkness   sets off that trap now, during a round
 ```
 

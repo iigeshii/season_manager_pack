@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBox, frameBlock, frameStand, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
 import { spawnTempleMob, adoptTempleMobs } from "./mobs.js";
 import { onTempleRespawn } from "./respawn.js";
 import { holdGearWhile, noFeedingWhile } from "./gear.js";
@@ -82,8 +82,8 @@ import { discardGravesFor } from "./graves.js";
 //  damage of a player's hit on a player is healed back.
 //
 //  End. When wave 8 is cleared.
-//  Contest: places by points (ties share), 1st 3 slivers, 2nd 2, everyone
-//  else 1 (placeSlivers). Solo: SOLO_MARKS points for 1 / 2 / 3 slivers.
+//  Contest: places by points (ties share), 1st 3 fragments, 2nd 2, everyone
+//  else 1 (placeFragments). Solo: SOLO_MARKS points for 1 / 2 / 3 fragments.
 //  Results for 30 s, then everyone in the room goes to the hall (their
 //  loaner gear is taken there) and the room resets: mobs, items and the
 //  scoreboard cleared, the armory re-rolled, every bar shut. Logging out
@@ -95,7 +95,7 @@ import { discardGravesFor } from "./graves.js";
 //  Operator commands:
 //    /scriptevent season:arena                  status
 //    /scriptevent season:arena test on|off      test mode: alone, the solo form also offers a test contest
-//    /scriptevent season:arena reset            ends any round at once (no slivers) and resets the room
+//    /scriptevent season:arena reset            ends any round at once (no fragments) and resets the room
 //    /scriptevent season:arena next             ends the current wave or break now (to test the later waves)
 //    /scriptevent season:arena fill [players]   re-rolls the armory (default 4 players; not during a round)
 // ─────────────────────────────────────────────
@@ -114,7 +114,7 @@ const SPAWN_GAP_TICKS = 6; // one mob every 6 ticks while a wave is coming in
 const DEATH_COST = 5;
 const KILL_CREDIT_TICKS = 200; // a kill counts for whoever hit the mob in the last 10 s
 const RESPAWN_RESISTANCE_TICKS = 100;
-const SOLO_MARKS = [20, 40, 60]; // points for 1, 2, 3 slivers (first guess, set from play)
+const SOLO_MARKS = [20, 40, 60]; // points for 1, 2, 3 fragments (first guess, set from play)
 const GATE_MESSAGE_TICKS = 60;
 const TEST_MODE = "season:arena_test";
 const BOARD = "season_arena";
@@ -694,7 +694,7 @@ function takeLoot(player) {
 // ── Starting ────────────────────────────────
 
 // One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
-const SOLO_LINE = `${WAVES} waves: ${SOLO_MARKS.join(" / ")} points for 1 / 2 / 3 slivers; a death costs ${DEATH_COST}. Golden apples heal.`;
+const SOLO_LINE = `${WAVES} waves: ${SOLO_MARKS.join(" / ")} points for 1 / 2 / 3 fragments; a death costs ${DEATH_COST}. Golden apples heal.`;
 const CONTEST_LINE = `${WAVES} waves: kills score, a death costs ${DEATH_COST}, most points wins. Golden apples heal.`;
 
 async function askSolo(player) {
@@ -863,34 +863,34 @@ const tallyText = (entry) => `${entry.points} point${entry.points === 1 ? "" : "
 
 function endRound() {
   removeMobs();
-  for (const { player } of participants()) takeLoot(player); // before the slivers
+  for (const { player } of participants()) takeLoot(player); // before the fragments
   if (solo) {
     const s = participants()[0];
     if (s) {
       const { player, entry } = s;
-      const slivers = SOLO_MARKS.filter((m) => entry.points >= m).length;
-      giveSlivers(player, slivers);
-      player.onScreenDisplay.setTitle(slivers ? "§aYou held the ground!" : "§cThe Proving Ground wins", {
-        subtitle: slivers ? `+${sliverText(slivers)}` : `Score ${SOLO_MARKS[0]} for a sliver`,
+      const fragments = SOLO_MARKS.filter((m) => entry.points >= m).length;
+      giveFragments(player, fragments);
+      player.onScreenDisplay.setTitle(fragments ? "§aYou held the ground!" : "§cThe Proving Ground wins", {
+        subtitle: fragments ? `+${fragmentText(fragments)}` : `Score ${SOLO_MARKS[0]} for a fragment`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
       });
-      player.sendMessage(`§6The Proving Ground: ${tallyText(entry)}${slivers ? `, ${sliverText(slivers)}` : ""}.`);
+      player.sendMessage(`§6The Proving Ground: ${tallyText(entry)}${fragments ? `, ${fragmentText(fragments)}` : ""}.`);
     }
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const slivers = placeSlivers(entry.place);
-      giveSlivers(player, slivers);
+      const fragments = placeFragments(entry.place);
+      giveFragments(player, fragments);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§c${ORDINAL(entry.place)} place`, {
-        subtitle: `${entry.points} points · +${sliverText(slivers)}`,
+        subtitle: `${entry.points} points · +${fragmentText(fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
       });
     }
-    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${tallyText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${tallyText(entry)}, ${fragmentText(placeFragments(entry.place))}`);
     tell(`§6The Proving Ground: all ${WAVES} waves done. Final standings:\n${lines.join("\n")}`);
   }
   wave = undefined;
@@ -988,7 +988,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
 // Mob loot and deaths' drops vanish the moment they appear: nothing from
 // the arena leaves, and dead players get their gear back from the copy.
 world.afterEvents.entitySpawn.subscribe(({ entity }) => {
-  // (Not during the results: a full inventory's slivers drop at the player's feet.)
+  // (Not during the results: a full inventory's fragments drop at the player's feet.)
   if (phase === "idle" || phase === "results" || entity.typeId !== "minecraft:item") return;
   try {
     if (inTemple(entity) && inWorldBox(entity.location, area)) entity.remove();

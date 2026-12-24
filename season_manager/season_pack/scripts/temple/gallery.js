@@ -4,7 +4,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE GALLERY (Precision, the yellow gate)
@@ -18,7 +18,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //
 //  Start. The button in the lock starts a round for everyone standing in
 //  the lock. Nobody else joins once it has started. 2 or more: a contest
-//  starts at once. Just one: a form asks first (a solo round: slivers by
+//  starts at once. Just one: a form asks first (a solo round: fragments by
 //  score, see End); only "Start solo" starts it. A contest down to one
 //  player before the count ends is played solo. The chests are always full (Infinity bows, Multishot crossbows,
 //  Quick Charge III crossbows, stacks of arrows; take what you like;
@@ -45,9 +45,9 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  so stray arrows between players do nothing.
 //
 //  End. Targets go, placings are made (ties share the better place), and
-//  1st place earns 3 slivers (newhaven:wyatt_token_sliver), 2nd 2,
-//  everyone else 1, however many play (placeSlivers); 9 craft into an
-//  Overseer's Favor. Solo (user, 2026-12-23: score marks): 1 sliver for
+//  1st place earns 3 fragments (newhaven:wyatt_token_sliver), 2nd 2,
+//  everyone else 1, however many play (placeFragments); 9 craft into an
+//  Overseer's Favor. Solo (user, 2026-12-23: score marks): 1 fragment for
 //  reaching SOLO_MARKS[0] points, 2 for the second mark, 3 for the third
 //  (the most); the action bar shows the next mark. The marks are a first
 //  guess, to be set from test-mode runs (each solo score is logged). Standings on the signs, in a title and in chat for
@@ -65,7 +65,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  Operator commands:
 //    /scriptevent season:gallery            status
 //    /scriptevent season:gallery test on|off   test mode: alone, the solo form also offers a test contest
-//    /scriptevent season:gallery reset      ends any round at once (no slivers) and resets the room
+//    /scriptevent season:gallery reset      ends any round at once (no fragments) and resets the room
 //    /scriptevent season:gallery signs      unwaxes the score signs for 60 s, to apply glow ink
 // ─────────────────────────────────────────────
 
@@ -92,10 +92,10 @@ function pickTier() {
 const TARGETS_MULTIPLIER = 4; // targets up at once: 4 x (players + 1)
 const MAX_TARGETS = 40;
 const REPLACED = "season:gallery_replaced"; // [[x, y, z, typeId]] under live targets, for a reload
-// Solo: points for 1, 2 and 3 slivers. A first guess (user, 2026-12-23:
+// Solo: points for 1, 2 and 3 fragments. A first guess (user, 2026-12-23:
 // set them after a few test-mode runs; each solo score is logged).
 const SOLO_MARKS = [30, 60, 90];
-const soloSlivers = (score) => SOLO_MARKS.filter((mark) => score >= mark).length;
+const soloFragments = (score) => SOLO_MARKS.filter((mark) => score >= mark).length;
 export const LOANER_LORE = "§7Loaned by the Overseer";
 const TEST_MODE = "season:gallery_test";
 const GATE_MESSAGE_TICKS = 60;
@@ -538,7 +538,7 @@ function armed(inLock) {
 }
 
 // One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
-const SOLO_LINE = () => `${G.round_seconds} s: the farther the target, the more points. ${SOLO_MARKS.join(" / ")} points for 1 / 2 / 3 slivers.`;
+const SOLO_LINE = () => `${G.round_seconds} s: the farther the target, the more points. ${SOLO_MARKS.join(" / ")} points for 1 / 2 / 3 fragments.`;
 const CONTEST_LINE = () => `${G.round_seconds} s: the farther the target, the more points; the first hit takes it. Top score wins.`;
 
 async function askSolo(player) {
@@ -647,13 +647,13 @@ function beginShooting() {
 }
 
 function endSolo(s) {
-  const slivers = soloSlivers(s.score);
-  giveSlivers(s.player, slivers);
+  const fragments = soloFragments(s.score);
+  giveFragments(s.player, fragments);
   const next = SOLO_MARKS.find((mark) => s.score < mark);
-  const paid = slivers > 0 ? `+${sliverText(slivers)}` : `${SOLO_MARKS[0]} points for a sliver`;
+  const paid = fragments > 0 ? `+${fragmentText(fragments)}` : `${SOLO_MARKS[0]} points for a fragment`;
   s.player.onScreenDisplay.setTitle(`§e${points(s.score)}`, { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
   s.player.sendMessage(
-    `§6The Gallery: you scored ${points(s.score)}${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.` +
+    `§6The Gallery: you scored ${points(s.score)}${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.` +
       (next !== undefined ? ` §7Next mark: ${next} points.` : " §7Every mark reached.")
   );
   console.warn(`[Gallery] solo score: ${s.name} ${s.score} points (marks ${SOLO_MARKS.join("/")})`);
@@ -672,17 +672,17 @@ function endRound() {
     return;
   }
   for (const s of results) {
-    const slivers = placeSlivers(s.place);
-    giveSlivers(s.player, slivers);
+    const fragments = placeFragments(s.place);
+    giveFragments(s.player, fragments);
     s.player.onScreenDisplay.setTitle(`§e${ORDINAL(s.place)} place`, {
-      subtitle: `${s.score} points · +${sliverText(slivers)}`,
+      subtitle: `${s.score} points · +${fragmentText(fragments)}`,
       fadeInDuration: 5,
       stayDuration: 100,
       fadeOutDuration: 20,
     });
   }
   writeSigns(results, "Final");
-  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}, ${sliverText(placeSlivers(s.place))}`);
+  const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}, ${fragmentText(placeFragments(s.place))}`);
   tell(`§6The Gallery, final standings:\n${lines.join("\n")}`);
   phase = "results";
   phaseEnds = now() + G.results_seconds * 20;
@@ -812,7 +812,7 @@ function everySecond() {
     for (const s of results) {
       if (solo) {
         const next = SOLO_MARKS.find((mark) => s.score < mark);
-        const goal = next !== undefined ? `§eNext mark §f${next} (${sliverText(SOLO_MARKS.indexOf(next) + 1)})` : "§aEvery mark reached";
+        const goal = next !== undefined ? `§eNext mark §f${next} (${fragmentText(SOLO_MARKS.indexOf(next) + 1)})` : "§aEvery mark reached";
         s.player.onScreenDisplay.setActionBar(`§eYour score §f${s.score}   ${goal}   §e${left}s`);
       } else {
         s.player.onScreenDisplay.setActionBar(`§eYour score §f${s.score}   §eLeader §f${leader.name} ${leader.score}   §e${left}s`);

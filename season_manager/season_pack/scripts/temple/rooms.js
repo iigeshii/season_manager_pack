@@ -4,10 +4,10 @@ import { TEMPLE_DIMENSION, frameBlock, frameDirection } from "./zone.js";
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: SHARED ROOM HELPERS
 //  What every game room uses: teleports, the block-digit wall clocks,
-//  places ("1st"), and paying slivers.
+//  places ("1st"), and paying fragments.
 // ─────────────────────────────────────────────
 
-export const SLIVER = "newhaven:wyatt_token_sliver";
+export const FRAGMENT = "newhaven:wyatt_token_sliver";
 
 export const overworld = () => world.getDimension(TEMPLE_DIMENSION);
 export const now = () => system.currentTick;
@@ -30,11 +30,11 @@ export function send(player, location, direction) {
 export const ORDINAL = (n) =>
   `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
 
-export const sliverText = (n) => `${n} sliver${n === 1 ? "" : "s"}`;
+export const fragmentText = (n) => `${n} fragment${n === 1 ? "" : "s"}`;
 
-// A contest's payout by place (user, 2026-12-23): 1st 3 slivers, 2nd 2,
+// A contest's payout by place (user, 2026-12-23): 1st 3 fragments, 2nd 2,
 // everyone else 1, however many play. (N down to 1 before.)
-export const placeSlivers = (place) => Math.max(1, 4 - place);
+export const placeFragments = (place) => Math.max(1, 4 - place);
 
 // The results' countdown (user, 2026-12-23): everyone the room will send
 // back sees how long until they go, once a second on the action bar.
@@ -43,10 +43,10 @@ export function showReturnCountdown(players, secondsLeft) {
   for (const player of players) player.onScreenDisplay.setActionBar(text);
 }
 
-export function giveSlivers(player, count) {
+export function giveFragments(player, count) {
   if (count <= 0) return;
   const container = player.getComponent("minecraft:inventory")?.container;
-  const left = container ? container.addItem(new ItemStack(SLIVER, count)) : new ItemStack(SLIVER, count);
+  const left = container ? container.addItem(new ItemStack(FRAGMENT, count)) : new ItemStack(FRAGMENT, count);
   if (left) player.dimension.spawnItem(left, player.location);
 }
 

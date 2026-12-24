@@ -5,27 +5,27 @@
 | Command | What it does |
 |---|---|
 | `/scriptevent season:gallery` | Gallery status: phase, players and scores. |
-| `/scriptevent season:gallery test on` | Test mode: a player alone in the lock can pick **Contest (test)** on the solo form to play the contest rules by themselves. Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
-| `/scriptevent season:gallery reset` | Stops any Gallery round at once (no slivers), sends players on the deck back to the hall and resets the room. |
+| `/scriptevent season:gallery test on` | Test mode: a player alone in the lock can pick **Contest (test)** on the solo form to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:gallery reset` | Stops any Gallery round at once (no fragments), sends players on the deck back to the hall and resets the room. |
 | `/scriptevent season:gallery signs` | Unwaxes the Gallery's 12 score signs for 60 seconds so you can apply glow ink; they wax again afterwards. Run it near the Gallery. |
 | `/scriptevent season:floor` | Fading Floor status: phase (solo or contest), who is up or when they fell, tiles left. |
-| `/scriptevent season:floor test on` | Test mode: a player alone in the lock can pick **Contest (test)** (the contest rules alone; it ends when they fall). Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
-| `/scriptevent season:floor reset` | Stops any Fading Floor round at once (no slivers), sends everyone past the bars back to the hall and resets the room. |
+| `/scriptevent season:floor test on` | Test mode: a player alone in the lock can pick **Contest (test)** (the contest rules alone; it ends when they fall). Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:floor reset` | Stops any Fading Floor round at once (no fragments), sends everyone past the bars back to the hall and resets the room. |
 | `/scriptevent season:eye` | Watching Eye status: phase (solo or contest), whether the eye is shut, half or open, and how far each player has to go. |
-| `/scriptevent season:eye test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
-| `/scriptevent season:eye reset` | Stops any Watching Eye round at once (no slivers), sends everyone past the bars back to the hall and resets the room. |
+| `/scriptevent season:eye test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:eye reset` | Stops any Watching Eye round at once (no fragments), sends everyone past the bars back to the hall and resets the room. |
 | `/scriptevent season:path` | Unseen Path status: phase (solo or contest), the round's routes, safe, lit and dropped tiles, and each player's furthest row and falls. |
-| `/scriptevent season:path test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
-| `/scriptevent season:path reset` | Stops any Unseen Path round at once (no slivers), sends everyone past the bars back to the hall and puts every tile back. |
+| `/scriptevent season:path test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:path reset` | Stops any Unseen Path round at once (no fragments), sends everyone past the bars back to the hall and puts every tile back. |
 | `/scriptevent season:path show` | During a round: lights every safe tile (every route), to check them in game. They go back at the reset. |
 | `/scriptevent season:arena` | Proving Ground status: phase (solo or contest), the wave and how many mobs are still to come, mobs in the arena, how many players the armory is stocked for, and each player's points, kills and deaths. |
-| `/scriptevent season:arena test on` | Test mode: a player alone in the armory can pick **Contest (test)** to play the contest rules by themselves. Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
-| `/scriptevent season:arena reset` | Stops any Proving Ground round at once (no slivers), sends everyone past the bars back to the hall and resets the room (mobs, items and the sidebar cleared, the armory re-rolled, bars shut). |
+| `/scriptevent season:arena test on` | Test mode: a player alone in the armory can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:arena reset` | Stops any Proving Ground round at once (no fragments), sends everyone past the bars back to the hall and resets the room (mobs, items and the sidebar cleared, the armory re-rolled, bars shut). |
 | `/scriptevent season:arena next` | During a round: ends the current wave (its mobs are removed) or the break, to get to the later waves quickly. |
 | `/scriptevent season:arena fill [players]` | Not during a round. Empties the Proving Ground's armory and fills it again with freshly rolled gear for that many players (default 4, up to 9), and re-labels the chests. |
 | `/scriptevent season:eye show open` | Sets the eye to `open` (strips lit), `half` or `shut` when no round is on, to check it in game. It shuts again at the next reset. |
 | `/scriptevent season:climb` | Long Climb status: phase (solo or contest), this round's traps (crumbling, icy, moving pads and launchers, timed traps so far), and each player's ledge and falls. |
-| `/scriptevent season:climb test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
-| `/scriptevent season:climb reset` | Stops any Long Climb round at once (no slivers), sends everyone in the shaft back to the hall and puts every pad back. |
+| `/scriptevent season:climb test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:climb reset` | Stops any Long Climb round at once (no fragments), sends everyone in the shaft back to the hall and puts every pad back. |
 | `/scriptevent season:climb trap arrows` | During a round: sets off a trap now (`arrows`, `gust` or `darkness`) at the climbers off the ledges, to check it in game. |
 | `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks and how much XP the Overseer is holding for you. |

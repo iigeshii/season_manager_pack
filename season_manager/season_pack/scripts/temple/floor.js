@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE FADING FLOOR (Poise, the magenta gate)
@@ -18,7 +18,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //
 //  Start. The button in the lock counts the players standing in the lock.
 //  2 or more: a contest starts at once, last one standing wins. Exactly 1:
-//  the presser is asked first (a solo round: slivers by how long they stay
+//  the presser is asked first (a solo round: fragments by how long they stay
 //  up); only "Start solo" starts it. Nobody else joins once it has started.
 //  The game gate's bars open and the players cross the bridge onto the
 //  tiles; once they are all on the floor (or after 30 s, when anyone not
@@ -35,12 +35,12 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  Players can't be hurt or knocked about in the room (Resistance V,
 //  Weakness).
 //
-//  End and slivers (newhaven:wyatt_token_sliver; 9 craft into a Favor):
+//  End and fragments (newhaven:wyatt_token_sliver; 9 craft into a Favor):
 //    Solo: ends when the player falls. 30 s = 1, 60 s = 2, 90 s or more = 3.
 //    Contest: ends when one player is left (they win) or nobody is. Places
 //    go in reverse order of falling; players who fall in the same check
-//    share the better place. 1st earns 3 slivers, 2nd 2, everyone else 1
-//    (placeSlivers).
+//    share the better place. 1st earns 3 fragments, 2nd 2, everyone else 1
+//    (placeFragments).
 //  A contest that is down to one player before the floor starts fading is
 //  played as a solo round. Results in a title and chat for 30 s, then
 //  everyone in the room past the bars goes back to the hall and the room
@@ -53,7 +53,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  Operator commands:
 //    /scriptevent season:floor                status
 //    /scriptevent season:floor test on|off    test mode: alone, the solo form also offers a test contest
-//    /scriptevent season:floor reset          ends any round at once (no slivers) and resets the room
+//    /scriptevent season:floor reset          ends any round at once (no fragments) and resets the room
 // ─────────────────────────────────────────────
 
 const F = HOOKS.rooms.floor;
@@ -79,7 +79,7 @@ const MAX_BURST = 10; // tiles at most per step
 // Sudden death.
 const SHRINK_AFTER_TICKS = 60 * 20; // regrowth stops; the outer ring goes
 const RING_TICKS = 5 * 20; // then the next ring in, every 5 s
-// Solo slivers: one per SOLO_STEP seconds survived, at most SOLO_MAX.
+// Solo fragments: one per SOLO_STEP seconds survived, at most SOLO_MAX.
 const SOLO_STEP = 30;
 const SOLO_MAX = 3;
 
@@ -210,7 +210,7 @@ function inLock() {
 }
 
 // One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
-const SOLO_LINE = `Tiles flash red, then fall: keep moving. Stay up ${SOLO_STEP} s per sliver, up to 3.`;
+const SOLO_LINE = `Tiles flash red, then fall: keep moving. Stay up ${SOLO_STEP} s per fragment, up to 3.`;
 const CONTEST_LINE = "Tiles flash red, then fall: keep moving. Last one standing wins.";
 
 async function askSolo(player) {
@@ -440,7 +440,7 @@ function stepRound() {
     let text;
     if (solo) {
       const earned = Math.min(SOLO_MAX, Math.floor(seconds / SOLO_STEP));
-      text = earned >= SOLO_MAX ? `§d${seconds}s   §f${sliverText(earned)}, the most` : `§d${seconds}s   §fnext sliver at ${(earned + 1) * SOLO_STEP}s`;
+      text = earned >= SOLO_MAX ? `§d${seconds}s   §f${fragmentText(earned)}, the most` : `§d${seconds}s   §fnext fragment at ${(earned + 1) * SOLO_STEP}s`;
     } else {
       text = `§dStill up §f${up.length} of ${everyone.length}   §d${seconds}s`;
     }
@@ -465,25 +465,25 @@ function endRound() {
   if (solo) {
     const s = results[0];
     if (s) {
-      const slivers = Math.min(SOLO_MAX, Math.floor(s.entry.seconds / SOLO_STEP));
-      giveSlivers(s.player, slivers);
-      const subtitle = slivers > 0 ? `+${sliverText(slivers)}` : `Stay up ${SOLO_STEP} s for a sliver`;
+      const fragments = Math.min(SOLO_MAX, Math.floor(s.entry.seconds / SOLO_STEP));
+      giveFragments(s.player, fragments);
+      const subtitle = fragments > 0 ? `+${fragmentText(fragments)}` : `Stay up ${SOLO_STEP} s for a fragment`;
       s.player.onScreenDisplay.setTitle(`§dYou lasted ${s.entry.seconds} s`, { subtitle, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
-      s.player.sendMessage(`§6The Fading Floor: you lasted ${s.entry.seconds} s${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.`);
+      s.player.sendMessage(`§6The Fading Floor: you lasted ${s.entry.seconds} s${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
       clocks.draw(s.entry.seconds);
     }
   } else {
     for (const s of results) {
-      const slivers = placeSlivers(s.place);
-      giveSlivers(s.player, slivers);
+      const fragments = placeFragments(s.place);
+      giveFragments(s.player, fragments);
       s.player.onScreenDisplay.setTitle(s.place === 1 ? "§dYou win!" : `§d${ORDINAL(s.place)} place`, {
-        subtitle: `${s.entry.seconds} s · +${sliverText(slivers)}`,
+        subtitle: `${s.entry.seconds} s · +${fragmentText(fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
       });
     }
-    const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.entry.name}: ${s.entry.seconds} s, ${sliverText(placeSlivers(s.place))}`);
+    const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.entry.name}: ${s.entry.seconds} s, ${fragmentText(placeFragments(s.place))}`);
     tell(`§6The Fading Floor, final standings:\n${lines.join("\n")}`);
   }
   phase = "results";

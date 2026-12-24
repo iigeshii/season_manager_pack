@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE LONG CLIMB (Ascent, the lime gate)
@@ -49,11 +49,11 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  Contest (user). No time limit: places by finish order. When only one
 //  player is left behind finishers, they have LAST_ONE_SECONDS to reach the
 //  top; then the round ends. Players still climbing are placed by the
-//  section they reached, then by how high they got. 1st earns 3 slivers,
-//  2nd 2, everyone else 1 (placeSlivers).
+//  section they reached, then by how high they got. 1st earns 3 fragments,
+//  2nd 2, everyone else 1 (placeFragments).
 //
 //  Solo (user). Against the clock (SOLO_SECONDS), paid by the furthest
-//  ledge reached: the south balcony 1 sliver, the north balcony 2, the
+//  ledge reached: the south balcony 1 fragment, the north balcony 2, the
 //  summit 3.
 //
 //  Time and section are on the action bar. Results show in a title and chat
@@ -68,7 +68,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  Operator commands:
 //    /scriptevent season:climb                  status
 //    /scriptevent season:climb test on|off      test mode: alone, the solo form also offers a test contest
-//    /scriptevent season:climb reset            ends any round at once (no slivers) and resets the room
+//    /scriptevent season:climb reset            ends any round at once (no fragments) and resets the room
 //    /scriptevent season:climb trap arrows|gust|darkness   sets off that trap now (during a round)
 // ─────────────────────────────────────────────
 
@@ -318,7 +318,7 @@ function inLock() {
 }
 
 // One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
-const SOLO_LINE = `Reach the eye in ${SOLO_SECONDS / 60} min for ${sliverText(SOLO_FINISH)} (the balconies pay 1 and 2). Crouch when a gust comes.`;
+const SOLO_LINE = `Reach the eye in ${SOLO_SECONDS / 60} min for ${fragmentText(SOLO_FINISH)} (the balconies pay 1 and 2). Crouch when a gust comes.`;
 const CONTEST_LINE = "Race to the eye: fall and you're back at your last ledge. Crouch when a gust comes.";
 
 async function askSolo(player) {
@@ -775,27 +775,27 @@ function endRound(why) {
     if (s) {
       const { player, entry } = s;
       const finished = entry.finishedAt !== undefined;
-      const slivers = finished ? SOLO_FINISH : SOLO_PAY[entry.section - 1] ?? 0;
-      giveSlivers(player, slivers);
-      const paid = slivers > 0 ? `+${sliverText(slivers)}` : "Reach the south balcony for a sliver";
+      const fragments = finished ? SOLO_FINISH : SOLO_PAY[entry.section - 1] ?? 0;
+      giveFragments(player, fragments);
+      const paid = fragments > 0 ? `+${fragmentText(fragments)}` : "Reach the south balcony for a fragment";
       player.onScreenDisplay.setTitle(finished ? "§aYou made it!" : "§cOut of time", { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       const how = finished ? `reached the summit in ${seconds} s` : progressText(entry);
-      player.sendMessage(`§6The Long Climb: you ${how} (${entry.falls} fall${entry.falls === 1 ? "" : "s"})${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.`);
+      player.sendMessage(`§6The Long Climb: you ${how} (${entry.falls} fall${entry.falls === 1 ? "" : "s"})${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
     }
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const slivers = placeSlivers(entry.place);
-      giveSlivers(player, slivers);
+      const fragments = placeFragments(entry.place);
+      giveFragments(player, fragments);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§a${ORDINAL(entry.place)} place`, {
-        subtitle: `${progressText(entry)} · +${sliverText(slivers)}`,
+        subtitle: `${progressText(entry)} · +${fragmentText(fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
       });
     }
     const head = why === "last" ? "The last climber's time ran out" : "Everyone's at the summit";
-    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${fragmentText(placeFragments(entry.place))}`);
     tell(`§6The Long Climb: ${head}. Final standings:\n${lines.join("\n")}`);
   }
   round = undefined;

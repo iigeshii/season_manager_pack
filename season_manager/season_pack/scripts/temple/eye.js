@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE WATCHING EYE (Patience, the purple gate)
@@ -45,15 +45,15 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  someone crosses the glowing finish line: they win (players crossing in
 //  the same check share first). Everyone else is ranked by how close they
 //  are to the finish line at that moment (the same distance, to a tenth of
-//  a block, shares the better place). 1st earns 3 slivers, 2nd 2,
-//  everyone else 1 (placeSlivers).
+//  a block, shares the better place). 1st earns 3 fragments, 2nd 2,
+//  everyone else 1 (placeFragments).
 //  A contest nobody finishes ends after CONTEST_LIMIT_SECONDS, ranked by
 //  distance (a safety net; the user hasn't set one).
 //
 //  Solo. A race against the clock (60 s). Being caught sends you back to the
 //  start, as in a contest (user, 2026-12-23: with openings that give no
 //  warning, game over was too harsh). Crossing the finish line earns 3
-//  slivers; past the halfway mark when time runs out, 1; otherwise nothing.
+//  fragments; past the halfway mark when time runs out, 1; otherwise nothing.
 //  A contest that is down to one player before the count ends is played
 //  solo.
 //
@@ -68,7 +68,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  Operator commands:
 //    /scriptevent season:eye                    status
 //    /scriptevent season:eye test on|off        test mode: alone, the solo form also offers a test contest
-//    /scriptevent season:eye reset              ends any round at once (no slivers) and resets the room
+//    /scriptevent season:eye reset              ends any round at once (no fragments) and resets the room
 //    /scriptevent season:eye show open|half|shut   sets the eye (when no round is on), to check it in game
 // ─────────────────────────────────────────────
 
@@ -105,7 +105,7 @@ function pickWarning() {
 }
 const MOVE_LIMIT = 0.1; // blocks: more than this sideways, forward or up is moving
 const SOLO_SECONDS = E.solo_seconds ?? 60;
-const SOLO_FINISH = 3; // slivers for crossing solo
+const SOLO_FINISH = 3; // fragments for crossing solo
 const SOLO_HALFWAY = 1; // ... for being past halfway when time runs out
 const CONTEST_LIMIT_SECONDS = 300;
 
@@ -280,7 +280,7 @@ function inLock() {
 }
 
 // One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
-const SOLO_LINE = `Move only while the Eye is shut. Cross in ${SOLO_SECONDS} s for ${sliverText(SOLO_FINISH)} (past halfway: ${sliverText(SOLO_HALFWAY)}).`;
+const SOLO_LINE = `Move only while the Eye is shut. Cross in ${SOLO_SECONDS} s for ${fragmentText(SOLO_FINISH)} (past halfway: ${fragmentText(SOLO_HALFWAY)}).`;
 const CONTEST_LINE = "Move only while the Eye is shut; caught means back to the start. First over the line wins.";
 
 async function askSolo(player) {
@@ -526,21 +526,21 @@ function endRound(why) {
       const { player, entry } = s;
       if (entry.distance === undefined) entry.distance = toFinish(player.location);
       const pastHalfway = entry.finished || entry.distance < FINISH_EDGE - HALFWAY_EDGE;
-      const slivers = entry.finished ? SOLO_FINISH : pastHalfway ? SOLO_HALFWAY : 0;
-      giveSlivers(player, slivers);
+      const fragments = entry.finished ? SOLO_FINISH : pastHalfway ? SOLO_HALFWAY : 0;
+      giveFragments(player, fragments);
       const headline = entry.finished ? "§aYou made it!" : "§cOut of time";
-      const paid = slivers > 0 ? `+${sliverText(slivers)}` : "Get past the halfway mark for a sliver";
+      const paid = fragments > 0 ? `+${fragmentText(fragments)}` : "Get past the halfway mark for a fragment";
       player.onScreenDisplay.setTitle(headline, { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       const how = entry.finished ? `crossed the line in ${seconds} s` : `ran out of time ${tenth(entry.distance)} blocks from the line`;
-      player.sendMessage(`§6The Watching Eye: you ${how}${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.`);
+      player.sendMessage(`§6The Watching Eye: you ${how}${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
     }
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const slivers = placeSlivers(entry.place);
-      giveSlivers(player, slivers);
+      const fragments = placeFragments(entry.place);
+      giveFragments(player, fragments);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§5${ORDINAL(entry.place)} place`, {
-        subtitle: `${distanceText(entry)} · +${sliverText(slivers)}`,
+        subtitle: `${distanceText(entry)} · +${fragmentText(fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
@@ -548,7 +548,7 @@ function endRound(why) {
     }
     const winners = results.filter(({ entry }) => entry.finished).map(({ entry }) => entry.name);
     const head = winners.length ? `${winners.join(" and ")} crossed the line` : `Time's up (${CONTEST_LIMIT_SECONDS / 60} minutes)`;
-    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${distanceText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${distanceText(entry)}, ${fragmentText(placeFragments(entry.place))}`);
     tell(`§6The Watching Eye: ${head}. Final standings:\n${lines.join("\n")}`);
   }
   phase = "results";

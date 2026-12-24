@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE UNSEEN PATH (Courage, the light blue gate)
@@ -49,10 +49,10 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  crossing in the same check share a place). When only one player is left
 //  on the course, every safe tile lights up (user: "let the full path
 //  show") and they walk it to finish last; if they haven't crossed
-//  LAST_ONE_SECONDS later the round ends anyway. 1st earns 3 slivers, 2nd
-//  2, everyone else 1 (placeSlivers).
+//  LAST_ONE_SECONDS later the round ends anyway. 1st earns 3 fragments, 2nd
+//  2, everyone else 1 (placeFragments).
 //
-//  Solo. Against the clock (SOLO_SECONDS). Crossing earns 3 slivers; time
+//  Solo. Against the clock (SOLO_SECONDS). Crossing earns 3 fragments; time
 //  running out, by the furthest row reached: 2 past two thirds of the
 //  course, 1 past one third, otherwise nothing.
 //
@@ -70,7 +70,7 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  Operator commands:
 //    /scriptevent season:path                  status
 //    /scriptevent season:path test on|off      test mode: alone, the solo form also offers a test contest
-//    /scriptevent season:path reset            ends any round at once (no slivers) and resets the room
+//    /scriptevent season:path reset            ends any round at once (no fragments) and resets the room
 //    /scriptevent season:path show             lights every safe tile of the current round (to check the routes)
 // ─────────────────────────────────────────────
 
@@ -365,7 +365,7 @@ function inLock() {
 
 const marks = () => [Math.ceil(ROWS / 3), Math.ceil((ROWS * 2) / 3)];
 // One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
-const SOLO_LINE = () => `Cross in ${SOLO_SECONDS / 60} min for ${sliverText(SOLO_FINISH)} (rows ${marks()[0]} and ${marks()[1]} pay 1 and 2). Safe tiles light up and stay lit.`;
+const SOLO_LINE = () => `Cross in ${SOLO_SECONDS / 60} min for ${fragmentText(SOLO_FINISH)} (rows ${marks()[0]} and ${marks()[1]} pay 1 and 2). Safe tiles light up and stay lit.`;
 const CONTEST_LINE = "Find the safe tiles: they light up and stay lit. First across wins.";
 
 async function askSolo(player) {
@@ -618,27 +618,27 @@ function endRound(why) {
       const { player, entry } = s;
       const finished = entry.finishedAt !== undefined;
       const row = entry.best + 1;
-      const slivers = finished ? SOLO_FINISH : row >= marks()[1] ? 2 : row >= marks()[0] ? 1 : 0;
-      giveSlivers(player, slivers);
-      const paid = slivers > 0 ? `+${sliverText(slivers)}` : `Reach row ${marks()[0]} for a sliver`;
+      const fragments = finished ? SOLO_FINISH : row >= marks()[1] ? 2 : row >= marks()[0] ? 1 : 0;
+      giveFragments(player, fragments);
+      const paid = fragments > 0 ? `+${fragmentText(fragments)}` : `Reach row ${marks()[0]} for a fragment`;
       player.onScreenDisplay.setTitle(finished ? "§aYou made it!" : "§cOut of time", { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       const how = finished ? `crossed in ${seconds} s` : `reached row ${Math.max(0, row)} of ${ROWS}`;
-      player.sendMessage(`§6The Unseen Path: you ${how} (${entry.falls} fall${entry.falls === 1 ? "" : "s"})${slivers > 0 ? `, ${sliverText(slivers)}` : ""}.`);
+      player.sendMessage(`§6The Unseen Path: you ${how} (${entry.falls} fall${entry.falls === 1 ? "" : "s"})${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
     }
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const slivers = placeSlivers(entry.place);
-      giveSlivers(player, slivers);
+      const fragments = placeFragments(entry.place);
+      giveFragments(player, fragments);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§b${ORDINAL(entry.place)} place`, {
-        subtitle: `${progressText(entry)} · +${sliverText(slivers)}`,
+        subtitle: `${progressText(entry)} · +${fragmentText(fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
       });
     }
     const head = why === "last" ? "The last player's time ran out" : "Everyone's across";
-    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${sliverText(placeSlivers(entry.place))}`);
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${fragmentText(placeFragments(entry.place))}`);
     tell(`§6The Unseen Path: ${head}. Final standings:\n${lines.join("\n")}`);
   }
   // Show the whole answer while the results are up: every safe tile lit.
