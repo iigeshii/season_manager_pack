@@ -2747,13 +2747,17 @@ game waits for another gate. It can be played solo.
   - **Laps** are counted along the course in order, so cutting across
     on foot counts for nothing.
   - **Bumping is allowed;** players can't hurt each other.
-  - **Throwers:** 12 mobs on the white infield, snow golems and
-    Frostbites, from the count on. They act as vanilla mobs (snowballs,
-    ice balls) and can wander onto the course. Nothing harms the throwers
-    (they're kept at 12). Racers take no damage, only
-    knockback. Every 10 s the pack tops them back up to 12; they're
-    removed when the round ends, and the golems' snow trails when the room
-    resets.
+  - **Throwers:** 24 mobs, snow golems and Frostbites, each sitting in
+    its own boat on the white infield all round the outside of the
+    course, facing it, from the count on. They stay put but turn and
+    throw. Every Frostbite holds a stack of 16 ice balls, refilled every
+    10 s (only about one in four spawns with any). Snow golems only
+    target monsters, so the pack has each golem throw a snowball at the
+    nearest racer within 12 blocks once a second (aimed ahead of the
+    boat, not through walls). Nothing harms the throwers. Racers take no
+    damage, only knockback. Every 10 s the pack tops them back up to 24
+    (a thrower whose boat broke gets a new one); they and their boats are
+    removed when the round ends.
   - **Out of your boat** for a second (crouched out, or it broke): you're
     put back in a new one at your last point on the course. Stuck? Crouch
     to get out.
