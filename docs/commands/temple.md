@@ -34,4 +34,6 @@
 | `/scriptevent season:race test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
 | `/scriptevent season:race reset` | Stops any Iris Run round at once (no fragments), sends everyone past the bars back to the hall, and clears every boat and boat item in the room. |
 | `/scriptevent season:race laps 2` | Laps per round (1-9) until the next reload, to test quickly; not during a round. The default comes from the hooks (3). |
+| `/scriptevent season:temple_deploy` | Says which temple build the pack carries and which build the world last got from it. |
+| `/scriptevent season:temple_deploy confirm` | Loads the pack's four temple pieces over the whole temple, one a second, as the structure blocks in `placement.md` do: every block in the footprint is replaced but the structure void (the cave round the grotto). Entities stay. Doesn't reset a game round in progress. |
 | `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks and how much XP the Overseer is holding for you. |

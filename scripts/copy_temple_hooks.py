@@ -1,11 +1,14 @@
-"""Copies the Temple of the Overseer's hooks into the pack.
+"""Copies the Temple of the Overseer's hooks and structures into the pack.
 
 Reads the newest complete<N>-hooks.json from minecraft_fabricator (or the
 file given) and writes season_manager/season_pack/scripts/temple/hooks.js:
 the hall, its gates, the plaza centre and every built room, in the build's
-own frame (zone.js turns them into world blocks).
+own frame (zone.js turns them into world blocks). Copies the same build's
+four pieces (temple/temple<piece><N>.mcstructure) to the behaviour pack's
+structures/season/temple<piece>.mcstructure, which the game names
+season:temple<piece>; /scriptevent season:temple_deploy loads them.
 
-Run after loading a new temple build in game:
+Run after a new temple build:
     python scripts/copy_temple_hooks.py
     python scripts/copy_temple_hooks.py path/to/complete22-hooks.json
 """
@@ -14,11 +17,14 @@ import glob
 import json
 import os
 import re
+import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DIR = os.path.join(ROOT, "..", "minecraft_fabricator", "designs", "overseer-temple", "complete")
 OUT = os.path.join(ROOT, "season_manager", "season_pack", "scripts", "temple", "hooks.js")
+STRUCTURES = os.path.join(ROOT, "season_manager", "season_pack", "structures", "season")
+PIECES = ("nw", "ne", "sw", "se")
 
 
 def newest(folder):
@@ -65,6 +71,20 @@ export const HOOKS = {{
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(f"wrote {OUT} from build {a['build']} ({', '.join(a['rooms']) or 'no rooms'})")
+    copy_structures(os.path.join(os.path.dirname(os.path.abspath(src)), "..", "temple"), a["build"])
+
+
+def copy_structures(folder, build):
+    """The build's four pieces into the pack, named without the build number (the hooks say which build)."""
+    sources = [os.path.join(folder, f"temple{p}{build}.mcstructure") for p in PIECES]
+    missing = [s for s in sources if not os.path.isfile(s)]
+    if missing:
+        sys.exit(f"build {build}'s pieces aren't all there: {', '.join(missing)}")
+    os.makedirs(STRUCTURES, exist_ok=True)
+    for piece, source in zip(PIECES, sources):
+        shutil.copyfile(source, os.path.join(STRUCTURES, f"temple{piece}.mcstructure"))
+    total = sum(os.path.getsize(s) for s in sources)
+    print(f"copied build {build}'s pieces to {STRUCTURES} ({total // 1024} KB)")
 
 
 if __name__ == "__main__":

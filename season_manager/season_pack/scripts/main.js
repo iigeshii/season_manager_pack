@@ -31,6 +31,7 @@ import "./temple/arena.js";
 import "./temple/climb.js";
 import "./temple/race.js";
 import "./temple/seals.js";
+import "./temple/deploy.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES

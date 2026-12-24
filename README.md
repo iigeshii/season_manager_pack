@@ -2110,6 +2110,23 @@ per its `placement.md`). Two zones, both in the Overworld:
   (`overseer_temple.py`, `complete15-hooks.json`) turned into world
   coordinates with `placement.md`, so they move if the placement does.
 
+**Deploying.** The behaviour pack carries the temple itself: the four
+pieces of the build its hooks come from, in
+`season_pack/structures/season/` (`season:templenw`, `templene`,
+`templesw`, `templese`; about 120 KB together).
+`python scripts/copy_temple_hooks.py` copies them along with the hooks,
+so blocks and hooks always match. Nothing loads by itself:
+`/scriptevent season:temple_deploy` says which build the pack carries
+and which the world last got, and
+`/scriptevent season:temple_deploy confirm` loads the four pieces, one
+a second, the way the structure blocks in `placement.md` do (rotated 90
+degrees, entities included, not waterlogged, each at its corner of the
+footprint from world Y -64). It replaces every block in the footprint
+but the structure void, so anything changed in the temple is lost;
+entities (the gear vaults) stay. It needs the `season_temple` ticking
+area loaded, and doesn't reset a game round in progress (use that
+room's reset).
+
 **Game mode.** Anyone on the grounds is put in adventure mode, and back
 in survival once they're off them.
 
