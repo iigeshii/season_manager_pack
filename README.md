@@ -2121,7 +2121,9 @@ and which the world last got, and
 `/scriptevent season:temple_deploy confirm` loads the four pieces, one
 a second, the way the structure blocks in `placement.md` do (rotated 90
 degrees, entities included, not waterlogged, each at its corner of the
-footprint from world Y -64). It replaces every block in the footprint
+footprint from world Y -64, plus one block east: `/structure load` with
+the 90-degree turn lands a piece one block west of the structure
+blocks). It replaces every block in the footprint
 but the structure void, so anything changed in the temple is lost;
 entities (the gear vaults) stay. If the temple isn't loaded it adds the
 `season_temple` ticking area and waits up to 30 seconds for it. It
@@ -3225,7 +3227,7 @@ A chest of beginner kits, refilled on demand. Code:
 
 **The kits.** Every row of the chest is one kit, one item per column:
 leather helmet, leather chestplate, leather leggings, leather boots,
-stone sword, stone pickaxe, 16 torches, 16 bread and a white bed. A
+iron sword, iron pickaxe, 16 torches, 16 bread and a white bed. A
 large chest holds 6 kits. The layout is in `COLUMNS` in the script.
 
 **Setting it up.** Stand on the chest and run

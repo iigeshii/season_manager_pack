@@ -44,10 +44,16 @@ const WAIT_TRIES = 30; // and for how long: 30 s
 
 const overworld = () => world.getDimension(TEMPLE_DIMENSION);
 
-// The world corner a piece loads at: the least X, Y, Z of its footprint. The 90-degree turn sends frame +x to
-// world +Z and frame +z to world -X, so that's the frame corner with the greatest z.
+// /structure load with the 90-degree turn puts a piece one block west (-X) of the corner it's given, compared with the
+// structure blocks (2026-12-24, first deploy: the Gallery's button, the Iris Run's display boat and the Proving
+// Ground's armour stands were all one block east of the blocks around them). So every corner is one block east.
+const LOAD_SHIFT_X = 1;
+
+// The world corner a piece loads at: the least X, Y, Z of its footprint (plus LOAD_SHIFT_X). The 90-degree turn
+// sends frame +x to world +Z and frame +z to world -X, so that's the frame corner with the greatest z.
 function corner([, x0, z0]) {
-  return frameBlock([x0, 0, z0 + PIECE_DEPTH - 1]);
+  const c = frameBlock([x0, 0, z0 + PIECE_DEPTH - 1]);
+  return { x: c.x + LOAD_SHIFT_X, y: c.y, z: c.z };
 }
 
 // Both ends of a piece's footprint, to check they're loaded (the season_temple ticking area covers them all; it's

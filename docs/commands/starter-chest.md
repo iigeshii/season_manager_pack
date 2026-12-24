@@ -2,7 +2,7 @@
 
 [All commands](../../COMMANDS.md) · details in the [README](../../README.md#starter-chest).
 
-A chest of beginner kits. GeshGiezel (or anyone tagged `season:starter_keeper`) refills it by crouching and right-clicking it. Each row is one kit: leather armor, stone sword, stone pickaxe, 16 torches, 16 bread and a white bed.
+A chest of beginner kits. GeshGiezel (or anyone tagged `season:starter_keeper`) refills it by crouching and right-clicking it. Each row is one kit: leather armor, iron sword, iron pickaxe, 16 torches, 16 bread and a white bed.
 
 | Command | What it does |
 |---|---|

@@ -5,7 +5,7 @@ import { commandPlayer } from "./command_source.js";
 //  STARTER CHEST
 //  A chest of beginner kits, refilled on demand. Every row holds one
 //  kit, one item per column (COLUMNS): leather helmet, chestplate,
-//  leggings and boots, a stone sword, a stone pickaxe, 16 torches, 16
+//  leggings and boots, an iron sword, an iron pickaxe, 16 torches, 16
 //  bread and a white bed. A large chest has 6 rows, so 6 kits.
 //
 //  An admin marks the chest once; it's filled straight away. After that,
@@ -35,8 +35,8 @@ const COLUMNS = [
   ["minecraft:leather_chestplate", 1],
   ["minecraft:leather_leggings", 1],
   ["minecraft:leather_boots", 1],
-  ["minecraft:stone_sword", 1],
-  ["minecraft:stone_pickaxe", 1],
+  ["minecraft:iron_sword", 1],
+  ["minecraft:iron_pickaxe", 1],
   ["minecraft:torch", 16],
   ["minecraft:bread", 16],
   ["minecraft:bed", 1],

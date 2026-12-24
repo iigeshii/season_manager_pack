@@ -699,21 +699,36 @@ function closeRoom() {
   resetRoom();
 }
 
+// Each step on its own (2026-12-24: after a temple deploy the room stayed stuck: the button did nothing and the chests
+// stayed empty, because a reset that throws is tried again every loop and nothing else runs). A failing step is
+// logged once per reset and skipped; the room still opens.
+function resetStep(name, step) {
+  try {
+    step();
+  } catch (e) {
+    console.warn(`[Gallery] reset step ${name} failed: ${e}`);
+  }
+}
+
 function resetRoom() {
   players.clear();
   solo = false;
   testContest = false;
-  clearTargets();
-  closeGate();
-  restockChests();
-  clearSigns();
+  resetStep("targets", clearTargets);
+  resetStep("gate", closeGate);
+  resetStep("chests", restockChests);
+  resetStep("signs", clearSigns);
   shownStandings = "";
-  clocks.forget();
-  drawClocks(G.round_seconds);
-  const dimension = overworld();
-  for (const entity of dimension.getEntities({ location: room.min, volume: { x: room.max.x - room.min.x + 1, y: room.max.y - room.min.y + 1, z: room.max.z - room.min.z + 1 } })) {
-    if ((entity.typeId === "minecraft:item" || entity.typeId === "minecraft:arrow") && inWorldBox(entity.location, room)) entity.remove();
-  }
+  resetStep("clocks", () => {
+    clocks.forget();
+    drawClocks(G.round_seconds);
+  });
+  resetStep("items", () => {
+    const dimension = overworld();
+    for (const entity of dimension.getEntities({ location: room.min, volume: { x: room.max.x - room.min.x + 1, y: room.max.y - room.min.y + 1, z: room.max.z - room.min.z + 1 } })) {
+      if ((entity.typeId === "minecraft:item" || entity.typeId === "minecraft:arrow") && inWorldBox(entity.location, room)) entity.remove();
+    }
+  });
   phase = "idle";
   needsReset = false;
 }
