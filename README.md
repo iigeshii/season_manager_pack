@@ -2605,6 +2605,70 @@ hall with 10 chests on its side walls; then a passage and a round arena
 /scriptevent season:arena fill [players]   re-rolls the armory (default 4 players, up to 9; not during a round)
 ```
 
+#### The Long Climb (Ascent, the lime gate)
+
+The temple's sixth game room, the parkour room, under the north-east
+quarter below the Watching Eye (build 52): a temple shaft 25 × 23 and 45
+high over a pool. It can be played solo.
+
+- **Getting in.** Step into the lime gate in the Hall of Gates to go to
+  the Long Climb's lock. The lock's own gate takes you back. While a
+  round is on, the hall gate sends nobody.
+- **Starting.** Press the button in the lock. Everyone standing in the
+  lock plays.
+  - **2 or more:** a contest starts at once.
+  - **Just you:** a form asks first: it's a solo round against the
+    clock.
+
+  The bars open and the players walk onto the start landing. Once
+  everyone is there, the bars close and a 3-2-1 count runs. Anyone not
+  on the landing within 30 seconds is out of the round.
+- **The course.** One shared climb in 3 sections, ledge to ledge: the
+  start landing, the south balcony, the north balcony, then the summit
+  under the eye. Each section has a choice of routes, each with its own
+  obstacle (pillar steps, hanging stones, a wall run; a bridge, floating
+  slabs, column ladders; an amethyst stair, a gauntlet). Pick any.
+  - **Checkpoints:** a ledge you stand on is your checkpoint. Fall (into
+    the pool, or more than 3 blocks below where you last stood) and
+    you're sent back to it before you land.
+  - **Hitting is allowed:** a punch can knock someone off. Damage from
+    hits, arrows and short drops is healed back at once.
+- **Traps, new every round:**
+  - **Crumbling pads** (hidden): stand on one and it cracks, drops away,
+    and comes back a few seconds later.
+  - **Icy pads:** some pads are packed ice for the round.
+  - **Moving pads:** some pads slide a block sideways and back,
+    carrying whoever stands on them.
+  - **Launchers:** some pads before a ladder are slime; step on one and
+    it throws you to the top of the ladder.
+  - **Every 7-12 seconds, one of:** arrows from the slits in the walls
+    at the climbers nearby (a click warns first), a gust that shoves
+    every climber sideways, or a few seconds of darkness. Climbers
+    standing on a ledge are left alone.
+- **The end.**
+  - **Contest:** no time limit: first to the summit wins; places go by
+    finish order. When only one climber is left, they get 60 seconds to
+    reach the top. Anyone still climbing is placed by the ledge they
+    reached, then by how high they got. 1st earns 3 slivers, 2nd 2,
+    everyone else 1.
+  - **Solo:** 3 minutes. The summit earns 3 slivers, the north balcony
+    2, the south balcony 1.
+
+  The action bar shows your section and the time. Results show for 30
+  seconds, then everyone in the shaft goes back to the hall and every
+  pad is put back as built.
+- **After a reload** every pad is put back before the button works, and
+  anyone in the shaft is sent to the hall.
+
+**Commands:**
+
+```
+/scriptevent season:climb                          status: phase, this round's traps, each player's ledge and falls
+/scriptevent season:climb test on|off              test mode: alone, you can pick a test contest
+/scriptevent season:climb reset                    stops any round (no slivers) and resets the room
+/scriptevent season:climb trap arrows|gust|darkness   sets off that trap now, during a round
+```
+
 Not built yet (every game room): the one-game-per-23-hours limit.
 
 ### Village seals

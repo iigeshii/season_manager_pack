@@ -28,6 +28,7 @@ import "./temple/floor.js";
 import "./temple/eye.js";
 import "./temple/path.js";
 import "./temple/arena.js";
+import "./temple/climb.js";
 
 // ─────────────────────────────────────────────
 //  MESSAGES

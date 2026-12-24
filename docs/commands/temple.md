@@ -24,4 +24,8 @@
 | `/scriptevent season:arena next` | During a round: ends the current wave (its mobs are removed) or the break, to get to the later waves quickly. |
 | `/scriptevent season:arena fill [players]` | Not during a round. Empties the Proving Ground's armory and fills it again with freshly rolled gear for that many players (default 4, up to 9), and re-labels the chests. |
 | `/scriptevent season:eye show open` | Sets the eye to `open` (strips lit), `half` or `shut` when no round is on, to check it in game. It shuts again at the next reset. |
+| `/scriptevent season:climb` | Long Climb status: phase (solo or contest), this round's traps (crumbling, icy, moving pads and launchers, timed traps so far), and each player's ledge and falls. |
+| `/scriptevent season:climb test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay slivers as usual. Saved with the world. `test off` turns it off. |
+| `/scriptevent season:climb reset` | Stops any Long Climb round at once (no slivers), sends everyone in the shaft back to the hall and puts every pad back. |
+| `/scriptevent season:climb trap arrows` | During a round: sets off a trap now (`arrows`, `gust` or `darkness`) at the climbers off the ledges, to check it in game. |
 | `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks and how much XP the Overseer is holding for you. |
