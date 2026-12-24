@@ -9,14 +9,16 @@ import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments,
 //  TEMPLE OF THE OVERSEER: THE IRIS RUN (Speed, the orange gate)
 //  Room seven, the boat race. Rules from the fabricator's concept.md and
 //  script-todo.md (decided with the user, 2026-12-23: "the boat race..
-//  maybe on a big eye course", the course cut through the pupil, a water
-//  section, bumping allowed); every place is a hook (hooks.js, build 60).
+//  maybe on a big eye course", the course cut through the pupil, bumping
+//  allowed; all ice since the first ride: the pupil's pool of water made
+//  riders get out to get back on the ice); every place is a hook (hooks.js).
 //  The orange gate was the Overseer's Lock's (Wit), which waits for another.
 //
 //  The display. Over the hall's orange gate, a ledge laid in packed ice
 //  (hooks: hall.gates.race.display_boat). Structures don't carry entities,
 //  so the pack puts a boat there, and a check every 30 s (and on load) puts
-//  it back if it's gone and removes any extra.
+//  it back if it's gone and removes any extra display boat, wherever it is
+//  (only while the ledge's ice is there, so none fall).
 //
 //  Gates. Stepping into the hall's orange gate sends a player to the lock;
 //  the lock's return gate sends them back. While a round is on, the hall
@@ -26,13 +28,17 @@ import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments,
 //  2 or more: a contest starts at once. Exactly 1: a solo form first (in
 //  test mode it also offers Contest (test)). The bars open and the players
 //  walk down the passage onto the start grid; once all are there (or after
-//  30 s, when anyone not there is out) the bars close, each player is put on
-//  a grid spot (9 spots behind the line, front row first) and a 3-2-1 count
-//  runs (anyone who wanders off their spot is put back). On "Go" the pack
-//  puts every player in a boat on their spot, facing down the course.
+//  30 s, when anyone not there is out) the bars close and each player is
+//  put in a boat on a grid spot (9 spots behind the line, front row first),
+//  facing down the course. Then a 3-2-1 count (user, 2026-12-23: "put you
+//  in a boat, then count down 3 2 1, before letting you move"): gates of
+//  orange glass stand across the course just ahead of the front row and
+//  just behind the back row ("a starting gate.. and a gate behind the
+//  player too.. then they disappear on the start of the race"). "Go"
+//  takes them away.
 //
 //  The course. A figure eight of packed ice in an eye-shaped hall; the loops
-//  cross at the pupil, a pool of water (slow) ringed by blue ice (fast).
+//  cross at the pupil, an open round of blue ice in an iris of blue ice.
 //  Off the course everything stands a block high, so a boat can't leave it.
 //  Progress is counted along the hooks' centre line, a step at a time in
 //  the race direction (a player is matched only to the points just ahead of
@@ -42,11 +48,20 @@ import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments,
 //
 //  Boats (user: bumping allowed). Boats bump each other. A player out of
 //  their boat for a second (they crouched out, or it broke) is put back in
-//  a new boat at their last point on the course, facing on (never in the
-//  pool: just past it). A boat stuck at the pool's edge is given a push up
-//  and on (boats don't climb, and the pool's edge is a lip). Boat items and
+//  a new boat at their last point on the course, facing on. Boat items and
 //  boats left empty are cleared. Players can't hurt each other (Resistance V,
 //  Weakness).
+//
+//  Throwers (user, 2026-12-23: "about 12 throwers", "just regular snow
+//  golems, and the new mob that throws ice balls.. they can move and go on
+//  the course too.. that's fine.. it's obstacles"). When the count starts,
+//  snow golems and Frostbites (alternately) stand on the hooks' 12 thrower
+//  spots on the white infield; vanilla does the rest (golems throw
+//  snowballs at the Frostbites, Frostbites throw ice balls at the racers;
+//  Resistance V keeps the racers from harm, the knockback stays). Every
+//  10 s the pack tops them back up to 12, on the spots furthest from any
+//  racer; the round's end removes them, and the reset clears the golems'
+//  snow trails off the hall's floor.
 //
 //  Contest. Places by finish order; a finisher waits in the passage by the
 //  bars. Once the first player is in, the rest have FINISH_WINDOW_SECONDS to
@@ -86,7 +101,10 @@ const GATE_MESSAGE_TICKS = 60;
 const TEST_MODE = "season:race_test";
 const AIR = "minecraft:air";
 const BARS = "minecraft:iron_bars";
-const BOAT = "minecraft:boat";
+const BOAT = "minecraft:boat"; // the display over the gate
+// Racers ride chest boats: one seat, so no mob rides along (user, 2026-12-23: "fix the mob joining the boat by
+// using a chest boat").
+const RACE_BOAT = "minecraft:chest_boat";
 const BOAT_TAG = "season:race_boat";
 const DISPLAY_TAG = "season:race_display";
 const DISPLAY_TICKS = 600; // 30 s
@@ -95,12 +113,13 @@ const SOLO_MARKS = [150, 110, 80]; // seconds: finish within these for 1, 2, 3 f
 const FINISH_WINDOW_SECONDS = 30; // contest: the rest's time once the first player is in
 const ROUND_MAX_SECONDS = 300; // contest: never longer than this
 const RESEAT_TICKS = 20; // out of a boat this long: back in one
-const STUCK_TICKS = 30; // barely moving at the pool's edge this long: a push
-const PUSH = { on: 0.45, up: 0.35 };
 const MATCH_AHEAD = 12; // centre-line points searched ahead of the last one (about 24 blocks)
 const MATCH_BEHIND = 3;
 const MATCH_REACH = 7; // blocks from the centre line: still on the course
-const HOLD_REACH = 0.6; // countdown: further off the spot than this goes back
+const THROWER_TAG = "season:race_thrower";
+const THROWER_KINDS = ["minecraft:snow_golem", "minecraft:frostbite"]; // alternate round the spots
+const THROWER_TOPUP_TICKS = 200; // 10 s
+const START_GATE = "minecraft:orange_stained_glass"; // across the course, ahead of and behind the grid, for the count
 
 // ── Places (world) ──────────────────────────
 
@@ -114,11 +133,25 @@ const startZone = frameBox(R.start_zone);
 const passage = frameBox(R.passage);
 const bars = R.game_gate_bars.map(frameBlock);
 const hallBox = frameBox(R.hall);
-const course = { min: { ...hallBox.min, y: hallBox.min.y - 1 }, max: hallBox.max }; // the pool's water is a layer down
+const course = hallBox;
 const GRID = R.start_grid.map(frameStand);
+const THROWERS = R.throwers.map(frameStand);
+// The start gates: across the course two blocks ahead of the front row and two behind the back row (the course
+// runs +x over the line; a boat is 1.4 long, so each leaves about 0.8 of a block). Each spans the grid's width and
+// well past it (the course curves behind the grid); only course cells (air over ice) take glass.
+const START_GATE_CELLS = (() => {
+  const xs = R.start_grid.map((g) => g[0]);
+  const zs = R.start_grid.map((g) => g[2]);
+  const y = R.start_grid[0][1];
+  const cells = [];
+  for (const x of [Math.max(...xs) + 2, Math.min(...xs) - 2]) {
+    for (let z = Math.min(...zs) - 12; z <= Math.max(...zs) + 12; z++) cells.push(frameBlock([x, y, z]));
+  }
+  return cells;
+})();
+const ICE = new Set(["minecraft:packed_ice", "minecraft:blue_ice"]);
 const LINE = R.centreline.map(frameStand);
 const N = LINE.length;
-const pupil = { ...frameStand(R.pupil.centre), r: R.pupil.radius };
 const DISPLAY = frameStand(HALL_GATE.display_boat);
 
 function boxAround(blocks) {
@@ -146,7 +179,6 @@ const START_YAW = (() => {
   return yawOf(step.x, step.z);
 })();
 const flat2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
-const inPool = (location, slack = 0) => flat2(location, pupil) <= (pupil.r + slack) ** 2;
 // The direction of the course at centre-line point i.
 function headingAt(i) {
   const a = LINE[(i - 1 + N) % N];
@@ -170,7 +202,7 @@ let solo = false;
 let testContest = false;
 let laps = R.laps ?? 3;
 let lastSecondShown = -1;
-// id → { name, spot, idx, progress, finishedAt, offSince, slowSince, reseats, place }
+// id → { name, spot, idx, progress, finishedAt, offSince, reseats, place }
 const players = new Map();
 let round; // { start, firstIn }
 let asking;
@@ -205,6 +237,66 @@ const lapOf = (entry) => Math.min(laps, Math.max(1, Math.floor(entry.progress / 
 
 // ── Blocks and entities ─────────────────────
 
+// ── Throwers ────────────────────────────────
+
+let throwerWarned = false;
+
+// Each kind back up to its share of the spots, on that kind's spots furthest from any racer.
+function topUpThrowers() {
+  const alive = entitiesInRoom({ tags: [THROWER_TAG] });
+  const racers = participants().map(({ player }) => player.location);
+  const clearance = (spot) => Math.min(Infinity, ...racers.map((r) => flat2(r, spot)));
+  THROWER_KINDS.forEach((type, k) => {
+    const spots = THROWERS.filter((_, i) => i % THROWER_KINDS.length === k).sort((a, b) => clearance(b) - clearance(a));
+    const missing = spots.length - alive.filter((e) => e.typeId === type).length;
+    for (const spot of spots.slice(0, Math.max(0, missing))) {
+      try {
+        overworld().spawnEntity(type, spot).addTag(THROWER_TAG);
+      } catch (e) {
+        if (!throwerWarned) console.warn(`[Iris Run] couldn't spawn ${type}: ${e}`);
+        throwerWarned = true;
+      }
+    }
+  });
+}
+
+// Wherever they've wandered (loaded chunks).
+function removeThrowers() {
+  for (const e of overworld().getEntities({ tags: [THROWER_TAG] })) {
+    try {
+      e.remove();
+    } catch {
+      // already gone
+    }
+  }
+}
+
+// The snow golems' trails, off the course and the infield.
+function clearSnow() {
+  const { min, max } = hallBox;
+  for (const y of [min.y, min.y + 1]) {
+    try {
+      overworld().runCommand(`fill ${min.x} ${y} ${min.z} ${max.x} ${y} ${max.z} air replace snow_layer`);
+    } catch {
+      // chunk not loaded
+    }
+  }
+}
+
+// Only course air (over ice) turns to glass, and only that glass back to air.
+function setStartGate(up) {
+  for (const b of START_GATE_CELLS) {
+    try {
+      const block = overworld().getBlock(b);
+      if (!block) continue;
+      if (up && block.typeId === AIR && ICE.has(overworld().getBlock({ x: b.x, y: b.y - 1, z: b.z })?.typeId)) block.setType(START_GATE);
+      else if (!up && block.typeId === START_GATE) block.setType(AIR);
+    } catch {
+      // chunk not loaded
+    }
+  }
+}
+
 function setBars(open) {
   for (const b of bars) {
     try {
@@ -230,7 +322,7 @@ function entitiesInRoom(options) {
 function riddenBoat(player) {
   try {
     const on = player.getComponent("minecraft:riding")?.entityRidingOn;
-    return on?.isValid() && on.typeId === BOAT ? on : undefined;
+    return on?.isValid() && on.typeId === RACE_BOAT ? on : undefined;
   } catch {
     return undefined;
   }
@@ -247,7 +339,7 @@ function riders(boat) {
 // Every boat in the room (ours, or placed or dropped somehow) and every
 // dropped item: gone. With `keepRidden`, boats with a racer in them stay.
 function clearBoats(keepRidden = false) {
-  for (const boat of entitiesInRoom({ type: BOAT })) {
+  for (const boat of [RACE_BOAT, BOAT].flatMap((type) => entitiesInRoom({ type }))) {
     if (keepRidden && riders(boat).some((r) => players.has(r.id))) continue;
     try {
       boat.remove();
@@ -270,7 +362,7 @@ function stripBoatItems(player) {
   if (!container) return;
   for (let slot = 0; slot < container.size; slot++) {
     const item = container.getItem(slot);
-    if (item && item.typeId.endsWith("_boat")) container.setItem(slot);
+    if (item && (item.typeId.endsWith("_boat") || item.typeId === "minecraft:chest")) container.setItem(slot); // a broken chest boat drops both
   }
 }
 
@@ -279,7 +371,7 @@ function seat(player, spot, yaw) {
   const old = riddenBoat(player);
   if (old) return true;
   player.teleport(spot, { dimension: overworld(), rotation: { x: 0, y: yaw } });
-  const boat = overworld().spawnEntity(BOAT, { x: spot.x, y: spot.y + 0.1, z: spot.z });
+  const boat = overworld().spawnEntity(RACE_BOAT, { x: spot.x, y: spot.y + 0.1, z: spot.z });
   boat.addTag(BOAT_TAG);
   boat.setRotation({ x: 0, y: yaw });
   const ok = boat.getComponent("minecraft:rideable")?.addRider(player) ?? false;
@@ -287,20 +379,21 @@ function seat(player, spot, yaw) {
   return ok;
 }
 
-// Where a player goes back into a boat: their last point on the course, or
-// just past the pool if that's in it.
-function reseatPoint(idx) {
-  let i = idx;
-  for (let k = 0; k < N && inPool(LINE[i], 1.5); k++) i = (i + 1) % N;
-  return i;
-}
-
 // ── The display boat over the orange gate ───
 
 function tendDisplay() {
   try {
-    const found = overworld().getEntities({ type: BOAT, tags: [DISPLAY_TAG], location: DISPLAY, maxDistance: 2 });
+    // Every display boat loaded, nearest the ledge first: keep that one, remove the rest (e.g. the ones that fell
+    // to the floor when the pack ran before the ledge was built).
+    const away = (e) => flat2(e.location, DISPLAY) + (e.location.y - DISPLAY.y) ** 2;
+    const found = overworld().getEntities({ type: BOAT, tags: [DISPLAY_TAG] }).sort((a, b) => away(a) - away(b));
     for (const extra of found.slice(1)) extra.remove();
+    // No ledge under the spot (structure not loaded yet): spawn nothing, or it falls.
+    const under = overworld().getBlock({ x: DISPLAY.x, y: DISPLAY.y - 1, z: DISPLAY.z });
+    if (under?.typeId !== "minecraft:packed_ice") {
+      for (const boat of found.slice(0, 1)) boat.remove();
+      return;
+    }
     let boat = found[0];
     if (!boat) {
       boat = overworld().spawnEntity(BOAT, { x: DISPLAY.x, y: DISPLAY.y + 0.1, z: DISPLAY.z });
@@ -315,6 +408,9 @@ function tendDisplay() {
 
 system.runTimeout(tendDisplay, 100);
 runTicking(tendDisplay, DISPLAY_TICKS);
+runTicking(() => {
+  if (phase === "idle") removeThrowers(); // left over (e.g. the pack reloaded mid-round)
+}, DISPLAY_TICKS);
 
 // ── Starting ────────────────────────────────
 
@@ -378,7 +474,7 @@ function begin(list, isSolo, isTestContest = false) {
   testContest = isTestContest;
   players.clear();
   for (const player of list) {
-    players.set(player.id, { name: player.name, spot: 0, idx: 0, progress: 0, finishedAt: undefined, offSince: undefined, slowSince: undefined, reseats: 0, place: 1 });
+    players.set(player.id, { name: player.name, spot: 0, idx: 0, progress: 0, finishedAt: undefined, offSince: undefined, reseats: 0, place: 1 });
   }
   round = undefined;
   clearBoats();
@@ -436,8 +532,10 @@ function tendWalkIn() {
     const [idx] = nearest(GRID[i], 0);
     entry.idx = idx;
     entry.progress = idx > N / 2 ? idx - N : idx; // behind the line: a little under 0
-    player.teleport(GRID[i], { dimension: overworld(), rotation: { x: 0, y: START_YAW } });
+    seat(player, GRID[i], START_YAW); // tried again every tick of the count if it didn't take
   });
+  setStartGate(true);
+  topUpThrowers();
   phase = "countdown";
   phaseEnds = now() + COUNTDOWN_SECONDS * 20;
   lastSecondShown = -1;
@@ -445,8 +543,9 @@ function tendWalkIn() {
 
 function beginRound() {
   const tick = now();
+  setStartGate(false);
   for (const { player, entry } of participants()) {
-    if (!seat(player, GRID[entry.spot], START_YAW)) entry.offSince = tick - RESEAT_TICKS; // try again at once
+    if (!riddenBoat(player) && !seat(player, GRID[entry.spot], START_YAW)) entry.offSince = tick - RESEAT_TICKS; // try again at once
   }
   round = { start: tick, firstIn: undefined };
   phase = "round";
@@ -461,12 +560,9 @@ function beginRound() {
 function follow(player, entry, tick) {
   const boat = riddenBoat(player);
   if (!boat) {
-    entry.slowSince = undefined;
     if (entry.offSince === undefined) entry.offSince = tick;
     if (tick - entry.offSince < RESEAT_TICKS) return;
-    const i = reseatPoint(entry.idx);
-    entry.progress += ((i - entry.idx + N) % N);
-    entry.idx = i;
+    const i = entry.idx;
     if (seat(player, LINE[i], headingAt(i))) {
       entry.offSince = undefined;
       entry.reseats++;
@@ -482,21 +578,6 @@ function follow(player, entry, tick) {
     entry.progress += delta;
     entry.idx = i;
   }
-  // Stuck at the pool's edge: a push up and on.
-  const v = boat.getVelocity();
-  const slow = v.x * v.x + v.z * v.z < 0.0025;
-  if (slow && inPool(boat.location, 2)) {
-    if (entry.slowSince === undefined) entry.slowSince = tick;
-    else if (tick - entry.slowSince >= STUCK_TICKS) {
-      const yaw = (headingAt(entry.idx) * Math.PI) / 180;
-      try {
-        boat.applyImpulse({ x: -Math.sin(yaw) * PUSH.on, y: PUSH.up, z: Math.cos(yaw) * PUSH.on });
-      } catch {
-        // can't push this one
-      }
-      entry.slowSince = undefined;
-    }
-  } else entry.slowSince = undefined;
   if (entry.progress >= laps * N) finish(player, entry, tick);
 }
 
@@ -526,6 +607,7 @@ function stepRound() {
   else if (round.firstIn !== undefined && tick - round.firstIn >= FINISH_WINDOW_SECONDS * 20) endRound();
   if (phase === "round" && tick % 20 === 0) clearBoats(true); // empty boats and dropped items
   if (phase !== "round") return;
+  if (tick % THROWER_TOPUP_TICKS === 0) topUpThrowers();
   if (tick % 4 === 0) showProgress(tick);
 }
 
@@ -599,6 +681,7 @@ function endRound() {
     tell(`§6The Iris Run: final standings:\n${lines.join("\n")}`);
   }
   clearBoats(); // everyone out of the boats, onto the ice
+  removeThrowers();
   round = { ...round, ended: tick };
   phase = "results";
   phaseEnds = tick + RESULTS_SECONDS * 20;
@@ -626,7 +709,10 @@ function resetRoom() {
     if (inTemple(player) && inWorldBox(player.location, gateway)) sendToLock(player);
   }
   setBars(false);
+  setStartGate(false);
   clearBoats();
+  removeThrowers();
+  clearSnow();
   phase = "idle";
   needsReset = false;
 }
@@ -694,7 +780,7 @@ function perPlayer(player) {
     if (!riddenBoat(player)) sendToLock(player); // not in this round
   } else if (phase === "countdown") {
     const spot = GRID[entry.spot];
-    if (flat2(player.location, spot) > HOLD_REACH * HOLD_REACH) player.teleport(spot, { dimension: overworld(), rotation: { x: 0, y: START_YAW } });
+    if (!riddenBoat(player)) seat(player, spot, START_YAW); // crouched out, or the first seat didn't take
   } else if (phase === "round" && entry.finishedAt !== undefined && !solo && !inWorldBox(player.location, passage)) {
     sendToPassage(player); // finishers watch from the passage, off the course
   }

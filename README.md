@@ -2120,8 +2120,10 @@ set on the seal portal's pedestals.
 When they're out of the building again — walked out the door, died and
 respawned elsewhere, or logged in outside — it all goes back into the
 same slots. On the grounds outside the building they keep their gear
-(in adventure). Checked 4 times a second. Chat says when the Overseer
-takes and returns gear.
+(in adventure). Checked 4 times a second. Chat says it once each way,
+for gear and XP together: "Your gear and XP are held by the Overseer
+until you leave the Temple." going in, "The Overseer returns your gear
+and XP." coming out.
 
 - Items are moved whole, so enchantments, names, durability and
   shulker/bundle contents are kept.
@@ -2731,20 +2733,29 @@ game waits for another gate. It can be played solo.
     clock.
 
   The bars open and the players walk down onto the start grid. Once
-  everyone is there, the bars close, each player is put on a grid spot
-  and a 3-2-1 count runs. On "Go" everyone is put in a boat. Anyone not
-  on the grid within 30 seconds is out of the round.
+  everyone is there, the bars close and each player is put in a chest
+  boat on a grid spot (one seat, so no mob can ride along). A 3-2-1
+  count runs between two orange glass gates, one across the course ahead
+  of the grid and one behind it; on "Go" both
+  vanish.
+  Anyone not on the grid within 30 seconds is out of the round.
 - **The course.** A figure eight of packed ice, 9 wide, in an eye-shaped
-  hall: the two loops cross at the pupil, a pool of water (slow) ringed
-  by blue ice (fast). Off the course everything stands a block high, so a
-  boat can't leave it. 3 laps of about 330 blocks.
+  hall: the two loops cross at the pupil, an open round of blue ice in
+  an iris of blue ice (fast). It's ice all the way round. Off the course
+  everything stands a block high, so a boat can't leave it. 3 laps of
+  about 330 blocks.
   - **Laps** are counted along the course in order, so cutting across
     on foot counts for nothing.
   - **Bumping is allowed;** players can't hurt each other.
+  - **Throwers:** 12 mobs on the white infield, snow golems and
+    Frostbites, from the count on. They act as vanilla mobs (snowballs,
+    ice balls) and can wander onto the course. Racers take no damage, only
+    knockback. Every 10 s the pack tops them back up to 12; they're
+    removed when the round ends, and the golems' snow trails when the room
+    resets.
   - **Out of your boat** for a second (crouched out, or it broke): you're
     put back in a new one at your last point on the course. Stuck? Crouch
     to get out.
-  - A boat stuck at the pool's edge gets a push up and on.
 - **The end.**
   - **Contest:** first home wins; places go by finish order. Finishers
     wait in the passage by the bars. Once the first player is home, the

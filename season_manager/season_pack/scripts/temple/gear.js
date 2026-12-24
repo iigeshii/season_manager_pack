@@ -169,7 +169,7 @@ function store(player) {
   });
 
   player.setDynamicProperty(STORED, true);
-  player.sendMessage("§5The Overseer keeps your gear while you are inside the Temple. It comes back when you step out.");
+  return true;
 }
 
 function giveBack(player) {
@@ -179,7 +179,7 @@ function giveBack(player) {
     player.setDynamicProperty(STORED, undefined);
     console.warn(`[Temple] no gear vault found for ${player.name}.`);
     player.sendMessage("§cThe Overseer couldn't find your stored gear. Tell an admin.");
-    return;
+    return "missing";
   }
   const vault = containerOf(vaultEntity);
   const inventory = containerOf(player);
@@ -220,7 +220,7 @@ function giveBack(player) {
   if (itemCount(vault) === 0) vaultEntity.remove();
   else console.warn(`[Temple] ${player.name}'s gear vault still holds items after returning them.`);
   player.setDynamicProperty(STORED, undefined);
-  player.sendMessage("§5The Overseer returns your gear.");
+  return true;
 }
 
 // ── XP ──────────────────────────────────────
@@ -234,11 +234,8 @@ function clearXp(player) {
 function storeXp(player) {
   const total = player.getTotalXp();
   player.setDynamicProperty(STORED_XP, total);
-  if (total > 0) {
-    const level = player.level;
-    clearXp(player);
-    player.sendMessage(`§5The Overseer keeps your experience (level ${level}) while you are inside. XP earned in the Temple is not yours to keep.`);
-  }
+  if (total > 0) clearXp(player);
+  return true;
 }
 
 function giveBackXp(player) {
@@ -246,7 +243,7 @@ function giveBackXp(player) {
   clearXp(player);
   if (total > 0) player.addExperience(total);
   player.setDynamicProperty(STORED_XP, undefined);
-  if (total > 0) player.sendMessage(`§5The Overseer returns your experience (level ${player.level}).`);
+  return true;
 }
 
 // ── Sweep ───────────────────────────────────
@@ -257,11 +254,19 @@ runTicking(() => {
     try {
       if (anyRule(holdRules, player)) continue;
       const inside = isInsideTemple(player);
-      if (inside && !isStored(player) && !isOperator(player)) store(player);
-      else if (!inside && isStored(player)) giveBack(player);
+      // One message each way (user, 2026-12-23), whichever of gear and XP moved this sweep.
+      let held = false;
+      let gearBack;
+      let xpBack = false;
+      if (inside && !isStored(player) && !isOperator(player)) held = store(player) === true;
+      else if (!inside && isStored(player)) gearBack = giveBack(player);
       const xpStored = player.getDynamicProperty(STORED_XP) !== undefined;
-      if (inside && !xpStored && !isOperator(player)) storeXp(player);
-      else if (!inside && xpStored) giveBackXp(player);
+      if (inside && !xpStored && !isOperator(player)) held = storeXp(player) || held;
+      else if (!inside && xpStored) xpBack = giveBackXp(player);
+      if (held) player.sendMessage("§5Your gear and XP are held by the Overseer until you leave the Temple.");
+      if (gearBack === true || xpBack) {
+        player.sendMessage(gearBack === "missing" ? "§5The Overseer returns your XP." : "§5The Overseer returns your gear and XP.");
+      }
       if (inside && !anyRule(noFeedRules, player)) player.addEffect("saturation", FED_TICKS, { amplifier: 0, showParticles: false });
       enforceGameMode(player);
     } catch (e) {
