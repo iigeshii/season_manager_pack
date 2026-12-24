@@ -2747,19 +2747,6 @@ game waits for another gate. It can be played solo.
   - **Laps** are counted along the course in order, so cutting across
     on foot counts for nothing.
   - **Bumping is allowed;** players can't hurt each other.
-  - **Throwers:** 24 mobs, each sitting in its own boat on the white
-    infield facing the course, from the count on: 12 Frostbites round the
-    outside of the course, 12 snow golems inside the loops. Frostbites
-    carry a name ("Frostbite"), so they don't despawn when no one is
-    near. They stay put but turn and
-    throw. Every Frostbite holds a stack of 16 ice balls, refilled every
-    10 s (only about one in four spawns with any). Snow golems only
-    target monsters, so the pack has each golem throw a snowball at the
-    nearest racer within 12 blocks once a second (aimed ahead of the
-    boat, not through walls). Nothing harms the throwers. Racers take no
-    damage, only knockback. Every 10 s the pack tops them back up to 24
-    (a thrower whose boat broke gets a new one); they and their boats are
-    removed when the round ends.
   - **Out of your boat** for a second (crouched out, or it broke): you're
     put back in a new one at your last point on the course. Stuck? Crouch
     to get out.
@@ -2782,7 +2769,7 @@ game waits for another gate. It can be played solo.
 **Commands:**
 
 ```
-/scriptevent season:race                 status: phase, laps, throwers alive, each racer's place and progress
+/scriptevent season:race                 status: phase, laps, each racer's place and progress
 /scriptevent season:race test on|off     test mode: alone, you can pick a test contest
 /scriptevent season:race reset           stops any round (no fragments) and resets the room
 /scriptevent season:race laps <1-9>      laps a round until the next reload (not during a round)

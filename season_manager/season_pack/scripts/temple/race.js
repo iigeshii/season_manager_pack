@@ -3,7 +3,6 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { spawnTempleMob } from "./mobs.js";
 import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
@@ -53,22 +52,10 @@ import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments,
 //  boats left empty are cleared. Players can't hurt each other (Resistance V,
 //  Weakness).
 //
-//  Throwers (user, 2026-12-23: "about 12 throwers", doubled to 24 on
-//  2026-12-24: "lets double the quantity of them", "just regular snow
-//  golems, and the new mob that throws ice balls.. they can move and go on
-//  the course too.. that's fine.. it's obstacles"; then, 2026-12-24: "keep
-//  these mobs in place by putting them in their own boats all around the
-//  outside of the course", and "frostbites on the outside, and snow golems
-//  on the inside"). When the count starts, Frostbites sit in boats on the
-//  hooks' outside spots and snow golems on the inside ones (the white
-//  infield inside the loops), facing the course. Frostbites are named, so
-//  they don't despawn away from players. Frostbites hold ice
-//  balls and throw them at the racers; golems throw snowballs (at the
-//  Frostbites by themselves, at the racers by the pack). Resistance V
-//  keeps the racers from harm, the knockback stays. Every 10 s the pack
-//  tops them back up, a thrower whose boat broke replaced in a new one;
-//  the round's end removes them and their boats, and the reset clears
-//  any snow trails off the hall's floor.
+//  No throwers. Snow golems and Frostbites throwing snowballs and ice
+//  balls from the infield were tried (2026-12-23 and 24) and taken out
+//  (user: "remove all the mobs.. it's annoying.. it was fine without
+//  them").
 //
 //  Contest. Places by finish order; a finisher waits in the passage by the
 //  bars. Once the first player is in, the rest have FINISH_WINDOW_SECONDS to
@@ -128,15 +115,6 @@ const RESEAT_TICKS = 20; // out of a boat this long: back in one
 const MATCH_AHEAD = 12; // centre-line points searched ahead of the last one (about 24 blocks)
 const MATCH_BEHIND = 3;
 const MATCH_REACH = 7; // blocks from the centre line: still on the course
-const THROWER_TAG = "season:race_thrower"; // the mobs
-const THROWER_BOAT_TAG = "season:race_thrower_boat"; // their boats (user, 2026-12-24: "keep these mobs in place by
-// putting them in their own boats all around the outside of the course")
-const THROWER_STANDING_TAG = "season:race_thrower_standing"; // a mob no boat would take: left on its feet
-const THROWER_KINDS = ["minecraft:frostbite", "minecraft:snow_golem"]; // outside the course, inside the loops
-// A named mob never despawns. Frostbites are hostile: one far from every player (32+ blocks, at random; 128+ at once)
-// despawned, emptying its boat (user, 2026-12-24: "they are going out of loaded chunk range, so despawning").
-const FROSTBITE_NAME = "§bFrostbite";
-const THROWER_TOPUP_TICKS = 200; // 10 s
 const START_GATE = "minecraft:orange_stained_glass"; // across the course, ahead of and behind the grid, for the count
 
 // ── Places (world) ──────────────────────────
@@ -153,12 +131,6 @@ const bars = R.game_gate_bars.map(frameBlock);
 const hallBox = frameBox(R.hall);
 const course = hallBox;
 const GRID = R.start_grid.map(frameStand);
-// User, 2026-12-24: "frostbites on the outside, and snow golems on the inside".
-const THROWER_SPOTS = {
-  "minecraft:frostbite": R.throwers.outside.map(frameStand),
-  "minecraft:snow_golem": R.throwers.inside.map(frameStand),
-};
-const THROWERS = Object.values(THROWER_SPOTS).flat();
 // The start gates: across the course two blocks ahead of the front row and two behind the back row (the course
 // runs +x over the line; a boat is 1.4 long, so each leaves about 0.8 of a block). Each spans the grid's width and
 // well past it (the course curves behind the grid); only course cells (air over ice) take glass.
@@ -264,194 +236,6 @@ const lapsDone = (entry) => Math.min(laps, Math.max(0, Math.floor(entry.progress
 
 // ── Blocks and entities ─────────────────────
 
-// ── Throwers ────────────────────────────────
-
-const throwerFails = new Map(); // type → tick of the last warning
-const THROWER_WARN_TICKS = 1200;
-let unloadedWarned = false;
-
-// Frostbites throw ice balls only while they hold some (about one in four spawns with them), so every thrower
-// Frostbite gets a stack in its hand, refilled at each top-up (user, 2026-12-23: "spawn the frostbites with ice
-// balls").
-const ICE_BALLS = "minecraft:ice_ball";
-const ICE_BALL_STACK = 16;
-let armWarned = false;
-function arm(mob) {
-  if (mob.typeId !== "minecraft:frostbite") return;
-  try {
-    mob.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${ICE_BALLS} ${ICE_BALL_STACK}`);
-  } catch (e) {
-    if (!armWarned) console.warn(`[Iris Run] couldn't give a Frostbite ice balls: ${e}`);
-    armWarned = true;
-  }
-}
-
-// Nothing harms a thrower (a snow golem takes damage in a warm biome; Frostbites and golems fight each other), so the
-// 12 stay 12. Renewed with every top-up.
-function shield(mob) {
-  mob.addEffect("resistance", THROWER_TOPUP_TICKS + 40, { amplifier: 4, showParticles: false });
-  mob.addEffect("fire_resistance", THROWER_TOPUP_TICKS + 40, { amplifier: 0, showParticles: false });
-}
-
-// Each kind back up to its own spots (Frostbites outside the course, snow golems inside the loops), each thrower in
-// its own boat on a free spot (no thrower on it), the loaded spots furthest from any racer first. A thrower out of its boat (ice balls break boats) is
-// removed, and so is an empty thrower boat: the next top-up puts both back. A spot whose chunk isn't loaded is
-// skipped and tried again at the next top-up: with the temple's ticking area missing, only chunks near a player run
-// (the course's far side is over 100 blocks from the grid).
-function topUpThrowers() {
-  for (const boat of entitiesInRoom({ type: BOAT, tags: [THROWER_BOAT_TAG] })) {
-    if (riders(boat).length > 0) continue;
-    try {
-      boat.remove();
-    } catch {
-      // gone
-    }
-  }
-  const alive = [];
-  for (const mob of entitiesInRoom({ tags: [THROWER_TAG] })) {
-    try {
-      const seated = mob.getComponent("minecraft:riding")?.entityRidingOn?.hasTag(THROWER_BOAT_TAG);
-      if (!seated && !mob.hasTag(THROWER_STANDING_TAG)) {
-        mob.remove();
-        continue;
-      }
-      shield(mob);
-      arm(mob);
-      if (mob.typeId === "minecraft:frostbite" && !mob.nameTag) mob.nameTag = FROSTBITE_NAME;
-      alive.push(mob);
-    } catch {
-      // gone
-    }
-  }
-  const racers = participants().map(({ player }) => player.location);
-  const clearance = (spot) => Math.min(Infinity, ...racers.map((r) => flat2(r, spot)));
-  const loaded = (spot) => {
-    try {
-      return overworld().getBlock(spot) !== undefined;
-    } catch {
-      return false;
-    }
-  };
-  if (THROWERS.some((spot) => !loaded(spot)) && !unloadedWarned) {
-    console.warn(`[Iris Run] some thrower spots aren't loaded: check that /tickingarea list shows season_temple.`);
-    unloadedWarned = true;
-  }
-  const taken = alive.map((mob) => mob.location);
-  for (const type of THROWER_KINDS) {
-    const spots = THROWER_SPOTS[type];
-    const missing = spots.length - alive.filter((e) => e.typeId === type).length;
-    const free = spots.filter((spot) => loaded(spot) && !taken.some((at) => flat2(at, spot) < 2.25))
-      .sort((a, b) => clearance(b) - clearance(a));
-    for (const spot of free.slice(0, Math.max(0, missing))) placeThrower(type, spot);
-  }
-}
-
-// A boat on the spot, facing the course, and a thrower in it.
-function placeThrower(type, spot) {
-  let boat;
-  try {
-    const [i] = nearest(spot, 0);
-    const yaw = yawOf(LINE[i].x - spot.x, LINE[i].z - spot.z);
-    boat = overworld().spawnEntity(BOAT, spot);
-    boat.addTag(THROWER_BOAT_TAG);
-    boat.teleport(spot, { dimension: overworld(), rotation: { x: 0, y: boatYaw(yaw) } });
-    const mob = spawnTempleMob(type, spot); // the temple's no-mobs rule removes any mob spawned another way
-    mob.addTag(THROWER_TAG);
-    if (type === "minecraft:frostbite") mob.nameTag = FROSTBITE_NAME; // or it despawns away from players
-    shield(mob);
-    arm(mob);
-    if (!(boat.getComponent("minecraft:rideable")?.addRider(mob) ?? false)) {
-      mob.addTag(THROWER_STANDING_TAG); // no seat for it: it throws on foot
-      boat.remove();
-    }
-  } catch (e) {
-    try {
-      if (boat?.isValid() && riders(boat).length === 0) boat.remove();
-    } catch {
-      // gone
-    }
-    if (now() - (throwerFails.get(type) ?? -THROWER_WARN_TICKS) >= THROWER_WARN_TICKS) {
-      console.warn(`[Iris Run] couldn't place ${type} at ${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}: ${e}`);
-      throwerFails.set(type, now());
-    }
-  }
-}
-
-// Snow golems only target monsters, never players (user, 2026-12-23: "the ice golems don't throw at players?"), so
-// each thrower golem also throws a snowball at the nearest racer still racing within GOLEM_REACH, once a second (about
-// vanilla's pace), leading the boat and lifting for the drop, if nothing solid is in the way. No damage, knockback only.
-const GOLEM_REACH = 12;
-const SNOWBALL_SPEED = 1.5; // blocks a tick, as vanilla's throw
-const SNOWBALL_GRAVITY = 0.03;
-function golemsThrow() {
-  const targets = racing().map(({ player }) => player).filter((p) => p.isValid());
-  if (targets.length === 0) return;
-  for (const golem of entitiesInRoom({ type: "minecraft:snow_golem", tags: [THROWER_TAG] })) {
-    try {
-      const from = golem.getHeadLocation();
-      let best;
-      let bestD = GOLEM_REACH * GOLEM_REACH;
-      for (const p of targets) {
-        const h = p.getHeadLocation();
-        const d = (h.x - from.x) ** 2 + (h.y - from.y) ** 2 + (h.z - from.z) ** 2;
-        if (d < bestD) [best, bestD] = [p, d];
-      }
-      if (!best) continue;
-      const boat = riddenBoat(best);
-      const v0 = (boat ?? best).getVelocity();
-      const h = best.getHeadLocation();
-      const t = Math.sqrt(bestD) / SNOWBALL_SPEED; // ticks to get there
-      const aim = { x: h.x + v0.x * t, y: h.y - 0.4, z: h.z + v0.z * t };
-      const dx = aim.x - from.x, dy = aim.y - from.y, dz = aim.z - from.z;
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-      const hit = overworld().getBlockFromRay(from, { x: dx / d, y: dy / d, z: dz / d }, { maxDistance: d, includeLiquidBlocks: false, includePassableBlocks: false });
-      if (hit) continue; // a wall or the infield's edge in the way
-      const start = { x: from.x + (dx / d) * 0.8, y: from.y + (dy / d) * 0.8, z: from.z + (dz / d) * 0.8 };
-      const v = { x: (dx / d) * SNOWBALL_SPEED, y: (dy / d) * SNOWBALL_SPEED + (SNOWBALL_GRAVITY * t) / 2, z: (dz / d) * SNOWBALL_SPEED };
-      const ball = overworld().spawnEntity("minecraft:snowball", start);
-      const projectile = ball.getComponent("minecraft:projectile");
-      try {
-        if (projectile) projectile.owner = golem; // the hit counts as the golem's
-      } catch {
-        // read-only here: an ownerless snowball hits just the same
-      }
-      if (projectile?.shoot) projectile.shoot(v);
-      else ball.applyImpulse(v);
-      try {
-        overworld().playSound("mob.snowgolem.shoot", from);
-      } catch {
-        // no sound
-      }
-    } catch {
-      // the golem's chunk isn't running, or it's gone
-    }
-  }
-}
-
-// Wherever they've wandered (loaded chunks).
-function removeThrowers() {
-  const all = [THROWER_TAG, THROWER_BOAT_TAG].flatMap((tag) => overworld().getEntities({ tags: [tag] }));
-  for (const e of all) {
-    try {
-      e.remove();
-    } catch {
-      // already gone
-    }
-  }
-}
-
-// The snow golems' trails, off the course and the infield.
-function clearSnow() {
-  const { min, max } = hallBox;
-  for (const y of [min.y, min.y + 1]) {
-    try {
-      overworld().runCommand(`fill ${min.x} ${y} ${min.z} ${max.x} ${y} ${max.z} air replace snow_layer`);
-    } catch {
-      // chunk not loaded
-    }
-  }
-}
-
 // Only course air (over ice) turns to glass, and only that glass back to air.
 function setStartGate(up) {
   for (const b of START_GATE_CELLS) {
@@ -510,7 +294,6 @@ function riders(boat) {
 function clearBoats(keepRidden = false) {
   for (const boat of [RACE_BOAT, BOAT].flatMap((type) => entitiesInRoom({ type }))) {
     if (keepRidden && riders(boat).some((r) => players.has(r.id))) continue;
-    if (keepRidden && boat.hasTag(THROWER_BOAT_TAG)) continue; // the throwers' (topUpThrowers tends them)
     try {
       boat.remove();
     } catch {
@@ -580,9 +363,6 @@ function tendDisplay() {
 
 system.runTimeout(tendDisplay, 100);
 runTicking(tendDisplay, DISPLAY_TICKS);
-runTicking(() => {
-  if (phase === "idle") removeThrowers(); // left over (e.g. the pack reloaded mid-round)
-}, DISPLAY_TICKS);
 
 // ── Starting ────────────────────────────────
 
@@ -707,7 +487,6 @@ function tendWalkIn() {
     seat(player, GRID[i], START_YAW); // tried again every tick of the count if it didn't take
   });
   setStartGate(true);
-  topUpThrowers();
   phase = "countdown";
   phaseEnds = now() + COUNTDOWN_SECONDS * 20;
   lastSecondShown = -1;
@@ -779,8 +558,6 @@ function stepRound() {
   else if (round.firstIn !== undefined && tick - round.firstIn >= FINISH_WINDOW_SECONDS * 20) endRound();
   if (phase === "round" && tick % 20 === 0) clearBoats(true); // empty boats and dropped items
   if (phase !== "round") return;
-  if (tick % THROWER_TOPUP_TICKS === 0) topUpThrowers();
-  if (tick % 20 === 10) golemsThrow();
   if (tick % 4 === 0) showProgress(tick);
 }
 
@@ -854,7 +631,6 @@ function endRound() {
     tell(`§6The Iris Run: final standings:\n${lines.join("\n")}`);
   }
   clearBoats(); // everyone out of the boats, onto the ice
-  removeThrowers();
   round = { ...round, ended: tick };
   phase = "results";
   phaseEnds = tick + RESULTS_SECONDS * 20;
@@ -884,8 +660,6 @@ function resetRoom() {
   setBars(false);
   setStartGate(false);
   clearBoats();
-  removeThrowers();
-  clearSnow();
   phase = "idle";
   needsReset = false;
 }
@@ -1063,8 +837,6 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   const lines = [`§6The Iris Run: ${phase}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}. ${laps} laps, ${R.lap_blocks} blocks a lap. Test mode ${testMode() ? "on" : "off"}.`];
-  const throwers = entitiesInRoom({ tags: [THROWER_TAG] });
-  lines.push(`§7Throwers: ${throwers.length} of ${THROWERS.length} (${THROWER_KINDS.map((type) => `${throwers.filter((e) => e.typeId === type).length} ${type.replace("minecraft:", "")}`).join(", ")})${throwerFails.size ? `; spawn failed for ${[...throwerFails.keys()].join(", ")} (see the content log)` : ""}.`);
   if (round && phase === "round") {
     for (const { entry } of standings()) lines.push(`§7 ${ORDINAL(entry.place)} ${entry.name}: ${progressText(entry)}, back in a boat ${entry.reseats} time${entry.reseats === 1 ? "" : "s"}`);
   }

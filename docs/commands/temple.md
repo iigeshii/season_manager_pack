@@ -30,7 +30,7 @@
 | `/scriptevent season:climb trap arrows` | During a round: sets off a trap now (`arrows`, `gust` or `darkness`) at the climbers off the ledges, to check it in game. |
 | `/scriptevent season:seals` | Seal portal status: which of the five seals are set on their pedestals, and whether the portal is flickering (4) or open (5). |
 | `/scriptevent season:seals clear` | Lifts every set seal (each dropped as an item at the portal) and resets the portal: runes dark, no frame. |
-| `/scriptevent season:race` | Iris Run status: phase (solo or contest), laps and lap length, how many throwers are alive (and whether a spawn failed), and each racer's place, progress and how often they were put back in a boat. |
+| `/scriptevent season:race` | Iris Run status: phase (solo or contest), laps and lap length, and each racer's place, progress and how often they were put back in a boat. |
 | `/scriptevent season:race test on` | Test mode: a player alone in the lock can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
 | `/scriptevent season:race reset` | Stops any Iris Run round at once (no fragments), sends everyone past the bars back to the hall, and clears every boat and boat item in the room. |
 | `/scriptevent season:race laps 2` | Laps per round (1-9) until the next reload, to test quickly; not during a round. The default comes from the hooks (3). |
