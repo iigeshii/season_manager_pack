@@ -270,6 +270,7 @@ graph TD
     masons["Masons of the Dunes<br/><i>Desert · Seal of the Sun</i>"]
     tally["<b>Village tally</b><br/>1 · cleric, cartographer, fletcher<br/>2 · butcher, farmer, <i>tool books</i><br/>3 · shepherd, leatherworker, mason<br/>4 · armorer, toolsmith, weaponsmith, <i>armor + melee books</i>"]
   end
+  temple["The Temple of the Overseer"]
   trial["The Unclaimed Trial"]
   mending["Rescue the Librarian"]
   mechanisms["The Age of<br/>Mechanisms"]
@@ -296,6 +297,8 @@ graph TD
   bread -->|war maps| feathered & woolfrost & pelts & masons
   feathered & woolfrost & pelts & masons --> tally
   bread -->|first village| tally
+  bread -->|Walda's research| temple
+  villages -->|five seals| temple
   camp -->|village contact| trial
   hall -->|legacy tracking| trial
   trial -->|hopper tech| mechanisms
@@ -326,6 +329,7 @@ graph TD
   click pelts "#node-pelts"
   click masons "#node-masons"
   click tally "#marked-villages"
+  click temple "#node-temple"
   click shipwreck "#node-shipwreck"
   click monument "#node-monument"
   click trial "#node-trial"
@@ -349,7 +353,7 @@ graph TD
   style villages fill:none,stroke:#8b9080,stroke-width:1px,stroke-dasharray: 6 4
   class archery,forge,mansionhook,mansion,mechanisms,ancient,nether,porko,gibliria,endm,twisty,lorre,finale tentative
   class camp,trial,hall,monument,mending,bread,mystic complete
-  class feathered,woolfrost,pelts,masons,tally inprogress
+  class feathered,woolfrost,pelts,masons,tally,temple inprogress
     </pre>
   </div>
   <div class="diagram-legend">
@@ -477,7 +481,7 @@ graph TD
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: the village sieges in the <a href="#marked-villages">Marked Villages</a>, <a href="#node-mansionhook">??? — Story TBD</a></p>
+      <p class="leads-to">Leads to: the village sieges in the <a href="#marked-villages">Marked Villages</a>, <a href="#node-temple">The Temple of the Overseer</a>, <a href="#node-mansionhook">??? — Story TBD</a></p>
     </section>
 
     <section class="chapter is-complete" id="node-mystic">
@@ -634,7 +638,7 @@ graph TD
           </ul>
         </div>
       </div>
-      <p class="leads-to">Leads to: <a href="#node-ancient">Ancient City</a></p>
+      <p class="leads-to">Leads to: <a href="#node-ancient">Ancient City</a>; all five seals open the gateway in <a href="#node-temple">The Temple of the Overseer</a></p>
     </section>
 
     <section class="chapter" id="node-feathered">
@@ -853,6 +857,36 @@ graph TD
         </ul>
       </div>
       <p class="leads-to">Leads to: <a href="#marked-villages">Marked Villages</a></p>
+    </section>
+
+    <section class="chapter" id="node-temple">
+      <div class="chapter-kicker kicker">Requires: <a href="#node-bread">Breaking Bread</a>. The gateway needs all five seals from the <a href="#marked-villages">Marked Villages</a>.</div>
+      <h3 class="chapter-title">The Temple of the Overseer</h3>
+      <p class="chapter-story">Since the raid, Walda has been searching the village's oldest records for why the pillagers want the seals. Buried in them is a forgotten sanctuary, the Temple of the Overseer, and for the first time the five seals are mentioned together. They weren't simply relics: they were made to open a gateway within the temple. The records say nothing of what lies beyond.</p>
+      <p class="chapter-story">The temple serves two purposes. It's a sanctuary of trials and challenges, where players earn fragments of the Overseer's Favor. And it holds an ancient gateway connected to the five village seals: returning all five seals to their places activates it. Opening the gateway is meant to be a major milestone of Commonhold Rise, and the beginning of a larger adventure.</p>
+      <p class="chapter-story">Nobody gets coordinates. Find the temple from the clues: <em>where the forest meets the snow, seek the violet light.</em></p>
+      <div class="chapter-grid">
+        <div class="chapter-block chapter-criteria">
+          <h4>Player Objectives</h4>
+          <ul>
+            <li>Discover the location of the Temple of the Overseer</li>
+            <li>Explore the temple and its trials</li>
+            <li>Recover or protect the five village seals</li>
+            <li>Return all five seals to the temple</li>
+            <li>Activate the mysterious gateway</li>
+            <li>Eventually discover what lies beyond</li>
+          </ul>
+        </div>
+        <div class="chapter-block chapter-progress">
+          <h4>The Temple Holds</h4>
+          <ul>
+            <li>Trials and challenges that earn fragments of the Overseer's Favor</li>
+            <li>An ancient gateway, opened by the five village seals</li>
+            <li>Beyond the gateway: undecided, and meant to be extraordinary in scale and significance, worth recovering all five seals for</li>
+          </ul>
+        </div>
+      </div>
+      <p class="leads-to">Leads to: what lies beyond the gateway (undecided)</p>
     </section>
 
     <section class="chapter is-complete" id="node-trial">

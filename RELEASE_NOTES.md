@@ -377,3 +377,29 @@ same as before.
   you have no use for.
 - **Fixed:** killing a seal thief could leave a second seal behind for
   whoever returned it.
+
+## Season Manager v3.0.49 — The Temple of the Overseer
+
+- **The Temple of the Overseer.** Since the raid, Walda has been
+  searching the village's oldest records, and they speak of a forgotten
+  sanctuary where the five seals were made to open a gateway. *Where the
+  forest meets the snow, seek the violet light.*
+- **Trials.** Behind the temple's gates are trial rooms: the Gallery,
+  the Fading Floor, the Watching Eye, the Unseen Path, the Proving
+  Ground, the Long Climb and the Iris Run. Play them alone or against
+  each other. Details are best discovered in person.
+- **Fragments of the Overseer's Favor.** Trials pay in fragments: in a
+  contest, 3 for 1st place, 2 for 2nd and 1 for everyone else; alone,
+  by how well you do. 9 fragments craft into an Overseer's Favor.
+- **Three paid trials per 20 hours.** Each trial that pays you fragments
+  uses one of your 3 temple entries, and each comes back 20 hours after
+  you used it. A solo run that earns nothing costs nothing. With no
+  entries left you can still play, with friends or alone, but you won't
+  earn fragments.
+- **The Overseer holds your gear.** Step inside the temple and your
+  gear and XP are held until you leave, then given back exactly as they
+  were. The village seals stay with you. On the temple grounds you're
+  in adventure mode, you never go hungry inside, and if you die there
+  you wake up on the temple's plaza.
+- **The gateway.** Five pedestals wait for the five village seals.
+  What happens when they're all set is for you to find out.
