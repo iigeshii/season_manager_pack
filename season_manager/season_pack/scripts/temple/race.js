@@ -3,6 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
+import { spawnTempleMob } from "./mobs.js";
 import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
@@ -293,7 +294,7 @@ function topUpThrowers() {
       if (missing[k] <= pass || free.length === 0) return;
       const spot = free.shift();
       try {
-        const mob = overworld().spawnEntity(type, spot);
+        const mob = spawnTempleMob(type, spot); // the temple's no-mobs rule removes any mob spawned another way
         mob.addTag(THROWER_TAG);
         shield(mob);
       } catch (e) {
