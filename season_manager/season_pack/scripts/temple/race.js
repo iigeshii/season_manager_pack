@@ -135,7 +135,9 @@ const room = boxAround(
     return [min, max];
   }).concat([course.min])
 );
-const pastBars = (location) => inWorldBox(location, course) || inWorldBox(location, passage);
+// The hall's box is the course's bounding box, and the lock room sits inside its corner: the lock isn't past the bars.
+const pastBars = (location) =>
+  inWorldBox(location, passage) || (inWorldBox(location, course) && !inWorldBox(location, lock));
 
 // Yaw (degrees) for a world step: 0 faces +Z (south), 90 faces -X (west).
 const yawOf = (dx, dz) => (Math.atan2(-dx, dz) * 180) / Math.PI;
@@ -305,7 +307,7 @@ function tendDisplay() {
       boat.addTag(DISPLAY_TAG);
     }
     const step = frameDirection(HALL_GATE.display_facing);
-    boat.teleport(DISPLAY, { dimension: overworld(), rotation: { x: 0, y: yawOf(step.x, step.z) } }); // in place, along the ledge
+    boat.teleport(DISPLAY, { dimension: overworld(), rotation: { x: 0, y: yawOf(step.x, step.z) } }); // in place, pointing out over the hall
   } catch (e) {
     console.warn(`[Iris Run] display boat not placed (chunk not loaded?): ${e}`);
   }
