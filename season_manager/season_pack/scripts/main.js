@@ -29,6 +29,7 @@ import "./temple/eye.js";
 import "./temple/path.js";
 import "./temple/arena.js";
 import "./temple/climb.js";
+import "./temple/race.js";
 import "./temple/seals.js";
 
 // ─────────────────────────────────────────────

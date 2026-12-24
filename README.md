@@ -2713,6 +2713,62 @@ high over a pool. It can be played solo.
 /scriptevent season:climb trap arrows|gust|darkness   sets off that trap now, during a round
 ```
 
+#### The Iris Run (Speed, the orange gate)
+
+The temple's seventh game room, the boat race, under all four quarters
+at the bottom (build 60). The orange gate was the Overseer's Lock's; that
+game waits for another gate. It can be played solo.
+
+- **The gate.** A boat sits on an ice ledge over the orange gate. The
+  pack places it and puts it back within 30 seconds if it goes.
+- **Getting in.** Step into the orange gate in the Hall of Gates to go to
+  the Iris Run's lock. The lock's own gate takes you back. While a round
+  is on, the hall gate sends nobody.
+- **Starting.** Press the button in the lock. Everyone standing in the
+  lock plays, up to 9 (the grid's places).
+  - **2 or more:** a contest starts at once.
+  - **Just you:** a form asks first: it's a solo round against the
+    clock.
+
+  The bars open and the players walk down onto the start grid. Once
+  everyone is there, the bars close, each player is put on a grid spot
+  and a 3-2-1 count runs. On "Go" everyone is put in a boat. Anyone not
+  on the grid within 30 seconds is out of the round.
+- **The course.** A figure eight of packed ice, 9 wide, in an eye-shaped
+  hall: the two loops cross at the pupil, a pool of water (slow) ringed
+  by blue ice (fast). Off the course everything stands a block high, so a
+  boat can't leave it. 3 laps of about 330 blocks.
+  - **Laps** are counted along the course in order, so cutting across
+    on foot counts for nothing.
+  - **Bumping is allowed;** players can't hurt each other.
+  - **Out of your boat** for a second (crouched out, or it broke): you're
+    put back in a new one at your last point on the course. Stuck? Crouch
+    to get out.
+  - A boat stuck at the pool's edge gets a push up and on.
+- **The end.**
+  - **Contest:** first home wins; places go by finish order. Finishers
+    wait in the passage by the bars. Once the first player is home, the
+    rest have 30 seconds (5 minutes at most in all); anyone still racing
+    is placed by how far round they got. 1st earns 3 fragments, 2nd 2,
+    everyone else 1.
+  - **Solo:** finish within 80 seconds for 3 fragments, 110 for 2, 150
+    for 1 (first guesses, to set from play).
+
+  The action bar shows your lap, place and time. Results show for 30
+  seconds, then everyone past the bars goes back to the hall; boats and
+  boat items are cleared.
+- **After a reload** the room is reset before the button works, and
+  anyone past the bars is sent to the hall.
+
+**Commands:**
+
+```
+/scriptevent season:race                 status: phase, laps, each racer's place and progress
+/scriptevent season:race test on|off     test mode: alone, you can pick a test contest
+/scriptevent season:race reset           stops any round (no fragments) and resets the room
+/scriptevent season:race laps <1-9>      laps a round until the next reload (not during a round)
+```
+
 Not built yet (every game room): the one-game-per-23-hours limit.
 
 ### Village seals

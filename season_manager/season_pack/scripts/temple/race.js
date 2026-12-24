@@ -1,0 +1,809 @@
+import { world, system } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
+import { runTicking } from "../ticking.js";
+import { HOOKS } from "./hooks.js";
+import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
+
+// ─────────────────────────────────────────────
+//  TEMPLE OF THE OVERSEER: THE IRIS RUN (Speed, the orange gate)
+//  Room seven, the boat race. Rules from the fabricator's concept.md and
+//  script-todo.md (decided with the user, 2026-12-23: "the boat race..
+//  maybe on a big eye course", the course cut through the pupil, a water
+//  section, bumping allowed); every place is a hook (hooks.js, build 60).
+//  The orange gate was the Overseer's Lock's (Wit), which waits for another.
+//
+//  The display. Over the hall's orange gate, a ledge laid in packed ice
+//  (hooks: hall.gates.race.display_boat). Structures don't carry entities,
+//  so the pack puts a boat there, and a check every 30 s (and on load) puts
+//  it back if it's gone and removes any extra.
+//
+//  Gates. Stepping into the hall's orange gate sends a player to the lock;
+//  the lock's return gate sends them back. While a round is on, the hall
+//  gate sends nobody.
+//
+//  Start. The button in the lock counts the players standing in the lock.
+//  2 or more: a contest starts at once. Exactly 1: a solo form first (in
+//  test mode it also offers Contest (test)). The bars open and the players
+//  walk down the passage onto the start grid; once all are there (or after
+//  30 s, when anyone not there is out) the bars close, each player is put on
+//  a grid spot (9 spots behind the line, front row first) and a 3-2-1 count
+//  runs (anyone who wanders off their spot is put back). On "Go" the pack
+//  puts every player in a boat on their spot, facing down the course.
+//
+//  The course. A figure eight of packed ice in an eye-shaped hall; the loops
+//  cross at the pupil, a pool of water (slow) ringed by blue ice (fast).
+//  Off the course everything stands a block high, so a boat can't leave it.
+//  Progress is counted along the hooks' centre line, a step at a time in
+//  the race direction (a player is matched only to the points just ahead of
+//  or behind where they were, so crossing at the pupil never confuses the
+//  two passes, and a shortcut on foot counts for nothing). A lap is one
+//  trip round the centre line from the start line. LAPS laps (the hooks').
+//
+//  Boats (user: bumping allowed). Boats bump each other. A player out of
+//  their boat for a second (they crouched out, or it broke) is put back in
+//  a new boat at their last point on the course, facing on (never in the
+//  pool: just past it). A boat stuck at the pool's edge is given a push up
+//  and on (boats don't climb, and the pool's edge is a lip). Boat items and
+//  boats left empty are cleared. Players can't hurt each other (Resistance V,
+//  Weakness).
+//
+//  Contest. Places by finish order; a finisher waits in the passage by the
+//  bars. Once the first player is in, the rest have FINISH_WINDOW_SECONDS to
+//  finish; then (or when everyone is in, or at ROUND_MAX_SECONDS) the round
+//  ends and anyone still racing is placed by how far round they got. 1st
+//  earns 3 fragments, 2nd 2, everyone else 1 (placeFragments). A contest
+//  down to one player before "Go" is played solo.
+//
+//  Solo. Against the clock: finish the laps within SOLO_MARKS seconds for 1,
+//  2 or 3 fragments (the fastest mark pays 3; first guesses, set from play).
+//  The round ends at the finish or after the slowest mark.
+//
+//  Lap, place and time are on the action bar. Results show in a title and
+//  chat for 30 s (counted down on the action bar), then everyone in the room
+//  past the bars goes back to the hall and the room resets: boats and boat
+//  items cleared, the bars shut. A player who logs out during the round is
+//  out and earns nothing.
+//
+//  Room state isn't saved: after a reload the room is reset before the
+//  button works, and anyone found past the bars is sent to the hall.
+//
+//  Operator commands:
+//    /scriptevent season:race                  status
+//    /scriptevent season:race test on|off      test mode: alone, the solo form also offers a test contest
+//    /scriptevent season:race reset            ends any round at once (no fragments) and resets the room
+//    /scriptevent season:race laps <1-9>       laps per round until the next reload (default: the hooks')
+// ─────────────────────────────────────────────
+
+const R = HOOKS.rooms.race;
+const HALL_GATE = HOOKS.hall.gates.race;
+
+const TICKS = 1; // every tick: boats are fast
+const COUNTDOWN_SECONDS = 3;
+const WALK_IN_SECONDS = 30;
+const RESULTS_SECONDS = R.results_seconds ?? 30;
+const GATE_MESSAGE_TICKS = 60;
+const TEST_MODE = "season:race_test";
+const AIR = "minecraft:air";
+const BARS = "minecraft:iron_bars";
+const BOAT = "minecraft:boat";
+const BOAT_TAG = "season:race_boat";
+const DISPLAY_TAG = "season:race_display";
+const DISPLAY_TICKS = 600; // 30 s
+
+const SOLO_MARKS = [150, 110, 80]; // seconds: finish within these for 1, 2, 3 fragments (first guesses)
+const FINISH_WINDOW_SECONDS = 30; // contest: the rest's time once the first player is in
+const ROUND_MAX_SECONDS = 300; // contest: never longer than this
+const RESEAT_TICKS = 20; // out of a boat this long: back in one
+const STUCK_TICKS = 30; // barely moving at the pool's edge this long: a push
+const PUSH = { on: 0.45, up: 0.35 };
+const MATCH_AHEAD = 12; // centre-line points searched ahead of the last one (about 24 blocks)
+const MATCH_BEHIND = 3;
+const MATCH_REACH = 7; // blocks from the centre line: still on the course
+const HOLD_REACH = 0.6; // countdown: further off the spot than this goes back
+
+// ── Places (world) ──────────────────────────
+
+const hallGate = frameBox(HALL_GATE.trigger);
+const hallArrival = frameStand(HALL_GATE.arrival);
+const returnGate = frameBox(R.return_gate.trigger);
+const lockArrival = frameStand(R.return_gate.arrival);
+const lock = frameBox(R.gather_zone);
+const startButton = frameBlock(R.start_button);
+const startZone = frameBox(R.start_zone);
+const passage = frameBox(R.passage);
+const bars = R.game_gate_bars.map(frameBlock);
+const hallBox = frameBox(R.hall);
+const course = { min: { ...hallBox.min, y: hallBox.min.y - 1 }, max: hallBox.max }; // the pool's water is a layer down
+const GRID = R.start_grid.map(frameStand);
+const LINE = R.centreline.map(frameStand);
+const N = LINE.length;
+const pupil = { ...frameStand(R.pupil.centre), r: R.pupil.radius };
+const DISPLAY = frameStand(HALL_GATE.display_boat);
+
+function boxAround(blocks) {
+  const pick = (axis, f) => f(...blocks.map((b) => b[axis]));
+  return {
+    min: { x: pick("x", Math.min), y: pick("y", Math.min), z: pick("z", Math.min) },
+    max: { x: pick("x", Math.max), y: pick("y", Math.max), z: pick("z", Math.max) },
+  };
+}
+const gateway = boxAround(bars);
+const room = boxAround(
+  [R.return_gate.trigger, R.gather_zone, R.hall, R.passage].flatMap((box) => {
+    const { min, max } = frameBox(box);
+    return [min, max];
+  }).concat([course.min])
+);
+const pastBars = (location) => inWorldBox(location, course) || inWorldBox(location, passage);
+
+// Yaw (degrees) for a world step: 0 faces +Z (south), 90 faces -X (west).
+const yawOf = (dx, dz) => (Math.atan2(-dx, dz) * 180) / Math.PI;
+const START_YAW = (() => {
+  const step = frameDirection(R.start_facing);
+  return yawOf(step.x, step.z);
+})();
+const flat2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+const inPool = (location, slack = 0) => flat2(location, pupil) <= (pupil.r + slack) ** 2;
+// The direction of the course at centre-line point i.
+function headingAt(i) {
+  const a = LINE[(i - 1 + N) % N];
+  const b = LINE[(i + 1) % N];
+  return yawOf(b.x - a.x, b.z - a.z);
+}
+
+const sendToHall = (player) => send(player, hallArrival, HALL_GATE.facing_into_room);
+const sendToLock = (player) => send(player, lockArrival, R.return_gate.facing_into_room);
+const sendToPassage = (player) => {
+  const p = { x: (passage.min.x + passage.max.x + 1) / 2, y: passage.min.y, z: (passage.min.z + passage.max.z + 1) / 2 };
+  player.teleport(p, { dimension: overworld(), rotation: { x: 0, y: START_YAW } });
+};
+const inTemple = (player) => player.isValid() && player.dimension.id === TEMPLE_DIMENSION;
+
+// ── State ───────────────────────────────────
+
+let phase = "idle"; // idle | walk_in | countdown | round | results
+let phaseEnds = 0; // tick
+let solo = false;
+let testContest = false;
+let laps = R.laps ?? 3;
+let lastSecondShown = -1;
+// id → { name, spot, idx, progress, finishedAt, offSince, slowSince, reseats, place }
+const players = new Map();
+let round; // { start, firstIn }
+let asking;
+let needsReset = true;
+const gateMessageAt = new Map();
+
+const testMode = () => world.getDynamicProperty(TEST_MODE) === true;
+const roomLoaded = () => {
+  try {
+    const d = overworld();
+    return d.getBlock(startButton) !== undefined && [0, Math.floor(N / 3), Math.floor((2 * N) / 3)].every((i) => d.getBlock(LINE[i]) !== undefined);
+  } catch {
+    return false;
+  }
+};
+
+function participants() {
+  const list = [];
+  for (const [id, entry] of players) {
+    const player = playerById(id);
+    if (player?.isValid()) list.push({ player, entry });
+  }
+  return list;
+}
+
+function tell(text) {
+  for (const { player } of participants()) player.sendMessage(text);
+}
+
+const racing = () => participants().filter(({ entry }) => entry.finishedAt === undefined);
+const lapOf = (entry) => Math.min(laps, Math.max(1, Math.floor(entry.progress / N) + 1));
+
+// ── Blocks and entities ─────────────────────
+
+function setBars(open) {
+  for (const b of bars) {
+    try {
+      const block = overworld().getBlock(b);
+      if (!block) continue;
+      if (open && block.typeId === BARS) block.setType(AIR);
+      else if (!open && block.typeId === AIR) block.setType(BARS);
+    } catch {
+      // chunk not loaded
+    }
+  }
+}
+
+function entitiesInRoom(options) {
+  const { min, max } = room;
+  try {
+    return overworld().getEntities({ ...options, location: min, volume: { x: max.x - min.x + 1, y: max.y - min.y + 2, z: max.z - min.z + 1 } });
+  } catch {
+    return []; // chunk not loaded
+  }
+}
+
+function riddenBoat(player) {
+  try {
+    const on = player.getComponent("minecraft:riding")?.entityRidingOn;
+    return on?.isValid() && on.typeId === BOAT ? on : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function riders(boat) {
+  try {
+    return boat.getComponent("minecraft:rideable")?.getRiders() ?? [];
+  } catch {
+    return [];
+  }
+}
+
+// Every boat in the room (ours, or placed or dropped somehow) and every
+// dropped item: gone. With `keepRidden`, boats with a racer in them stay.
+function clearBoats(keepRidden = false) {
+  for (const boat of entitiesInRoom({ type: BOAT })) {
+    if (keepRidden && riders(boat).some((r) => players.has(r.id))) continue;
+    try {
+      boat.remove();
+    } catch {
+      // already gone
+    }
+  }
+  for (const item of entitiesInRoom({ type: "minecraft:item" })) {
+    try {
+      item.remove();
+    } catch {
+      // already gone
+    }
+  }
+}
+
+// Boat items picked up in the room don't leave it.
+function stripBoatItems(player) {
+  const container = player.getComponent("minecraft:inventory")?.container;
+  if (!container) return;
+  for (let slot = 0; slot < container.size; slot++) {
+    const item = container.getItem(slot);
+    if (item && item.typeId.endsWith("_boat")) container.setItem(slot);
+  }
+}
+
+// A boat on a spot, facing yaw, with the player in it. True if seated.
+function seat(player, spot, yaw) {
+  const old = riddenBoat(player);
+  if (old) return true;
+  player.teleport(spot, { dimension: overworld(), rotation: { x: 0, y: yaw } });
+  const boat = overworld().spawnEntity(BOAT, { x: spot.x, y: spot.y + 0.1, z: spot.z });
+  boat.addTag(BOAT_TAG);
+  boat.setRotation({ x: 0, y: yaw });
+  const ok = boat.getComponent("minecraft:rideable")?.addRider(player) ?? false;
+  if (!ok) boat.remove();
+  return ok;
+}
+
+// Where a player goes back into a boat: their last point on the course, or
+// just past the pool if that's in it.
+function reseatPoint(idx) {
+  let i = idx;
+  for (let k = 0; k < N && inPool(LINE[i], 1.5); k++) i = (i + 1) % N;
+  return i;
+}
+
+// ── The display boat over the orange gate ───
+
+function tendDisplay() {
+  try {
+    const found = overworld().getEntities({ type: BOAT, tags: [DISPLAY_TAG], location: DISPLAY, maxDistance: 2 });
+    for (const extra of found.slice(1)) extra.remove();
+    let boat = found[0];
+    if (!boat) {
+      boat = overworld().spawnEntity(BOAT, { x: DISPLAY.x, y: DISPLAY.y + 0.1, z: DISPLAY.z });
+      boat.addTag(DISPLAY_TAG);
+    }
+    const step = frameDirection(HALL_GATE.display_facing);
+    boat.teleport(DISPLAY, { dimension: overworld(), rotation: { x: 0, y: yawOf(step.x, step.z) } }); // in place, along the ledge
+  } catch (e) {
+    console.warn(`[Iris Run] display boat not placed (chunk not loaded?): ${e}`);
+  }
+}
+
+system.runTimeout(tendDisplay, 100);
+runTicking(tendDisplay, DISPLAY_TICKS);
+
+// ── Starting ────────────────────────────────
+
+function inLock() {
+  return world.getAllPlayers().filter((p) => inTemple(p) && inWorldBox(p.location, lock));
+}
+
+const soloLine = () => `${laps} laps: under ${SOLO_MARKS[2]} s for 3 fragments, ${SOLO_MARKS[1]} s for 2, ${SOLO_MARKS[0]} s for 1. Crouch to get out if you're stuck.`;
+const contestLine = () => `${laps} laps, first home wins. Bumping's allowed. Crouch to get out if you're stuck.`;
+
+async function askSolo(player) {
+  asking = player.id;
+  const form = new ActionFormData().title("The Iris Run: solo").body(soloLine()).button("Start solo");
+  const offerContest = testMode();
+  if (offerContest) form.button("Contest (test)");
+  form.button("Not now");
+  let response;
+  try {
+    response = await form.show(player);
+  } catch {
+    response = undefined;
+  } finally {
+    asking = undefined;
+  }
+  if (!response || response.canceled) return;
+  const choice = response.selection === 0 ? "solo" : offerContest && response.selection === 1 ? "contest" : undefined;
+  if (!choice) return;
+  if (phase !== "idle" || needsReset || !player.isValid()) return;
+  const here = inLock();
+  if (here.length >= 2) begin(here, false);
+  else if (here.length === 1 && here[0].id === player.id) {
+    if (choice === "contest") player.sendMessage("§7(Test contest: the contest rules, played by yourself.)");
+    begin(here, choice === "solo", choice === "contest");
+  } else player.sendMessage("§eYou need to be standing in the lock to start.");
+}
+
+function pressStart(starter) {
+  const here = inLock();
+  if (here.length === 0) {
+    starter?.sendMessage("§eStand in the lock to start an Iris Run round.");
+    return;
+  }
+  if (here.length > GRID.length) {
+    starter?.sendMessage(`§eThe grid has ${GRID.length} places: no more than ${GRID.length} in the lock, please.`);
+    return;
+  }
+  if (here.length >= 2) {
+    begin(here, false);
+    return;
+  }
+  const player = here[0];
+  if (starter && starter.id !== player.id) {
+    starter.sendMessage("§eStand in the lock to start an Iris Run round.");
+    return;
+  }
+  askSolo(player);
+}
+
+function begin(list, isSolo, isTestContest = false) {
+  solo = isSolo;
+  testContest = isTestContest;
+  players.clear();
+  for (const player of list) {
+    players.set(player.id, { name: player.name, spot: 0, idx: 0, progress: 0, finishedAt: undefined, offSince: undefined, slowSince: undefined, reseats: 0, place: 1 });
+  }
+  round = undefined;
+  clearBoats();
+  setBars(true);
+  tell(`§a${solo ? soloLine() : contestLine()}`);
+  phase = "walk_in";
+  phaseEnds = now() + WALK_IN_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+function checkSolo() {
+  if (solo || testContest || players.size !== 1) return;
+  solo = true;
+  tell(`§aSolo now: ${soloLine()}`);
+}
+
+// The nearest centre-line point to a location, searched in a window
+// round `from` (or everywhere): [index, squared distance].
+function nearest(location, from, ahead = N, behind = 0) {
+  let best = -1;
+  let bestD = Infinity;
+  for (let k = -behind; k <= ahead && k < N; k++) {
+    const i = (((from + k) % N) + N) % N;
+    const d = flat2(location, LINE[i]);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return [best, bestD];
+}
+
+function tendWalkIn() {
+  const list = participants();
+  const atStart = (p) => inWorldBox(p.location, startZone);
+  if (!list.every(({ player }) => atStart(player)) && now() < phaseEnds) return;
+  for (const { player } of list) {
+    if (atStart(player)) continue;
+    players.delete(player.id);
+    player.sendMessage("§eYou didn't get to the start in time, so you're out of this round.");
+  }
+  for (const player of world.getAllPlayers()) {
+    if (!inTemple(player) || players.has(player.id)) continue;
+    if (pastBars(player.location) || inWorldBox(player.location, gateway)) sendToLock(player);
+  }
+  setBars(false);
+  if (players.size === 0) {
+    resetRoom();
+    return;
+  }
+  checkSolo();
+  // A grid spot each, front row first, in the order they reached the lock.
+  participants().forEach(({ player, entry }, i) => {
+    entry.spot = i;
+    const [idx] = nearest(GRID[i], 0);
+    entry.idx = idx;
+    entry.progress = idx > N / 2 ? idx - N : idx; // behind the line: a little under 0
+    player.teleport(GRID[i], { dimension: overworld(), rotation: { x: 0, y: START_YAW } });
+  });
+  phase = "countdown";
+  phaseEnds = now() + COUNTDOWN_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+function beginRound() {
+  const tick = now();
+  for (const { player, entry } of participants()) {
+    if (!seat(player, GRID[entry.spot], START_YAW)) entry.offSince = tick - RESEAT_TICKS; // try again at once
+  }
+  round = { start: tick, firstIn: undefined };
+  phase = "round";
+  for (const { player } of participants()) {
+    player.onScreenDisplay.setTitle("§aGo!", { fadeInDuration: 0, stayDuration: 20, fadeOutDuration: 10 });
+    player.playSound("note.pling", { pitch: 2 });
+  }
+}
+
+// ── The round ───────────────────────────────
+
+function follow(player, entry, tick) {
+  const boat = riddenBoat(player);
+  if (!boat) {
+    entry.slowSince = undefined;
+    if (entry.offSince === undefined) entry.offSince = tick;
+    if (tick - entry.offSince < RESEAT_TICKS) return;
+    const i = reseatPoint(entry.idx);
+    entry.progress += ((i - entry.idx + N) % N);
+    entry.idx = i;
+    if (seat(player, LINE[i], headingAt(i))) {
+      entry.offSince = undefined;
+      entry.reseats++;
+    }
+    return;
+  }
+  entry.offSince = undefined;
+  const [i, d] = nearest(boat.location, entry.idx, MATCH_AHEAD, MATCH_BEHIND);
+  if (i >= 0 && d <= MATCH_REACH * MATCH_REACH) {
+    let delta = i - entry.idx;
+    if (delta > N / 2) delta -= N;
+    if (delta < -N / 2) delta += N;
+    entry.progress += delta;
+    entry.idx = i;
+  }
+  // Stuck at the pool's edge: a push up and on.
+  const v = boat.getVelocity();
+  const slow = v.x * v.x + v.z * v.z < 0.0025;
+  if (slow && inPool(boat.location, 2)) {
+    if (entry.slowSince === undefined) entry.slowSince = tick;
+    else if (tick - entry.slowSince >= STUCK_TICKS) {
+      const yaw = (headingAt(entry.idx) * Math.PI) / 180;
+      try {
+        boat.applyImpulse({ x: -Math.sin(yaw) * PUSH.on, y: PUSH.up, z: Math.cos(yaw) * PUSH.on });
+      } catch {
+        // can't push this one
+      }
+      entry.slowSince = undefined;
+    }
+  } else entry.slowSince = undefined;
+  if (entry.progress >= laps * N) finish(player, entry, tick);
+}
+
+function finish(player, entry, tick) {
+  entry.finishedAt = tick;
+  const boat = riddenBoat(player);
+  if (boat) boat.remove();
+  const seconds = ((tick - round.start) / 20).toFixed(1);
+  if (round.firstIn === undefined) round.firstIn = tick;
+  if (solo) return;
+  const place = participants().filter(({ entry: e }) => e.finishedAt !== undefined && e.finishedAt < tick).length + 1;
+  sendToPassage(player);
+  player.onScreenDisplay.setTitle(place === 1 ? "§aFirst home!" : `§a${ORDINAL(place)} home`, { subtitle: `${seconds} s`, fadeInDuration: 5, stayDuration: 40, fadeOutDuration: 10 });
+  tell(`§e${entry.name}§f is home ${ORDINAL(place)} (${seconds} s).`);
+}
+
+function stepRound() {
+  const tick = now();
+  for (const { player, entry } of participants()) {
+    if (entry.finishedAt === undefined) follow(player, entry, tick);
+  }
+  const seconds = (tick - round.start) / 20;
+  const left = racing();
+  if (solo) {
+    if (left.length === 0 || seconds >= SOLO_MARKS[0]) endRound();
+  } else if (left.length === 0 || seconds >= ROUND_MAX_SECONDS) endRound();
+  else if (round.firstIn !== undefined && tick - round.firstIn >= FINISH_WINDOW_SECONDS * 20) endRound();
+  if (phase === "round" && tick % 20 === 0) clearBoats(true); // empty boats and dropped items
+  if (phase !== "round") return;
+  if (tick % 4 === 0) showProgress(tick);
+}
+
+function showProgress(tick) {
+  const seconds = Math.floor((tick - round.start) / 20);
+  const list = standings();
+  for (const { player, entry } of list) {
+    if (entry.finishedAt !== undefined) {
+      if (!solo) player.onScreenDisplay.setActionBar(`§aHome ${ORDINAL(entry.place)}   §f${seconds}s`);
+      continue;
+    }
+    const lap = `§fLap ${lapOf(entry)}/${laps}`;
+    if (solo) {
+      const mark = SOLO_MARKS.slice().reverse().find((m) => seconds < m);
+      player.onScreenDisplay.setActionBar(`${lap}   §a${seconds}s${mark ? `   §7(${mark}s mark)` : ""}`);
+    } else {
+      const window = round.firstIn !== undefined ? `   §e${Math.max(0, FINISH_WINDOW_SECONDS - Math.floor((tick - round.firstIn) / 20))}s to finish` : "";
+      player.onScreenDisplay.setActionBar(`${lap}   §f${ORDINAL(entry.place)} of ${list.length}   §a${seconds}s${window}`);
+    }
+  }
+}
+
+// Places: finishers by when they got in, then by how far round they are.
+function standings() {
+  const list = participants();
+  const score = ({ entry }) => (entry.finishedAt !== undefined ? [0, entry.finishedAt] : [1, -entry.progress]);
+  const better = (a, b) => {
+    const sa = score(a);
+    const sb = score(b);
+    for (let k = 0; k < 2; k++) if (sa[k] !== sb[k]) return sa[k] < sb[k];
+    return false;
+  };
+  for (const s of list) s.entry.place = 1 + list.filter((o) => better(o, s)).length;
+  list.sort((a, b) => a.entry.place - b.entry.place || a.entry.name.localeCompare(b.entry.name));
+  return list;
+}
+
+function progressText(entry) {
+  if (entry.finishedAt !== undefined) return `finished in ${((entry.finishedAt - round.start) / 20).toFixed(1)} s`;
+  const done = Math.max(0, entry.progress) / N;
+  return `${Math.floor(done)} lap${Math.floor(done) === 1 ? "" : "s"} and ${Math.round((done % 1) * 100)}% round`;
+}
+
+function endRound() {
+  const tick = now();
+  if (solo) {
+    const s = participants()[0];
+    if (s) {
+      const { player, entry } = s;
+      const finished = entry.finishedAt !== undefined;
+      const seconds = finished ? (entry.finishedAt - round.start) / 20 : Infinity;
+      const fragments = SOLO_MARKS.filter((m) => seconds <= m).length;
+      giveFragments(player, fragments);
+      const paid = fragments > 0 ? `+${fragmentText(fragments)}` : `Finish within ${SOLO_MARKS[0]} s for a fragment`;
+      player.onScreenDisplay.setTitle(finished ? "§aHome!" : "§cOut of time", { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
+      player.sendMessage(`§6The Iris Run: you ${progressText(entry)}${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
+    }
+  } else {
+    const results = standings();
+    for (const { player, entry } of results) {
+      const fragments = placeFragments(entry.place);
+      giveFragments(player, fragments);
+      player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§a${ORDINAL(entry.place)} place`, {
+        subtitle: `${progressText(entry)} · +${fragmentText(fragments)}`,
+        fadeInDuration: 5,
+        stayDuration: 100,
+        fadeOutDuration: 20,
+      });
+    }
+    const lines = results.map(({ entry }) => `§e${ORDINAL(entry.place)}§f ${entry.name}: ${progressText(entry)}, ${fragmentText(placeFragments(entry.place))}`);
+    tell(`§6The Iris Run: final standings:\n${lines.join("\n")}`);
+  }
+  clearBoats(); // everyone out of the boats, onto the ice
+  round = { ...round, ended: tick };
+  phase = "results";
+  phaseEnds = tick + RESULTS_SECONDS * 20;
+  lastSecondShown = -1;
+}
+
+// Who goes back to the hall when the results end.
+const returning = () => world.getAllPlayers().filter((player) => inTemple(player) && pastBars(player.location));
+
+function closeRoom() {
+  clearBoats();
+  for (const player of returning()) {
+    stripBoatItems(player);
+    sendToHall(player);
+  }
+  resetRoom();
+}
+
+function resetRoom() {
+  players.clear();
+  round = undefined;
+  solo = false;
+  testContest = false;
+  for (const player of world.getAllPlayers()) {
+    if (inTemple(player) && inWorldBox(player.location, gateway)) sendToLock(player);
+  }
+  setBars(false);
+  clearBoats();
+  phase = "idle";
+  needsReset = false;
+}
+
+// ── Start button ────────────────────────────
+
+world.afterEvents.buttonPush.subscribe(({ block, source }) => {
+  if (block.dimension.id !== TEMPLE_DIMENSION) return;
+  const { x, y, z } = block.location;
+  if (x !== startButton.x || y !== startButton.y || z !== startButton.z) return;
+  const starter = source?.typeId === "minecraft:player" ? source : undefined;
+  if (phase !== "idle") {
+    starter?.sendMessage("§eAn Iris Run round is already on.");
+    return;
+  }
+  if (asking) {
+    if (starter && starter.id !== asking) starter.sendMessage("§eSomeone is choosing whether to play solo; wait a moment and press again.");
+    return;
+  }
+  if (needsReset) {
+    starter?.sendMessage("§eThe Iris Run isn't ready yet (the course isn't loaded). Check that §f/tickingarea list§e shows season_temple.");
+    return;
+  }
+  pressStart(starter);
+});
+
+// ── Leaving ─────────────────────────────────
+
+world.afterEvents.playerLeave.subscribe(({ playerId, playerName }) => {
+  if (players.delete(playerId) && phase !== "results") tell(`§7${playerName} left, so they're out of the round.`);
+});
+
+world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
+  if (deadEntity.typeId === "minecraft:player" && players.delete(deadEntity.id) && phase !== "results") {
+    tell(`§7${deadEntity.name} is out of the round.`);
+  }
+});
+
+// ── Main loop ───────────────────────────────
+
+function gates(player) {
+  if (inWorldBox(player.location, hallGate)) {
+    if (phase === "idle") {
+      sendToLock(player);
+    } else if (now() - (gateMessageAt.get(player.id) ?? -GATE_MESSAGE_TICKS) >= GATE_MESSAGE_TICKS) {
+      gateMessageAt.set(player.id, now());
+      player.sendMessage("§eAn Iris Run round is on. Try again when it's over.");
+    }
+  } else if (inWorldBox(player.location, returnGate)) {
+    sendToHall(player);
+  }
+}
+
+function perPlayer(player) {
+  if (!inWorldBox(player.location, room)) return;
+  const entry = players.get(player.id);
+  // Nobody hurts anybody here (user: bumping, not hitting).
+  if (now() % 10 === 0) {
+    player.addEffect("resistance", 30, { amplifier: 4, showParticles: false });
+    player.addEffect("weakness", 30, { amplifier: 255, showParticles: false });
+  }
+  if (!pastBars(player.location)) return;
+  if (phase === "idle") sendToHall(player); // e.g. logged in here after a round
+  else if (!entry) {
+    if (!riddenBoat(player)) sendToLock(player); // not in this round
+  } else if (phase === "countdown") {
+    const spot = GRID[entry.spot];
+    if (flat2(player.location, spot) > HOLD_REACH * HOLD_REACH) player.teleport(spot, { dimension: overworld(), rotation: { x: 0, y: START_YAW } });
+  } else if (phase === "round" && entry.finishedAt !== undefined && !solo && !inWorldBox(player.location, passage)) {
+    sendToPassage(player); // finishers watch from the passage, off the course
+  }
+}
+
+function everySecond() {
+  if (phase === "results") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    showReturnCountdown(returning(), left);
+    return;
+  }
+  if (phase === "walk_in") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    for (const { player } of participants()) {
+      const there = inWorldBox(player.location, startZone);
+      player.onScreenDisplay.setActionBar(there ? "§aWaiting for everyone to get to the grid..." : `§aWalk down onto the start grid §f${left}s`);
+    }
+  } else if (phase === "countdown") {
+    const left = Math.ceil((phaseEnds - now()) / 20);
+    if (left === lastSecondShown || left <= 0) return;
+    lastSecondShown = left;
+    for (const { player } of participants()) {
+      player.onScreenDisplay.setTitle(`§a${left}`, { fadeInDuration: 0, stayDuration: 20, fadeOutDuration: 0 });
+      player.playSound("note.pling");
+    }
+  }
+}
+
+runTicking(() => {
+  if (needsReset) {
+    if (!roomLoaded()) {
+      for (const player of world.getAllPlayers()) if (inTemple(player)) gates(player);
+      return;
+    }
+    resetRoom();
+  }
+
+  for (const player of world.getAllPlayers()) {
+    if (!inTemple(player)) continue;
+    try {
+      gates(player);
+      perPlayer(player);
+    } catch (e) {
+      console.warn(`[Iris Run] check failed for ${player.name}: ${e}`);
+    }
+  }
+
+  try {
+    if (phase !== "idle" && participants().length === 0) {
+      closeRoom();
+      return;
+    }
+    if (phase === "walk_in") tendWalkIn();
+    else if (phase === "countdown" && now() >= phaseEnds) beginRound();
+    else if (phase === "round") stepRound();
+    else if (phase === "results" && now() >= phaseEnds) closeRoom();
+    everySecond();
+  } catch (e) {
+    console.warn(`[Iris Run] round step failed: ${e}`);
+  }
+}, TICKS);
+
+// ── Operator commands ───────────────────────
+
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id !== "season:race") return;
+  const source = event.sourceEntity;
+  const reply = (text) => (source?.typeId === "minecraft:player" ? source.sendMessage(text) : console.warn(text));
+  const [word, arg] = event.message.trim().toLowerCase().split(/\s+/);
+
+  if (word === "test" && (arg === "on" || arg === "off")) {
+    world.setDynamicProperty(TEST_MODE, arg === "on" ? true : undefined);
+    reply(`§6Iris Run test mode: ${testMode() ? "on (alone, the solo form also offers a test contest)" : "off"}.`);
+    return;
+  }
+  if (word === "reset") {
+    if (!roomLoaded()) {
+      needsReset = true;
+      reply("§eThe Iris Run's chunks aren't loaded; it resets when they are.");
+      return;
+    }
+    tell("§eThe Iris Run round was stopped by an operator.");
+    closeRoom();
+    reply("§6The Iris Run is reset.");
+    return;
+  }
+  if (word === "laps") {
+    const n = Number(arg);
+    if (!Number.isInteger(n) || n < 1 || n > 9) {
+      reply("§cUse: /scriptevent season:race laps <1-9>");
+      return;
+    }
+    if (phase !== "idle") {
+      reply("§eNot during a round.");
+      return;
+    }
+    laps = n;
+    reply(`§6Iris Run: ${laps} lap${laps === 1 ? "" : "s"} a round until the next reload (the hooks say ${R.laps}).`);
+    return;
+  }
+  if (word && word !== "") {
+    reply("§cUse: /scriptevent season:race [test on|off | reset | laps <1-9>]");
+    return;
+  }
+  const lines = [`§6The Iris Run: ${phase}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}. ${laps} laps, ${R.lap_blocks} blocks a lap. Test mode ${testMode() ? "on" : "off"}.`];
+  if (round && phase === "round") {
+    for (const { entry } of standings()) lines.push(`§7 ${ORDINAL(entry.place)} ${entry.name}: ${progressText(entry)}, back in a boat ${entry.reseats} time${entry.reseats === 1 ? "" : "s"}`);
+  }
+  reply(lines.join("\n"));
+});

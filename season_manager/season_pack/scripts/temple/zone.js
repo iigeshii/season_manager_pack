@@ -49,7 +49,7 @@ const INSIDE_FRAME = [
   // Gate alcoves: each gate's trigger zone (where the pack teleports you),
   // up to the alcove's top. They touch the arm they open off.
   [61, 65, HALL_FLOOR, ALCOVE_TOP, 119, 121], // Watching Eye
-  [17, 19, HALL_FLOOR, ALCOVE_TOP, 74, 78], // Overseer's Lock
+  [17, 19, HALL_FLOOR, ALCOVE_TOP, 74, 78], // Iris Run (the Overseer's Lock's until 2026-12-23)
   [32, 36, HALL_FLOOR, ALCOVE_TOP, 63, 65], // Gallery
   [32, 36, HALL_FLOOR, ALCOVE_TOP, 87, 89], // Unseen Path
   [107, 109, HALL_FLOOR, ALCOVE_TOP, 74, 78], // Proving Ground
