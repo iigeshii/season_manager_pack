@@ -58,9 +58,11 @@ import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments,
 //  golems, and the new mob that throws ice balls.. they can move and go on
 //  the course too.. that's fine.. it's obstacles"; then, 2026-12-24: "keep
 //  these mobs in place by putting them in their own boats all around the
-//  outside of the course"). When the count starts, snow golems and
-//  Frostbites (alternately) sit in boats on the hooks' thrower spots, on
-//  the white infield outside the course, facing it. Frostbites hold ice
+//  outside of the course", and "frostbites on the outside, and snow golems
+//  on the inside"). When the count starts, Frostbites sit in boats on the
+//  hooks' outside spots and snow golems on the inside ones (the white
+//  infield inside the loops), facing the course. Frostbites are named, so
+//  they don't despawn away from players. Frostbites hold ice
 //  balls and throw them at the racers; golems throw snowballs (at the
 //  Frostbites by themselves, at the racers by the pack). Resistance V
 //  keeps the racers from harm, the knockback stays. Every 10 s the pack
@@ -130,7 +132,10 @@ const THROWER_TAG = "season:race_thrower"; // the mobs
 const THROWER_BOAT_TAG = "season:race_thrower_boat"; // their boats (user, 2026-12-24: "keep these mobs in place by
 // putting them in their own boats all around the outside of the course")
 const THROWER_STANDING_TAG = "season:race_thrower_standing"; // a mob no boat would take: left on its feet
-const THROWER_KINDS = ["minecraft:snow_golem", "minecraft:frostbite"]; // alternate round the spots
+const THROWER_KINDS = ["minecraft:frostbite", "minecraft:snow_golem"]; // outside the course, inside the loops
+// A named mob never despawns. Frostbites are hostile: one far from every player (32+ blocks, at random; 128+ at once)
+// despawned, emptying its boat (user, 2026-12-24: "they are going out of loaded chunk range, so despawning").
+const FROSTBITE_NAME = "§bFrostbite";
 const THROWER_TOPUP_TICKS = 200; // 10 s
 const START_GATE = "minecraft:orange_stained_glass"; // across the course, ahead of and behind the grid, for the count
 
@@ -148,7 +153,12 @@ const bars = R.game_gate_bars.map(frameBlock);
 const hallBox = frameBox(R.hall);
 const course = hallBox;
 const GRID = R.start_grid.map(frameStand);
-const THROWERS = R.throwers.map(frameStand);
+// User, 2026-12-24: "frostbites on the outside, and snow golems on the inside".
+const THROWER_SPOTS = {
+  "minecraft:frostbite": R.throwers.outside.map(frameStand),
+  "minecraft:snow_golem": R.throwers.inside.map(frameStand),
+};
+const THROWERS = Object.values(THROWER_SPOTS).flat();
 // The start gates: across the course two blocks ahead of the front row and two behind the back row (the course
 // runs +x over the line; a boat is 1.4 long, so each leaves about 0.8 of a block). Each spans the grid's width and
 // well past it (the course curves behind the grid); only course cells (air over ice) take glass.
@@ -283,8 +293,8 @@ function shield(mob) {
   mob.addEffect("fire_resistance", THROWER_TOPUP_TICKS + 40, { amplifier: 0, showParticles: false });
 }
 
-// Each kind back up to its share (half the spots each), each thrower in its own boat on a free spot (no thrower boat
-// on it), the loaded spots furthest from any racer first. A thrower out of its boat (ice balls break boats) is
+// Each kind back up to its own spots (Frostbites outside the course, snow golems inside the loops), each thrower in
+// its own boat on a free spot (no thrower on it), the loaded spots furthest from any racer first. A thrower out of its boat (ice balls break boats) is
 // removed, and so is an empty thrower boat: the next top-up puts both back. A spot whose chunk isn't loaded is
 // skipped and tried again at the next top-up: with the temple's ticking area missing, only chunks near a player run
 // (the course's far side is over 100 blocks from the grid).
@@ -307,6 +317,7 @@ function topUpThrowers() {
       }
       shield(mob);
       arm(mob);
+      if (mob.typeId === "minecraft:frostbite" && !mob.nameTag) mob.nameTag = FROSTBITE_NAME;
       alive.push(mob);
     } catch {
       // gone
@@ -321,21 +332,17 @@ function topUpThrowers() {
       return false;
     }
   };
-  const taken = alive.map((mob) => mob.location);
-  const free = THROWERS.filter((spot) => loaded(spot) && !taken.some((at) => flat2(at, spot) < 2.25))
-    .sort((a, b) => clearance(b) - clearance(a));
   if (THROWERS.some((spot) => !loaded(spot)) && !unloadedWarned) {
     console.warn(`[Iris Run] some thrower spots aren't loaded: check that /tickingarea list shows season_temple.`);
     unloadedWarned = true;
   }
-  const share = Math.ceil(THROWERS.length / THROWER_KINDS.length);
-  const missing = THROWER_KINDS.map((type) => Math.max(0, share - alive.filter((e) => e.typeId === type).length));
-  // Kinds in turn, so a short supply of spots is shared.
-  for (let pass = 0; free.length > 0 && missing.some((m) => m > pass); pass++) {
-    THROWER_KINDS.forEach((type, k) => {
-      if (missing[k] <= pass || free.length === 0) return;
-      placeThrower(type, free.shift());
-    });
+  const taken = alive.map((mob) => mob.location);
+  for (const type of THROWER_KINDS) {
+    const spots = THROWER_SPOTS[type];
+    const missing = spots.length - alive.filter((e) => e.typeId === type).length;
+    const free = spots.filter((spot) => loaded(spot) && !taken.some((at) => flat2(at, spot) < 2.25))
+      .sort((a, b) => clearance(b) - clearance(a));
+    for (const spot of free.slice(0, Math.max(0, missing))) placeThrower(type, spot);
   }
 }
 
@@ -350,6 +357,7 @@ function placeThrower(type, spot) {
     boat.teleport(spot, { dimension: overworld(), rotation: { x: 0, y: boatYaw(yaw) } });
     const mob = spawnTempleMob(type, spot); // the temple's no-mobs rule removes any mob spawned another way
     mob.addTag(THROWER_TAG);
+    if (type === "minecraft:frostbite") mob.nameTag = FROSTBITE_NAME; // or it despawns away from players
     shield(mob);
     arm(mob);
     if (!(boat.getComponent("minecraft:rideable")?.addRider(mob) ?? false)) {

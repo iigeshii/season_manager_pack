@@ -2747,9 +2747,11 @@ game waits for another gate. It can be played solo.
   - **Laps** are counted along the course in order, so cutting across
     on foot counts for nothing.
   - **Bumping is allowed;** players can't hurt each other.
-  - **Throwers:** 24 mobs, snow golems and Frostbites, each sitting in
-    its own boat on the white infield all round the outside of the
-    course, facing it, from the count on. They stay put but turn and
+  - **Throwers:** 24 mobs, each sitting in its own boat on the white
+    infield facing the course, from the count on: 12 Frostbites round the
+    outside of the course, 12 snow golems inside the loops. Frostbites
+    carry a name ("Frostbite"), so they don't despawn when no one is
+    near. They stay put but turn and
     throw. Every Frostbite holds a stack of 16 ice balls, refilled every
     10 s (only about one in four spawns with any). Snow golems only
     target monsters, so the pack has each golem throw a snowball at the
