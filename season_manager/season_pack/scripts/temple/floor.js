@@ -3,7 +3,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
+import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE FADING FLOOR (Poise, the magenta gate)
@@ -262,6 +263,7 @@ function pressStart(starter) {
 }
 
 function begin(list, isSolo, isTestContest = false) {
+  announceEntries(list);
   solo = isSolo;
   testContest = isTestContest;
   players.clear();
@@ -465,19 +467,19 @@ function endRound() {
   if (solo) {
     const s = results[0];
     if (s) {
-      const fragments = Math.min(SOLO_MAX, Math.floor(s.entry.seconds / SOLO_STEP));
-      giveFragments(s.player, fragments);
-      const subtitle = fragments > 0 ? `+${fragmentText(fragments)}` : `Stay up ${SOLO_STEP} s for a fragment`;
+      const earned = Math.min(SOLO_MAX, Math.floor(s.entry.seconds / SOLO_STEP));
+      const fragments = giveFragments(s.player, earned);
+      const subtitle = paidText(earned, fragments, `Stay up ${SOLO_STEP} s for a fragment`);
       s.player.onScreenDisplay.setTitle(`§dYou lasted ${s.entry.seconds} s`, { subtitle, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       s.player.sendMessage(`§6The Fading Floor: you lasted ${s.entry.seconds} s${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
       clocks.draw(s.entry.seconds);
     }
   } else {
     for (const s of results) {
-      const fragments = placeFragments(s.place);
-      giveFragments(s.player, fragments);
+      const earned = placeFragments(s.place);
+      const fragments = giveFragments(s.player, earned);
       s.player.onScreenDisplay.setTitle(s.place === 1 ? "§dYou win!" : `§d${ORDINAL(s.place)} place`, {
-        subtitle: `${s.entry.seconds} s · +${fragmentText(fragments)}`,
+        subtitle: `${s.entry.seconds} s · ${paidText(earned, fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,

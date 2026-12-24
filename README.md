@@ -2128,6 +2128,19 @@ entities (the gear vaults) stay. If the temple isn't loaded it adds the
 doesn't reset a game round in progress (use that
 room's reset).
 
+**Room entries (the rate limit).** Each player has **3 room entries,
+rolling over 20 hours**. An entry is used only when a room pays the
+player fragments: a solo run that earns nothing costs nothing, and a
+contest (which always pays at least 1) always uses one. Each used entry
+comes back 20 hours after it was used. A player with none left can still
+play, solo or in a contest, but earns no fragments: when a round begins
+every player is told how many entries they have left (or, with none,
+that this round earns them nothing and when their next entry is back),
+and at the end the results title says "No fragments: entry limit"
+instead of the payout. The contest standings in chat still list each
+place's usual payout. Stored on the player, so it holds across
+reloads (`scripts/temple/entries.js`).
+
 **Game mode.** Anyone on the grounds is put in adventure mode, and back
 in survival once they're off them.
 
@@ -2793,7 +2806,7 @@ game waits for another gate. It can be played solo.
 /scriptevent season:race laps <1-9>      laps a round until the next reload (not during a round)
 ```
 
-Not built yet (every game room): the one-game-per-23-hours limit.
+Every game room pays through the [room entries](#temple-of-the-overseer) limit: 3 entries per rolling 20 hours, used only when fragments are paid.
 
 ### Village seals
 

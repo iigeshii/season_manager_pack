@@ -3,7 +3,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBox, frameBlock, frameStand, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { announceEntries } from "./entries.js";
 import { spawnTempleMob, adoptTempleMobs } from "./mobs.js";
 import { onTempleRespawn } from "./respawn.js";
 import { holdGearWhile, noFeedingWhile } from "./gear.js";
@@ -753,6 +754,7 @@ function pressStart(starter) {
 }
 
 function begin(list, isSolo, isTestContest = false) {
+  announceEntries(list);
   solo = isSolo;
   testContest = isTestContest;
   players.clear();
@@ -868,10 +870,10 @@ function endRound() {
     const s = participants()[0];
     if (s) {
       const { player, entry } = s;
-      const fragments = SOLO_MARKS.filter((m) => entry.points >= m).length;
-      giveFragments(player, fragments);
-      player.onScreenDisplay.setTitle(fragments ? "§aYou held the ground!" : "§cThe Proving Ground wins", {
-        subtitle: fragments ? `+${fragmentText(fragments)}` : `Score ${SOLO_MARKS[0]} for a fragment`,
+      const earned = SOLO_MARKS.filter((m) => entry.points >= m).length;
+      const fragments = giveFragments(player, earned);
+      player.onScreenDisplay.setTitle(earned ? "§aYou held the ground!" : "§cThe Proving Ground wins", {
+        subtitle: paidText(earned, fragments, `Score ${SOLO_MARKS[0]} for a fragment`),
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,
@@ -881,10 +883,10 @@ function endRound() {
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const fragments = placeFragments(entry.place);
-      giveFragments(player, fragments);
+      const earned = placeFragments(entry.place);
+      const fragments = giveFragments(player, earned);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§c${ORDINAL(entry.place)} place`, {
-        subtitle: `${entry.points} points · +${fragmentText(fragments)}`,
+        subtitle: `${entry.points} points · ${paidText(earned, fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,

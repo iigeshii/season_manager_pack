@@ -3,7 +3,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE UNSEEN PATH (Courage, the light blue gate)
@@ -416,6 +417,7 @@ function pressStart(starter) {
 }
 
 function begin(list, isSolo, isTestContest = false) {
+  announceEntries(list);
   solo = isSolo;
   testContest = isTestContest;
   players.clear();
@@ -618,9 +620,9 @@ function endRound(why) {
       const { player, entry } = s;
       const finished = entry.finishedAt !== undefined;
       const row = entry.best + 1;
-      const fragments = finished ? SOLO_FINISH : row >= marks()[1] ? 2 : row >= marks()[0] ? 1 : 0;
-      giveFragments(player, fragments);
-      const paid = fragments > 0 ? `+${fragmentText(fragments)}` : `Reach row ${marks()[0]} for a fragment`;
+      const earned = finished ? SOLO_FINISH : row >= marks()[1] ? 2 : row >= marks()[0] ? 1 : 0;
+      const fragments = giveFragments(player, earned);
+      const paid = paidText(earned, fragments, `Reach row ${marks()[0]} for a fragment`);
       player.onScreenDisplay.setTitle(finished ? "§aYou made it!" : "§cOut of time", { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       const how = finished ? `crossed in ${seconds} s` : `reached row ${Math.max(0, row)} of ${ROWS}`;
       player.sendMessage(`§6The Unseen Path: you ${how} (${entry.falls} fall${entry.falls === 1 ? "" : "s"})${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
@@ -628,10 +630,10 @@ function endRound(why) {
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const fragments = placeFragments(entry.place);
-      giveFragments(player, fragments);
+      const earned = placeFragments(entry.place);
+      const fragments = giveFragments(player, earned);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§b${ORDINAL(entry.place)} place`, {
-        subtitle: `${progressText(entry)} · +${fragmentText(fragments)}`,
+        subtitle: `${progressText(entry)} · ${paidText(earned, fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,

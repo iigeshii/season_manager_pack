@@ -36,4 +36,6 @@
 | `/scriptevent season:race laps 2` | Laps per round (1-9) until the next reload, to test quickly; not during a round. The default comes from the hooks (3). |
 | `/scriptevent season:temple_deploy` | Says which temple build the pack carries and which build the world last got from it. |
 | `/scriptevent season:temple_deploy confirm` | Loads the pack's four temple pieces over the whole temple, one a second, as the structure blocks in `placement.md` do: every block in the footprint is replaced but the structure void (the cave round the grotto). Entities stay. If the temple isn't loaded, it adds the `season_temple` ticking area and waits up to 30 s first. Doesn't reset a game round in progress. |
-| `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, and how many stacks and how much XP the Overseer is holding for you. |
+| `/scriptevent season:temple` | Says whether you're on the temple grounds and whether you're inside the temple, the grounds' bounds, how many stacks and how much XP the Overseer is holding for you, and how many room entries you have left. |
+| `/scriptevent season:temple_entries` | Room entries left for everyone online (3 per rolling 20 hours, one used each time a room pays fragments), and when each player's next one comes back. |
+| `/scriptevent season:temple_entries reset Steve` | Gives a player all 3 entries back (they must be online). `reset all` does everyone online. |

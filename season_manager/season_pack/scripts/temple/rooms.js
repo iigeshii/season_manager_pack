@@ -1,10 +1,12 @@
 import { world, system, ItemStack } from "@minecraft/server";
 import { TEMPLE_DIMENSION, frameBlock, frameDirection } from "./zone.js";
+import { useEntry, tellPaid } from "./entries.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: SHARED ROOM HELPERS
 //  What every game room uses: teleports, the block-digit wall clocks,
-//  places ("1st"), and paying fragments.
+//  places ("1st"), and paying fragments (each payout uses one of the
+//  player's temple entries, entries.js; with none left nothing is paid).
 // ─────────────────────────────────────────────
 
 export const FRAGMENT = "newhaven:wyatt_token_sliver";
@@ -43,12 +45,21 @@ export function showReturnCountdown(players, secondsLeft) {
   for (const player of players) player.onScreenDisplay.setActionBar(text);
 }
 
+// Pays what a player earned if they have a temple entry left, using it; returns what was paid (0 at the limit).
 export function giveFragments(player, count) {
-  if (count <= 0) return;
+  if (count <= 0) return 0;
+  const paid = useEntry(player);
+  tellPaid(player, paid);
+  if (!paid) return 0;
   const container = player.getComponent("minecraft:inventory")?.container;
   const left = container ? container.addItem(new ItemStack(FRAGMENT, count)) : new ItemStack(FRAGMENT, count);
   if (left) player.dimension.spawnItem(left, player.location);
+  return count;
 }
+
+// A results title's fragment line: what was paid, the limit if something was earned but not paid, or the hint.
+export const paidText = (earned, paid, hint = "") =>
+  paid > 0 ? `+${fragmentText(paid)}` : earned > 0 ? "§eNo fragments: entry limit" : hint;
 
 // Two-digit block clocks from a room's hooks (`clocks`, `clock_font_3x5`):
 // each digit is 5 rows top-down of 3 pixels, left to right as a player

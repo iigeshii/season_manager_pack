@@ -3,7 +3,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE LONG CLIMB (Ascent, the lime gate)
@@ -369,6 +370,7 @@ function pressStart(starter) {
 }
 
 function begin(list, isSolo, isTestContest = false) {
+  announceEntries(list);
   solo = isSolo;
   testContest = isTestContest;
   players.clear();
@@ -775,9 +777,9 @@ function endRound(why) {
     if (s) {
       const { player, entry } = s;
       const finished = entry.finishedAt !== undefined;
-      const fragments = finished ? SOLO_FINISH : SOLO_PAY[entry.section - 1] ?? 0;
-      giveFragments(player, fragments);
-      const paid = fragments > 0 ? `+${fragmentText(fragments)}` : "Reach the south balcony for a fragment";
+      const earned = finished ? SOLO_FINISH : SOLO_PAY[entry.section - 1] ?? 0;
+      const fragments = giveFragments(player, earned);
+      const paid = paidText(earned, fragments, "Reach the south balcony for a fragment");
       player.onScreenDisplay.setTitle(finished ? "§aYou made it!" : "§cOut of time", { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       const how = finished ? `reached the summit in ${seconds} s` : progressText(entry);
       player.sendMessage(`§6The Long Climb: you ${how} (${entry.falls} fall${entry.falls === 1 ? "" : "s"})${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
@@ -785,10 +787,10 @@ function endRound(why) {
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const fragments = placeFragments(entry.place);
-      giveFragments(player, fragments);
+      const earned = placeFragments(entry.place);
+      const fragments = giveFragments(player, earned);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§a${ORDINAL(entry.place)} place`, {
-        subtitle: `${progressText(entry)} · +${fragmentText(fragments)}`,
+        subtitle: `${progressText(entry)} · ${paidText(earned, fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,

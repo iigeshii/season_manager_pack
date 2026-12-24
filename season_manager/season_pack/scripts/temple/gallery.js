@@ -4,7 +4,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
+import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE GALLERY (Precision, the yellow gate)
@@ -594,6 +595,7 @@ function begin(inLock, isSolo, isTestContest = false) {
   solo = isSolo;
   testContest = isTestContest;
   const chosen = inLock.slice(0, deckArrivals.length);
+  announceEntries(chosen);
   players.clear();
   chosen.forEach((player, i) => players.set(player.id, { name: player.name, score: 0, spot: i }));
   for (const player of inLock.slice(deckArrivals.length)) {
@@ -647,10 +649,10 @@ function beginShooting() {
 }
 
 function endSolo(s) {
-  const fragments = soloFragments(s.score);
-  giveFragments(s.player, fragments);
+  const earned = soloFragments(s.score);
+  const fragments = giveFragments(s.player, earned);
   const next = SOLO_MARKS.find((mark) => s.score < mark);
-  const paid = fragments > 0 ? `+${fragmentText(fragments)}` : `${SOLO_MARKS[0]} points for a fragment`;
+  const paid = paidText(earned, fragments, `${SOLO_MARKS[0]} points for a fragment`);
   s.player.onScreenDisplay.setTitle(`§e${points(s.score)}`, { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
   s.player.sendMessage(
     `§6The Gallery: you scored ${points(s.score)}${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.` +
@@ -672,10 +674,10 @@ function endRound() {
     return;
   }
   for (const s of results) {
-    const fragments = placeFragments(s.place);
-    giveFragments(s.player, fragments);
+    const earned = placeFragments(s.place);
+    const fragments = giveFragments(s.player, earned);
     s.player.onScreenDisplay.setTitle(`§e${ORDINAL(s.place)} place`, {
-      subtitle: `${s.score} points · +${fragmentText(fragments)}`,
+      subtitle: `${s.score} points · ${paidText(earned, fragments)}`,
       fadeInDuration: 5,
       stayDuration: 100,
       fadeOutDuration: 20,

@@ -3,7 +3,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE WATCHING EYE (Patience, the purple gate)
@@ -332,6 +333,7 @@ function pressStart(starter) {
 }
 
 function begin(list, isSolo, isTestContest = false) {
+  announceEntries(list);
   solo = isSolo;
   testContest = isTestContest;
   players.clear();
@@ -526,10 +528,10 @@ function endRound(why) {
       const { player, entry } = s;
       if (entry.distance === undefined) entry.distance = toFinish(player.location);
       const pastHalfway = entry.finished || entry.distance < FINISH_EDGE - HALFWAY_EDGE;
-      const fragments = entry.finished ? SOLO_FINISH : pastHalfway ? SOLO_HALFWAY : 0;
-      giveFragments(player, fragments);
+      const earned = entry.finished ? SOLO_FINISH : pastHalfway ? SOLO_HALFWAY : 0;
+      const fragments = giveFragments(player, earned);
       const headline = entry.finished ? "§aYou made it!" : "§cOut of time";
-      const paid = fragments > 0 ? `+${fragmentText(fragments)}` : "Get past the halfway mark for a fragment";
+      const paid = paidText(earned, fragments, "Get past the halfway mark for a fragment");
       player.onScreenDisplay.setTitle(headline, { subtitle: paid, fadeInDuration: 5, stayDuration: 100, fadeOutDuration: 20 });
       const how = entry.finished ? `crossed the line in ${seconds} s` : `ran out of time ${tenth(entry.distance)} blocks from the line`;
       player.sendMessage(`§6The Watching Eye: you ${how}${fragments > 0 ? `, ${fragmentText(fragments)}` : ""}.`);
@@ -537,10 +539,10 @@ function endRound(why) {
   } else {
     const results = standings();
     for (const { player, entry } of results) {
-      const fragments = placeFragments(entry.place);
-      giveFragments(player, fragments);
+      const earned = placeFragments(entry.place);
+      const fragments = giveFragments(player, earned);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§5${ORDINAL(entry.place)} place`, {
-        subtitle: `${distanceText(entry)} · +${fragmentText(fragments)}`,
+        subtitle: `${distanceText(entry)} · ${paidText(earned, fragments)}`,
         fadeInDuration: 5,
         stayDuration: 100,
         fadeOutDuration: 20,

@@ -2,6 +2,7 @@ import { world, system, EquipmentSlot } from "@minecraft/server";
 import { runTicking } from "../ticking.js";
 import { isOperator, enforceGameMode } from "../dungeon/nether_rules.js";
 import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE_MAX } from "./zone.js";
+import { entriesText } from "./entries.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: GEAR CHECK
@@ -298,5 +299,6 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   }
   const xp = player.getDynamicProperty(STORED_XP);
   lines.push(xp === undefined ? "§7No experience stored." : `§7Experience stored for you: ${xp} XP.`);
+  lines.push(`§7You have ${entriesText(player)}.`);
   player.sendMessage(lines.join("\n"));
 });
