@@ -14,7 +14,7 @@ import { overworld, now, send } from "./rooms.js";
 //  Setting a seal. Use the seal on its own pedestal (each is marked in its
 //  seal's colour): it's set on top. Tossing it onto its pedestal works
 //  too. The wrong pedestal says which seal it waits for. Taking it back:
-//  use the set seal with an empty hand. Seals stay in a player's
+//  hit the set seal (or use it with an empty hand, where that is reported). Seals stay in a player's
 //  inventory inside the temple (gear.js), but not in the game rooms: a
 //  player who goes through a game gate carrying a seal is sent back to the
 //  hall (a seal dropped in a room could be thrown away by it).
@@ -26,8 +26,12 @@ import { overworld, now, send } from "./rooms.js";
 //      of the first four seals; with 4 the surface flickers, with 5 the
 //      portal opens (purple glass); stepping up to it says it isn't ready
 //      yet;
-//    - a hum near the portal grows with each seal, and particles rise over
-//      every set seal (and from the portal once it flickers).
+//    - stronger with each seal (user: "something a little stronger"): a hum
+//      every 2 s anywhere in the hall, louder and higher with each seal (a
+//      portal's whoosh over it from 3); sparks running along each set seal's
+//      runes into the portal and a column of them rising in it; a tremor
+//      (screen shake and rumble) and a title as each seal goes in; a
+//      progress bar on the action bar near the portal.
 //  Lifting a seal takes it all back a step.
 //
 //  State is the world itself: which pedestals hold their seal block. So it
@@ -42,7 +46,11 @@ import { overworld, now, send } from "./rooms.js";
 const H = HOOKS.hall.seal_portal;
 
 const TICKS = 5;
-const HUM_TICKS = 60;
+const HUM_TICKS = 40; // the hum repeats every 2 s, heard anywhere in the hall
+const WHOOSH_TICKS = 80; // from WHOOSH_FROM seals, a portal's whoosh over it
+const WHOOSH_FROM = 3;
+const BAR_TICKS = 20; // the progress bar on the action bar, near the portal
+const BAR_RADIUS = 20;
 const PARTICLE_TICKS = 10;
 const MESSAGE_TICKS = 60;
 const USE_TICKS = 8; // one use per this many ticks (the interaction event repeats while held)
@@ -211,7 +219,7 @@ function use(player, block, itemStack) {
     changed(player.name, ped, false);
     return true;
   }
-  if (setHere) player.sendMessage(`§7The ${ped.name} is set here. Use it with an empty hand to lift it.`);
+  if (setHere) player.sendMessage(`§7The ${ped.name} is set here. Hit it to lift it.`);
   else player.sendMessage(`§7This pedestal waits for the ${ped.name}.`);
   return true;
 }
@@ -225,6 +233,7 @@ function changed(who, ped, placed) {
   if (placed) {
     const extra = count === 4 ? " The portal stirs." : count === 5 ? " The portal opens." : "";
     announce(`§6${who} set the ${ped.name} on its pedestal (${of}).${extra}`, count === 5 ? "beacon.activate" : "beacon.power");
+    tremor(ped);
   } else {
     announce(`§7${who} lifted the ${ped.name} from its pedestal (${of}).`, "beacon.deactivate");
   }
@@ -245,6 +254,22 @@ function onUse(event) {
 }
 world.beforeEvents.playerInteractWithBlock.subscribe(onUse);
 world.beforeEvents.itemUseOn.subscribe(onUse);
+
+// Hitting a set seal lifts it: in adventure mode an empty hand's use on the
+// seal (a custom block with nothing to interact with) isn't reported, but a
+// hit always is.
+world.afterEvents.entityHitBlock.subscribe(({ damagingEntity: player, hitBlock }) => {
+  if (player?.typeId !== "minecraft:player" || hitBlock?.dimension.id !== TEMPLE_DIMENSION) return;
+  const ped = PEDESTALS.find((p) => same(hitBlock.location, p.spot));
+  if (!ped || hitBlock.typeId !== ped.block) return;
+  const tick = now();
+  if (tick - (lastUse.get(player.id) ?? -USE_TICKS) < USE_TICKS) return;
+  lastUse.set(player.id, tick);
+  set(ped.spot, AIR);
+  giveSeal(player, ped);
+  player.playSound("random.pop", { location: ped.spot });
+  changed(player.name, ped, false);
+});
 
 // A seal tossed onto its own pedestal is set there.
 function tossedSeals() {
@@ -272,6 +297,33 @@ function tossedSeals() {
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const inHall = () => playersInside().filter((p) => p.location.y >= ROOMS_BELOW_Y);
+const falloff = (player) => Math.max(0.3, 1 - dist(player.location, CENTRE) / 45);
+
+// A seal going in: the hall shakes (harder as the portal nears 5) and rumbles,
+// and everyone in it sees how far along it is.
+function tremor(ped) {
+  const strength = 0.08 + 0.06 * count;
+  for (const player of inHall()) {
+    try {
+      player.runCommand(`camerashake add @s ${strength.toFixed(2)} ${count === 5 ? 2.5 : 1.2} positional`);
+    } catch {
+      // no camera shake here
+    }
+    player.playSound("ambient.weather.thunder", { location: player.location, volume: (0.25 + 0.08 * count) * falloff(player), pitch: 0.5 });
+    player.onScreenDisplay.setTitle(count === 5 ? "§dThe portal opens" : `§d${count} of ${PEDESTALS.length}`, {
+      subtitle: `§7The ${ped.name} is set`,
+      fadeInDuration: 5,
+      stayDuration: 50,
+      fadeOutDuration: 15,
+    });
+  }
+}
+
+const progressBar = () =>
+  count >= PEDESTALS.length
+    ? "§dThe portal is open"
+    : `§5The portal  §d${"▮".repeat(count)}§8${"▮".repeat(PEDESTALS.length - count)}  §7${count} of ${PEDESTALS.length} seals`;
 
 // ── The loop ────────────────────────────────
 
@@ -289,15 +341,41 @@ const carriesSeal = (player) => {
   return false;
 };
 
+function spark(dimension, location) {
+  try {
+    dimension.spawnParticle("minecraft:endrod", location);
+  } catch {
+    // no such particle
+  }
+}
+
+// Every call (each TICKS): a spark one rune further along each set seal's
+// runes, toward the portal, and a column of sparks rising in the portal,
+// one more for each seal.
+let stream = 0;
+function streams() {
+  if (count === 0) return;
+  const dimension = overworld();
+  stream++;
+  PEDESTALS.forEach((p, k) => {
+    if (shown?.[k] !== "1" || !p.runes.length) return;
+    for (const lead of [0, Math.floor(p.runes.length / 2)]) {
+      const r = p.runes[(stream + lead) % p.runes.length];
+      spark(dimension, { x: r.x + 0.5, y: r.y + 1.15, z: r.z + 0.5 });
+    }
+  });
+  const top = Math.max(...FRAME.map((f) => f.at.y));
+  for (let n = 0; n < count; n++) {
+    const a = Math.random() * Math.PI * 2;
+    spark(dimension, { x: CENTRE.x + Math.cos(a) * 0.6, y: CENTRE.y + Math.random() * (top - CENTRE.y), z: CENTRE.z + Math.sin(a) * 0.6 });
+  }
+}
+
 function particles() {
   const dimension = overworld();
   PEDESTALS.forEach((p) => {
     if (shown?.[PEDESTALS.indexOf(p)] !== "1") return;
-    try {
-      dimension.spawnParticle("minecraft:endrod", { x: p.spot.x + 0.5, y: p.spot.y + 0.4 + Math.random() * 0.8, z: p.spot.z + 0.5 });
-    } catch {
-      // no such particle
-    }
+    spark(dimension, { x: p.spot.x + 0.5, y: p.spot.y + 0.4 + Math.random() * 0.8, z: p.spot.z + 0.5 });
   });
   if (count >= 4) {
     // The portal particle needs a direction (variable.direction): each drifts in
@@ -324,6 +402,7 @@ runTicking(() => {
   const tick = now();
   if (count === 4) for (const c of SURFACE) set(c, Math.random() < FLICKER_SHARE ? GLASS : AIR);
   if (tick % PARTICLE_TICKS < TICKS) particles();
+  streams();
   tossedSeals();
 
   for (const player of playersInside()) {
@@ -332,8 +411,12 @@ runTicking(() => {
       player.sendMessage("§eSeals can't go into the game rooms. Set yours on its pedestal at the portal, or carry it out of the temple, first.");
       continue;
     }
-    if (count > 0 && tick % HUM_TICKS < TICKS && dist(player.location, CENTRE) <= H.hum_radius) {
-      player.playSound("beacon.ambient", { location: CENTRE, volume: 0.2 + 0.15 * count, pitch: 0.6 + 0.1 * count });
+    // The hum, at the player (so it isn't lost with distance), louder nearer the portal.
+    if (count > 0 && player.location.y >= ROOMS_BELOW_Y) {
+      const near = falloff(player);
+      if (tick % HUM_TICKS < TICKS) player.playSound("beacon.ambient", { location: player.location, volume: (0.35 + 0.15 * count) * near, pitch: 0.55 + 0.09 * count });
+      if (count >= WHOOSH_FROM && tick % WHOOSH_TICKS < TICKS) player.playSound("portal.portal", { location: player.location, volume: 0.15 * (count - WHOOSH_FROM + 1) * near, pitch: 0.7 + 0.05 * count });
+      if (tick % BAR_TICKS < TICKS && dist(player.location, CENTRE) <= BAR_RADIUS) player.onScreenDisplay.setActionBar(progressBar());
     }
     if (count >= 5 && inWorldBox(player.location, trigger)) tellOnce(player, "§5The portal is open, but the way beyond isn't ready yet.");
   }

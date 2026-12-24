@@ -2220,8 +2220,8 @@ decided yet.
 - **Setting a seal.** Use the seal on its own pedestal, or toss it onto
   the pedestal. It's set on top, and everyone inside the temple is told.
   The wrong pedestal tells you which seal it waits for.
-- **Lifting a seal.** Use the set seal with an empty hand: it comes back
-  to your inventory, and the portal goes back a step.
+- **Lifting a seal.** Hit the set seal: it comes back to your
+  inventory, and the portal goes back a step.
 - **As seals go in:**
   - that seal's runes light up in its colour, from its pedestal to the
     portal;
@@ -2229,8 +2229,13 @@ decided yet.
     of the first four seals;
   - at 4 seals the portal's surface flickers; at 5 it opens (purple).
     Stepping up to it says the way beyond isn't ready yet;
-  - a hum near the portal grows louder with each seal, and particles
-    rise over every set seal.
+  - a hum every 2 seconds, heard anywhere in the hall, louder and
+    higher with each seal (from 3 seals a portal's whoosh joins it);
+  - sparks run along each set seal's runes into the portal, and a
+    column of sparks rises in it, thicker with each seal;
+  - each seal going in shakes the hall with a rumble (harder nearer 5)
+    and shows a title with the count;
+  - near the portal the action bar shows a bar of the seals set.
 - **Seals in the temple:** you keep them inside (the Overseer doesn't
   hold them), but they can't go into the game rooms. Going through a
   game gate with a seal sends you back to the hall.
