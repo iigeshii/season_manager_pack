@@ -2749,7 +2749,8 @@ game waits for another gate. It can be played solo.
   - **Bumping is allowed;** players can't hurt each other.
   - **Throwers:** 12 mobs on the white infield, snow golems and
     Frostbites, from the count on. They act as vanilla mobs (snowballs,
-    ice balls) and can wander onto the course. Racers take no damage, only
+    ice balls) and can wander onto the course. Nothing harms the throwers
+    (they're kept at 12). Racers take no damage, only
     knockback. Every 10 s the pack tops them back up to 12; they're
     removed when the round ends, and the golems' snow trails when the room
     resets.
@@ -2765,7 +2766,8 @@ game waits for another gate. It can be played solo.
   - **Solo:** finish within 80 seconds for 3 fragments, 110 for 2, 150
     for 1 (first guesses, to set from play).
 
-  The action bar shows your lap, place and time. Results show for 30
+  The action bar shows laps done (0/3 at the start; you're home the
+  moment it reads 3/3), place and time. Results show for 30
   seconds, then everyone past the bars goes back to the hall; boats and
   boat items are cleared.
 - **After a reload** the room is reset before the button works, and
@@ -2774,7 +2776,7 @@ game waits for another gate. It can be played solo.
 **Commands:**
 
 ```
-/scriptevent season:race                 status: phase, laps, each racer's place and progress
+/scriptevent season:race                 status: phase, laps, throwers alive, each racer's place and progress
 /scriptevent season:race test on|off     test mode: alone, you can pick a test contest
 /scriptevent season:race reset           stops any round (no fragments) and resets the room
 /scriptevent season:race laps <1-9>      laps a round until the next reload (not during a round)

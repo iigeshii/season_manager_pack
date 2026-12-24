@@ -105,6 +105,11 @@ const BOAT = "minecraft:boat"; // the display over the gate
 // Racers ride chest boats: one seat, so no mob rides along (user, 2026-12-23: "fix the mob joining the boat by
 // using a chest boat").
 const RACE_BOAT = "minecraft:chest_boat";
+// A Bedrock boat's model faces a quarter turn off its yaw (Geyser adds 90 to boats' yaw going to Bedrock; and the
+// display boat, set to face along the ledge, pointed out over the hall). Every boat's yaw is the way it should
+// face plus this (user, 2026-12-23: "it doesn't aim towards the start line").
+const BOAT_YAW_OFFSET = 90;
+const boatYaw = (yaw) => yaw + BOAT_YAW_OFFSET;
 const BOAT_TAG = "season:race_boat";
 const DISPLAY_TAG = "season:race_display";
 const DISPLAY_TICKS = 600; // 30 s
@@ -168,9 +173,11 @@ const room = boxAround(
     return [min, max];
   }).concat([course.min])
 );
-// The hall's box is the course's bounding box, and the lock room sits inside its corner: the lock isn't past the bars.
+// The hall's box is the course's bounding box, and the lock room sits inside its corner: the lock isn't past the bars,
+// nor are its walls (bars are thin, so a player can stand partly in the bars' block on the wall line).
+const lockWalls = { min: { x: lock.min.x - 1, y: lock.min.y, z: lock.min.z - 1 }, max: { x: lock.max.x + 1, y: lock.max.y, z: lock.max.z + 1 } };
 const pastBars = (location) =>
-  inWorldBox(location, passage) || (inWorldBox(location, course) && !inWorldBox(location, lock));
+  inWorldBox(location, passage) || (inWorldBox(location, course) && !inWorldBox(location, lockWalls));
 
 // Yaw (degrees) for a world step: 0 faces +Z (south), 90 faces -X (west).
 const yawOf = (dx, dz) => (Math.atan2(-dx, dz) * 180) / Math.PI;
@@ -233,31 +240,70 @@ function tell(text) {
 }
 
 const racing = () => participants().filter(({ entry }) => entry.finishedAt === undefined);
-const lapOf = (entry) => Math.min(laps, Math.max(1, Math.floor(entry.progress / N) + 1));
+// Laps done (user, 2026-12-23: "shouldn't it be 0/3 laps, and you complete as soon as you get to 3/3"): 0 at the
+// start; the round's finish is at laps * N, the moment this reaches laps.
+const lapsDone = (entry) => Math.min(laps, Math.max(0, Math.floor(entry.progress / N)));
 
 // ── Blocks and entities ─────────────────────
 
 // ── Throwers ────────────────────────────────
 
-let throwerWarned = false;
+const throwerFails = new Map(); // type → tick of the last warning
+const THROWER_WARN_TICKS = 1200;
+let unloadedWarned = false;
 
-// Each kind back up to its share of the spots, on that kind's spots furthest from any racer.
+// Nothing harms a thrower (a snow golem takes damage in a warm biome; Frostbites and golems fight each other), so the
+// 12 stay 12. Renewed with every top-up.
+function shield(mob) {
+  mob.addEffect("resistance", THROWER_TOPUP_TICKS + 40, { amplifier: 4, showParticles: false });
+  mob.addEffect("fire_resistance", THROWER_TOPUP_TICKS + 40, { amplifier: 0, showParticles: false });
+}
+
+// Each kind back up to its share (half the spots each), on the loaded spots furthest from any racer. A spot whose
+// chunk isn't loaded is skipped and tried again at the next top-up: with the temple's ticking area missing, only
+// chunks near a player run (the course's far side is over 100 blocks from the grid).
 function topUpThrowers() {
   const alive = entitiesInRoom({ tags: [THROWER_TAG] });
+  for (const mob of alive) {
+    try {
+      shield(mob);
+    } catch {
+      // gone
+    }
+  }
   const racers = participants().map(({ player }) => player.location);
   const clearance = (spot) => Math.min(Infinity, ...racers.map((r) => flat2(r, spot)));
-  THROWER_KINDS.forEach((type, k) => {
-    const spots = THROWERS.filter((_, i) => i % THROWER_KINDS.length === k).sort((a, b) => clearance(b) - clearance(a));
-    const missing = spots.length - alive.filter((e) => e.typeId === type).length;
-    for (const spot of spots.slice(0, Math.max(0, missing))) {
-      try {
-        overworld().spawnEntity(type, spot).addTag(THROWER_TAG);
-      } catch (e) {
-        if (!throwerWarned) console.warn(`[Iris Run] couldn't spawn ${type}: ${e}`);
-        throwerWarned = true;
-      }
+  const loaded = (spot) => {
+    try {
+      return overworld().getBlock(spot) !== undefined;
+    } catch {
+      return false;
     }
-  });
+  };
+  const free = THROWERS.filter(loaded).sort((a, b) => clearance(b) - clearance(a));
+  if (free.length < THROWERS.length && !unloadedWarned) {
+    console.warn(`[Iris Run] ${THROWERS.length - free.length} of ${THROWERS.length} thrower spots aren't loaded: check that /tickingarea list shows season_temple.`);
+    unloadedWarned = true;
+  }
+  const share = Math.ceil(THROWERS.length / THROWER_KINDS.length);
+  const missing = THROWER_KINDS.map((type) => Math.max(0, share - alive.filter((e) => e.typeId === type).length));
+  // Kinds in turn, so a short supply of spots is shared.
+  for (let pass = 0; free.length > 0 && missing.some((m) => m > pass); pass++) {
+    THROWER_KINDS.forEach((type, k) => {
+      if (missing[k] <= pass || free.length === 0) return;
+      const spot = free.shift();
+      try {
+        const mob = overworld().spawnEntity(type, spot);
+        mob.addTag(THROWER_TAG);
+        shield(mob);
+      } catch (e) {
+        if (now() - (throwerFails.get(type) ?? -THROWER_WARN_TICKS) >= THROWER_WARN_TICKS) {
+          console.warn(`[Iris Run] couldn't spawn ${type} at ${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}: ${e}`);
+          throwerFails.set(type, now());
+        }
+      }
+    });
+  }
 }
 
 // Wherever they've wandered (loaded chunks).
@@ -371,9 +417,11 @@ function seat(player, spot, yaw) {
   const old = riddenBoat(player);
   if (old) return true;
   player.teleport(spot, { dimension: overworld(), rotation: { x: 0, y: yaw } });
-  const boat = overworld().spawnEntity(RACE_BOAT, { x: spot.x, y: spot.y + 0.1, z: spot.z });
+  const at = { x: spot.x, y: spot.y + 0.1, z: spot.z };
+  const boat = overworld().spawnEntity(RACE_BOAT, at);
   boat.addTag(BOAT_TAG);
-  boat.setRotation({ x: 0, y: yaw });
+  boat.setRotation({ x: 0, y: boatYaw(yaw) });
+  boat.teleport(at, { dimension: overworld(), rotation: { x: 0, y: boatYaw(yaw) } }); // a teleport syncs the turn
   const ok = boat.getComponent("minecraft:rideable")?.addRider(player) ?? false;
   if (!ok) boat.remove();
   return ok;
@@ -400,7 +448,7 @@ function tendDisplay() {
       boat.addTag(DISPLAY_TAG);
     }
     const step = frameDirection(HALL_GATE.display_facing);
-    boat.teleport(DISPLAY, { dimension: overworld(), rotation: { x: 0, y: yawOf(step.x, step.z) } }); // in place, pointing out over the hall
+    boat.teleport(DISPLAY, { dimension: overworld(), rotation: { x: 0, y: boatYaw(yawOf(step.x, step.z)) } }); // in place, along the ledge
   } catch (e) {
     console.warn(`[Iris Run] display boat not placed (chunk not loaded?): ${e}`);
   }
@@ -619,7 +667,7 @@ function showProgress(tick) {
       if (!solo) player.onScreenDisplay.setActionBar(`§aHome ${ORDINAL(entry.place)}   §f${seconds}s`);
       continue;
     }
-    const lap = `§fLap ${lapOf(entry)}/${laps}`;
+    const lap = `§f${lapsDone(entry)}/${laps} laps`;
     if (solo) {
       const mark = SOLO_MARKS.slice().reverse().find((m) => seconds < m);
       player.onScreenDisplay.setActionBar(`${lap}   §a${seconds}s${mark ? `   §7(${mark}s mark)` : ""}`);
@@ -890,6 +938,8 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   const lines = [`§6The Iris Run: ${phase}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}. ${laps} laps, ${R.lap_blocks} blocks a lap. Test mode ${testMode() ? "on" : "off"}.`];
+  const throwers = entitiesInRoom({ tags: [THROWER_TAG] });
+  lines.push(`§7Throwers: ${throwers.length} of ${THROWERS.length} (${THROWER_KINDS.map((type) => `${throwers.filter((e) => e.typeId === type).length} ${type.replace("minecraft:", "")}`).join(", ")})${throwerFails.size ? `; spawn failed for ${[...throwerFails.keys()].join(", ")} (see the content log)` : ""}.`);
   if (round && phase === "round") {
     for (const { entry } of standings()) lines.push(`§7 ${ORDINAL(entry.place)} ${entry.name}: ${progressText(entry)}, back in a boat ${entry.reseats} time${entry.reseats === 1 ? "" : "s"}`);
   }
