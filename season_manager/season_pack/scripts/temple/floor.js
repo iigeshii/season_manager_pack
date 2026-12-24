@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE FADING FLOOR (Poise, the magenta gate)
@@ -209,16 +209,15 @@ function inLock() {
   return world.getAllPlayers().filter((p) => inTemple(p) && inWorldBox(p.location, lock));
 }
 
+// One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
+const SOLO_LINE = `Tiles flash red, then fall: keep moving. Stay up ${SOLO_STEP} s per sliver, up to 3.`;
+const CONTEST_LINE = "Tiles flash red, then fall: keep moving. Last one standing wins.";
+
 async function askSolo(player) {
   asking = player.id;
   const form = new ActionFormData()
     .title("The Fading Floor: solo")
-    .body(
-      `You're the only one here, so this is you against the floor.\n\n` +
-        `You earn slivers by how long you stay up: ${SOLO_STEP} s = 1, ${SOLO_STEP * 2} s = 2, ${SOLO_STEP * 3} s = 3 (the most).` +
-        (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") +
-        `\n\nStart?`
-    )
+    .body(SOLO_LINE)
     .button("Start solo");
   const offerContest = testMode(); // test mode: try the contest rules alone (rounds still pay)
   if (offerContest) form.button("Contest (test)");
@@ -272,12 +271,7 @@ function begin(list, isSolo, isTestContest = false) {
   setBridge(true);
   clocks.draw(0);
   setBars(true);
-  const rules = "Tiles flash red, then fall; stand on one tile for 2 seconds and it falls too.";
-  if (solo) {
-    tell(`§dThe gate is open: cross the bridge onto the floor. It closes behind you. ${rules} Stay up: ${SOLO_STEP} s = 1 sliver, ${SOLO_STEP * 2} s = 2, ${SOLO_STEP * 3} s = 3.`);
-  } else {
-    tell(`§dThe gate is open: cross the bridge onto the floor. It closes behind you. ${rules} Last one standing wins.`);
-  }
+  tell(`§d${solo ? SOLO_LINE : CONTEST_LINE}`);
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -287,7 +281,7 @@ function begin(list, isSolo, isTestContest = false) {
 function checkSolo() {
   if (solo || testContest || players.size !== 1) return;
   solo = true;
-  tell(`§dYou're the only one left, so this is a solo round: stay up ${SOLO_STEP} s for 1 sliver, ${SOLO_STEP * 2} s for 2, ${SOLO_STEP * 3} s for 3.`);
+  tell(`§dSolo now: ${SOLO_LINE}`);
 }
 
 // Once everyone in the round is on the floor (or time is up, and whoever
@@ -494,13 +488,14 @@ function endRound() {
   }
   phase = "results";
   phaseEnds = tick + F.results_seconds * 20;
+  lastSecondShown = -1;
 }
 
 // Back to the hall for everyone past the bars, then reset.
+const returning = () => world.getAllPlayers().filter((player) => inTemple(player) && inWorldBox(player.location, playArea));
+
 function closeRoom() {
-  for (const player of world.getAllPlayers()) {
-    if (inTemple(player) && inWorldBox(player.location, playArea)) sendToHall(player);
-  }
+  for (const player of returning()) sendToHall(player);
   resetRoom();
 }
 
@@ -583,6 +578,13 @@ function perPlayer(player) {
 }
 
 function everySecond() {
+  if (phase === "results") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    showReturnCountdown(returning(), left);
+    return;
+  }
   if (phase === "walk_in") {
     const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
     if (left === lastSecondShown) return;

@@ -4,7 +4,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, makeClocks, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE GALLERY (Precision, the yellow gate)
@@ -537,18 +537,15 @@ function armed(inLock) {
   return false;
 }
 
-const marksText = () => SOLO_MARKS.map((mark, i) => `${mark} points = ${sliverText(i + 1)}`).join(", ");
+// One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
+const SOLO_LINE = () => `${G.round_seconds} s: the farther the target, the more points. ${SOLO_MARKS.join(" / ")} points for 1 / 2 / 3 slivers.`;
+const CONTEST_LINE = () => `${G.round_seconds} s: the farther the target, the more points; the first hit takes it. Top score wins.`;
 
 async function askSolo(player) {
   asking = player.id;
   const form = new ActionFormData()
     .title("The Gallery: solo")
-    .body(
-      `You're the only one here, so this is you against the targets.\n\n` +
-        `${G.round_seconds} seconds; you earn slivers by your score: ${marksText()} (the most).` +
-        (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") +
-        `\n\nStart?`
-    )
+    .body(SOLO_LINE())
     .button("Start solo");
   const offerContest = testMode(); // test mode: try the contest rules alone (rounds still pay)
   if (offerContest) form.button("Contest (test)");
@@ -608,8 +605,7 @@ function begin(inLock, isSolo, isTestContest = false) {
   shownStandings = "";
   drawClocks(G.round_seconds);
   openGate();
-  tell(`§6The gate is open: walk through onto the deck. It closes behind you. Targets appear anywhere downrange and on the far wall: the farther, the more points; the first hit takes each one. ${G.round_seconds} seconds.`);
-  if (solo) tell(`§6Solo round: ${marksText()}.`);
+  tell(`§6${solo ? SOLO_LINE() : CONTEST_LINE()}`);
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -634,7 +630,7 @@ function tendWalkIn() {
   }
   if (!solo && !testContest && players.size === 1) {
     solo = true;
-    tell(`§6You're the only one left, so this is a solo round: ${marksText()}.`);
+    tell(`§6Solo now: ${SOLO_LINE()}`);
   }
   phase = "countdown";
   phaseEnds = now() + COUNTDOWN_SECONDS * 20;
@@ -672,6 +668,7 @@ function endRound() {
     writeSigns(results, "Final");
     phase = "results";
     phaseEnds = now() + G.results_seconds * 20;
+    lastSecondShown = -1;
     return;
   }
   for (const s of results) {
@@ -689,13 +686,14 @@ function endRound() {
   tell(`§6The Gallery, final standings:\n${lines.join("\n")}`);
   phase = "results";
   phaseEnds = now() + G.results_seconds * 20;
+  lastSecondShown = -1;
 }
 
 // Back to the hall for everyone on the deck or downrange, then reset.
+const returning = () => world.getAllPlayers().filter((player) => player.dimension.id === TEMPLE_DIMENSION && inWorldBox(player.location, playArea));
+
 function closeRoom() {
-  for (const player of world.getAllPlayers()) {
-    if (player.dimension.id === TEMPLE_DIMENSION && inWorldBox(player.location, playArea)) sendToHall(player);
-  }
+  for (const player of returning()) sendToHall(player);
   resetRoom();
 }
 
@@ -780,6 +778,13 @@ function perPlayer(player) {
 }
 
 function everySecond() {
+  if (phase === "results") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    showReturnCountdown(returning(), left);
+    return;
+  }
   if (phase === "walk_in") {
     const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
     if (left === lastSecondShown) return;

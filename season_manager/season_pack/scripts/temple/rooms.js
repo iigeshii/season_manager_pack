@@ -36,6 +36,13 @@ export const sliverText = (n) => `${n} sliver${n === 1 ? "" : "s"}`;
 // everyone else 1, however many play. (N down to 1 before.)
 export const placeSlivers = (place) => Math.max(1, 4 - place);
 
+// The results' countdown (user, 2026-12-23): everyone the room will send
+// back sees how long until they go, once a second on the action bar.
+export function showReturnCountdown(players, secondsLeft) {
+  const text = `§7Back to the Hall of Gates in §f${secondsLeft}s`;
+  for (const player of players) player.onScreenDisplay.setActionBar(text);
+}
+
 export function giveSlivers(player, count) {
   if (count <= 0) return;
   const container = player.getComponent("minecraft:inventory")?.container;

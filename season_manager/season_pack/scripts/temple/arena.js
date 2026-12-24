@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBox, frameBlock, frameStand, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
 import { spawnTempleMob, adoptTempleMobs } from "./mobs.js";
 import { onTempleRespawn } from "./respawn.js";
 import { holdGearWhile, noFeedingWhile } from "./gear.js";
@@ -693,15 +693,15 @@ function takeLoot(player) {
 
 // ── Starting ────────────────────────────────
 
-const SOLO_RULES = `Score ${SOLO_MARKS[0]} points for ${sliverText(1)}, ${SOLO_MARKS[1]} for ${sliverText(2)}, ${SOLO_MARKS[2]} for ${sliverText(3)}.`;
-const ARENA_RULES =
-  `${WAVES} waves of mobs from the doors round the arena; the next comes only when every mob of the last is dead, after a ${BREAK_SECONDS} s break. A kill scores 1 (easy), 3 (medium) or 6 (hard); a death costs ${DEATH_COST} and you're back in the middle with your gear. No natural healing in here: the golden apples are the healing.`;
+// One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
+const SOLO_LINE = `${WAVES} waves: ${SOLO_MARKS.join(" / ")} points for 1 / 2 / 3 slivers; a death costs ${DEATH_COST}. Golden apples heal.`;
+const CONTEST_LINE = `${WAVES} waves: kills score, a death costs ${DEATH_COST}, most points wins. Golden apples heal.`;
 
 async function askSolo(player) {
   asking = player.id;
   const form = new ActionFormData()
     .title("The Proving Ground: solo")
-    .body(`You're the only one here, so this is you against the waves.\n\n${ARENA_RULES}\n\n${SOLO_RULES}` + (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") + "\n\nStart?")
+    .body(SOLO_LINE)
     .button("Start solo");
   const offerContest = testMode();
   if (offerContest) form.button("Contest (test)");
@@ -763,9 +763,7 @@ function begin(list, isSolo, isTestContest = false) {
   }
   wave = undefined;
   setGameBars(true);
-  tell(`§cThe gate is open: walk into the arena. ${ARENA_RULES}`);
-  if (solo) tell(`§c${SOLO_RULES}`);
-  else tell("§cMost points after the last wave wins.");
+  tell(`§c${solo ? SOLO_LINE : CONTEST_LINE}`);
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -792,7 +790,7 @@ function tendWalkIn() {
   }
   if (!solo && !testContest && players.size === 1) {
     solo = true;
-    tell(`§cYou're the only one left, so this is a solo round. ${SOLO_RULES}`);
+    tell(`§cSolo now: ${SOLO_LINE}`);
   }
   roundPlayers = players.size;
   showBoard();
@@ -901,10 +899,11 @@ function endRound() {
   lastSecondShown = -1;
 }
 
+// Who goes back to the hall when the results end.
+const returning = () => world.getAllPlayers().filter((player) => inTemple(player) && inGameArea(player));
+
 function closeRoom() {
-  for (const player of world.getAllPlayers()) {
-    if (inTemple(player) && inGameArea(player)) sendToHall(player);
-  }
+  for (const player of returning()) sendToHall(player);
   resetRoom();
 }
 
@@ -1130,6 +1129,13 @@ function perPlayer(player) {
 }
 
 function everySecond() {
+  if (phase === "results") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    showReturnCountdown(returning(), left);
+    return;
+  }
   const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
   if (phase === "walk_in") {
     if (left === lastSecondShown) return;

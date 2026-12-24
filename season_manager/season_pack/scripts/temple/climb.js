@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE LONG CLIMB (Ascent, the lime gate)
@@ -32,18 +32,19 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  back at once, so nobody dies here.
 //
 //  Traps (user: "random things to happen in the course"), new every round:
-//    - crumbling pads: hidden; stood on, a pad cracks, drops away, and comes
-//      back a few seconds later;
 //    - icy pads: some pads are packed ice for the round (you can see them);
-//    - moving pads: some pads slide one block sideways and back, carrying
-//      whoever stands on them;
+//    - moving pads: some pads slide one block sideways, up or down and back,
+//      carrying whoever stands on them (up and down too: user, 2026-12-23);
 //    - launchers: some pads before a ladder are slime; stepping on one
 //      throws you to the top of the ladder (a lucky skip);
 //    - every few seconds, one of: arrows from the slits in the walls at the
-//      climbers nearby, a gust that shoves every climber sideways, or
-//      darkness for a few seconds.
-//  None can stop a climb: a crumbled pad comes back, and the worst an arrow
-//  or a gust does is a fall back to the checkpoint.
+//      climbers nearby (slow enough to dodge once the slit clicks), a gust that shoves every climber sideways (a
+//      climber crouching when it hits holds on; it's warned 1.5 s ahead),
+//      or darkness for a few seconds.
+//  None can stop a climb: the worst an arrow or a gust does is a fall back
+//  to the checkpoint. No pad ever disappears (user, 2026-12-23: crumbling
+//  pads were dropped), and arrows are rarer, slower and softer than at first
+//  (user: "the arrows are too hard").
 //
 //  Contest (user). No time limit: places by finish order. When only one
 //  player is left behind finishers, they have LAST_ONE_SECONDS to reach the
@@ -56,8 +57,9 @@ import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, pla
 //  summit 3.
 //
 //  Time and section are on the action bar. Results show in a title and chat
-//  for 30 s, then everyone in the shaft goes back to the hall and the room
-//  resets: every pad back as built, the bars shut. A player who logs out
+//  for 30 s (counted down on the action bar), then everyone in the shaft
+//  goes back to the hall and the room resets: every pad back as built, the
+//  bars shut. A player who logs out
 //  during the round is out and earns nothing.
 //
 //  Room state isn't saved: after a reload every pad is put back before the
@@ -89,25 +91,24 @@ const SOLO_FINISH = 3;
 const FALL_DROP = 3.2; // blocks below the last place stood: a fall (fall damage starts past 3)
 
 // Traps: how many pads of each kind, each round (of 67).
-const CRUMBLING = 0.25; // share of the pads, hidden
 const ICY = 0.12; // share of the pads, packed ice for the round
-const MOVING = 6; // pads that slide
+const MOVING = 9; // pads that move: sideways, up or down (6 before up and down)
 const LAUNCHERS = 0.5; // share of the launcher pads that are live
-const CRUMBLE_WARN_TICKS = 12; // cracked, then gone
-const CRUMBLE_BACK_TICKS = 80; // gone, then back
 const MOVE_TICKS = 50; // a moving pad's time at each end
 const LAUNCH_COOLDOWN_TICKS = 40;
 const EVENT_SECONDS = [7, 12]; // between timed traps (arrows, gust, darkness)
 const FIRST_EVENT_SECONDS = 8; // the first one, after "Go"
 const WARN_TICKS = 20; // a timed trap's warning
+const GUST_WARN_TICKS = 30; // a gust's: time to crouch
 const ARROW_REACH = 14; // a slit fires at climbers within this many blocks
-const ARROW_SPEED = 1.3; // blocks a tick
+const ARROW_SPEED = 0.7; // blocks a tick (1.3 at first: too hard to dodge)
+const ARROW_LIFT = 0.0156; // aim up by this x distance / speed: the arrow drops (0.012 x d at 1.3)
+const ARROW_KNOCKBACK = 0.25; // a hit's push (0.6 at first threw climbers off)
 const ARROW_LIFE_TICKS = 60;
 const GUST_STRENGTH = 0.8;
 const DARKNESS_TICKS = 120;
-const EVENT_WEIGHTS = { arrows: 3, gust: 2, darkness: 1 };
+const EVENT_WEIGHTS = { arrows: 1, gust: 2, darkness: 1 }; // arrows were 3
 
-const CRACKED = "minecraft:cracked_stone_bricks";
 const ICE = "minecraft:packed_ice";
 const SLIME = "minecraft:slime";
 const ARROW_TAG = "season:climb_arrow";
@@ -183,7 +184,8 @@ const PADS = R.pads.map((p, i) => ({
   block: p.block,
   section: p.section,
   route: p.route,
-  slides: (p.slide ?? []).map(frameStep),
+  // A move one block and back: sideways (`slide`) or up and down (`lift`, from build 53).
+  moves: [...(p.slide ?? []).map((d) => ({ ...frameStep(d), y: 0 })), ...(p.lift ?? []).map((dy) => ({ x: 0, y: dy, z: 0 }))],
 }));
 const LAUNCH = R.launchers.map((l) => ({ pad: PADS.findIndex((p) => sameBlock(p.home, frameBlock(l.pad))), target: standOn(l.target), route: l.route })).filter((l) => l.pad >= 0);
 const SLITS = R.arrow_slits.map((s) => {
@@ -216,11 +218,9 @@ let needsReset = true;
 const gateMessageAt = new Map();
 
 // This round's traps.
-const crumbling = new Set(); // pad indices, hidden
 const icy = new Set();
 const moving = new Map(); // pad index → { step, out: bool, next: tick }
 const live = new Set(); // LAUNCH indices that are slime
-const crumbles = new Map(); // pad index → { stage: "cracked" | "gone", next: tick }
 let pending; // a timed trap after its warning: { kind, at, targets }
 const arrows = new Map(); // arrow id → tick fired
 
@@ -262,7 +262,6 @@ function setBlock(location, perm) {
 }
 
 const AIR_PERM = BlockPermutation.resolve(AIR);
-const CRACKED_PERM = BlockPermutation.resolve(CRACKED);
 const ICE_PERM = BlockPermutation.resolve(ICE);
 const SLIME_PERM = BlockPermutation.resolve(SLIME);
 
@@ -279,11 +278,11 @@ function setBars(open) {
   }
 }
 
-// Every pad home and as built; the cells a moving pad slides into, air.
+// Every pad home and as built; the cells a moving pad moves into, air.
 function restorePads() {
   for (const pad of PADS) {
-    for (const step of pad.slides) {
-      const out = { x: pad.home.x + step.x, y: pad.home.y, z: pad.home.z + step.z };
+    for (const step of pad.moves) {
+      const out = { x: pad.home.x + step.x, y: pad.home.y + step.y, z: pad.home.z + step.z };
       try {
         const block = overworld().getBlock(out);
         if (block && !block.isAir) block.setPermutation(AIR_PERM);
@@ -318,15 +317,15 @@ function inLock() {
   return world.getAllPlayers().filter((p) => inTemple(p) && inWorldBox(p.location, lock));
 }
 
-const SOLO_RULES = `You have ${SOLO_SECONDS / 60} minutes. Reach the summit for ${sliverText(SOLO_FINISH)}; otherwise the north balcony earns ${sliverText(2)} and the south balcony ${sliverText(1)}.`;
-const COURSE_RULES =
-  "Climb from ledge to ledge to the summit under the eye: each section has several routes, pick any. A ledge you stand on is your checkpoint: fall and you're back there. Watch for traps: pads that crumble, slide or are icy, slime pads that throw you up, arrows from the walls, gusts and darkness. Hitting is allowed.";
+// One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
+const SOLO_LINE = `Reach the eye in ${SOLO_SECONDS / 60} min for ${sliverText(SOLO_FINISH)} (the balconies pay 1 and 2). Crouch when a gust comes.`;
+const CONTEST_LINE = "Race to the eye: fall and you're back at your last ledge. Crouch when a gust comes.";
 
 async function askSolo(player) {
   asking = player.id;
   const form = new ActionFormData()
     .title("The Long Climb: solo")
-    .body(`You're the only one here, so this is you against the climb.\n\n${COURSE_RULES}\n\n${SOLO_RULES}` + (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") + `\n\nStart?`)
+    .body(SOLO_LINE)
     .button("Start solo");
   const offerContest = testMode();
   if (offerContest) form.button("Contest (test)");
@@ -378,9 +377,7 @@ function begin(list, isSolo, isTestContest = false) {
   }
   round = undefined;
   setBars(true);
-  tell(`§aThe gate is open: walk onto the start landing. ${COURSE_RULES}`);
-  if (solo) tell(`§a${SOLO_RULES}`);
-  else tell("§aNo time limit: first to the summit wins. When one climber is left, they get " + LAST_ONE_SECONDS + " s to reach the top.");
+  tell(`§a${solo ? SOLO_LINE : CONTEST_LINE}`);
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -389,7 +386,7 @@ function begin(list, isSolo, isTestContest = false) {
 function checkSolo() {
   if (solo || testContest || players.size !== 1) return;
   solo = true;
-  tell(`§aYou're the only one left, so this is a solo round. ${SOLO_RULES}`);
+  tell(`§aSolo now: ${SOLO_LINE}`);
 }
 
 function tendWalkIn() {
@@ -428,11 +425,9 @@ function shuffled(list) {
 }
 
 function layTraps() {
-  crumbling.clear();
   icy.clear();
   moving.clear();
   live.clear();
-  crumbles.clear();
   const taken = new Set();
   shuffled(LAUNCH.map((_, k) => k))
     .slice(0, Math.max(1, Math.round(LAUNCH.length * LAUNCHERS)))
@@ -441,15 +436,14 @@ function layTraps() {
       taken.add(LAUNCH[k].pad);
     });
   const free = () => shuffled(PADS.filter((p) => !taken.has(p.i)));
-  for (const pad of free().filter((p) => p.slides.length).slice(0, MOVING)) {
-    moving.set(pad.i, { step: pad.slides[Math.floor(Math.random() * pad.slides.length)], out: false, next: now() + MOVE_TICKS + Math.floor(Math.random() * MOVE_TICKS) });
+  for (const pad of free().filter((p) => p.moves.length).slice(0, MOVING)) {
+    moving.set(pad.i, { step: pad.moves[Math.floor(Math.random() * pad.moves.length)], out: false, next: now() + MOVE_TICKS + Math.floor(Math.random() * MOVE_TICKS) });
     taken.add(pad.i);
   }
   for (const pad of free().slice(0, Math.round(PADS.length * ICY))) {
     icy.add(pad.i);
     taken.add(pad.i);
   }
-  for (const pad of free().slice(0, Math.round(PADS.length * CRUMBLING))) crumbling.add(pad.i);
   for (const i of icy) setBlock(PADS[i].home, ICE_PERM);
   for (const k of live) setBlock(PADS[LAUNCH[k].pad].home, SLIME_PERM);
 }
@@ -490,6 +484,7 @@ const ledgeUnder = (player) => {
 function fall(player, entry) {
   entry.falls++;
   sendToLedge(player, entry.section);
+  player.playSound("mob.endermen.portal", { volume: 0.8 }); // the way back (user, 2026-12-23)
   entry.groundY = SECTIONS[entry.section - 1].spawn.y;
   player.onScreenDisplay.setTitle("§cYou fell", { subtitle: `§7Back to ${SECTIONS[entry.section - 1].name}`, fadeInDuration: 0, stayDuration: 25, fadeOutDuration: 10 });
 }
@@ -524,13 +519,6 @@ function stepClimber(player, entry, tick) {
 }
 
 function stepOnPad(player, entry, i, tick) {
-  if (crumbling.has(i) && !crumbles.has(i)) {
-    if (setBlock(PADS[i].at, CRACKED_PERM)) {
-      crumbles.set(i, { stage: "cracked", next: tick + CRUMBLE_WARN_TICKS });
-      player.playSound("dig.stone", { pitch: 0.7 });
-    }
-    return;
-  }
   const k = LAUNCH.findIndex((l) => l.pad === i);
   if (k >= 0 && live.has(k) && tick - entry.launchedAt >= LAUNCH_COOLDOWN_TICKS) {
     entry.launchedAt = tick;
@@ -546,26 +534,14 @@ function stepOnPad(player, entry, i, tick) {
   }
 }
 
-// Crumbling pads crack, drop, come back; moving pads slide, carrying riders.
+// Moving pads move and back, carrying riders.
 function tendPads(tick) {
-  for (const [i, c] of crumbles) {
-    if (tick < c.next) continue;
-    const pad = PADS[i];
-    if (c.stage === "cracked") {
-      if (setBlock(pad.at, AIR_PERM)) {
-        c.stage = "gone";
-        c.next = tick + CRUMBLE_BACK_TICKS;
-      }
-    } else if (setBlock(pad.at, pad.perm)) {
-      crumbles.delete(i);
-    }
-  }
   let moved = false;
   for (const [i, m] of moving) {
     if (tick < m.next) continue;
     const pad = PADS[i];
-    const to = m.out ? { ...pad.home } : { x: pad.home.x + m.step.x, y: pad.home.y, z: pad.home.z + m.step.z };
-    const step = { x: to.x - pad.at.x, z: to.z - pad.at.z };
+    const to = m.out ? { ...pad.home } : { x: pad.home.x + m.step.x, y: pad.home.y + m.step.y, z: pad.home.z + m.step.z };
+    const step = { x: to.x - pad.at.x, y: to.y - pad.at.y, z: to.z - pad.at.z };
     let free = false;
     try {
       free = overworld().getBlock(to)?.isAir === true;
@@ -583,7 +559,7 @@ function tendPads(tick) {
     for (const { player } of riders) {
       const l = player.location;
       try {
-        player.teleport({ x: l.x + step.x, y: l.y, z: l.z + step.z }, { dimension: overworld(), rotation: player.getRotation() });
+        player.teleport({ x: l.x + step.x, y: l.y + step.y, z: l.z + step.z }, { dimension: overworld(), rotation: player.getRotation() });
       } catch {
         // they stay put and may drop: a fall
       }
@@ -611,9 +587,9 @@ const onCourse = () => climbing().filter(({ player }) => !ledgeUnder(player));
 function warnEvent(kind, tick) {
   const targets = kind === "arrows" ? aimArrows() : onCourse().map(({ player }) => player.id);
   if (!targets.length) return false;
-  pending = { kind, at: tick + WARN_TICKS, targets };
+  pending = { kind, at: tick + (kind === "gust" ? GUST_WARN_TICKS : WARN_TICKS), targets };
   for (const { player } of participants()) {
-    if (kind === "gust") player.onScreenDisplay.setActionBar("§bA gust is coming...");
+    if (kind === "gust") player.onScreenDisplay.setActionBar("§bA gust is coming... §fcrouch!");
     if (kind === "darkness") player.onScreenDisplay.setActionBar("§5The eye is closing...");
   }
   if (kind === "arrows") {
@@ -657,11 +633,16 @@ function fireEvent(event) {
     const entry = players.get(id);
     if (!player?.isValid() || !entry || entry.finishedAt !== undefined) continue;
     if (event.kind === "gust") {
-      const angle = Math.random() * Math.PI * 2;
-      try {
-        player.applyKnockback(Math.cos(angle), Math.sin(angle), GUST_STRENGTH, 0.3);
-      } catch {
-        // can't push this one
+      // The defence (user, 2026-12-23): a climber crouching when it hits holds on.
+      if (player.isSneaking) {
+        player.onScreenDisplay.setActionBar("§aYou held on.");
+      } else {
+        const angle = Math.random() * Math.PI * 2;
+        try {
+          player.applyKnockback(Math.cos(angle), Math.sin(angle), GUST_STRENGTH, 0.3);
+        } catch {
+          // can't push this one
+        }
       }
       player.playSound("mob.breeze.wind_burst", { volume: 0.9 });
       try {
@@ -681,7 +662,7 @@ function shoot(slit, player) {
   const d = distance(from, head);
   const v = {
     x: ((head.x - from.x) / d) * ARROW_SPEED,
-    y: ((head.y - from.y) / d) * ARROW_SPEED + d * 0.012, // a little up: the arrow drops
+    y: ((head.y - from.y) / d) * ARROW_SPEED + (ARROW_LIFT * d) / ARROW_SPEED, // a little up: the arrow drops
     z: ((head.z - from.z) / d) * ARROW_SPEED,
   };
   try {
@@ -821,12 +802,14 @@ function endRound(why) {
   pending = undefined;
   phase = "results";
   phaseEnds = tick + RESULTS_SECONDS * 20;
+  lastSecondShown = -1;
 }
 
+// Who goes back to the hall when the results end.
+const returning = () => world.getAllPlayers().filter((player) => inTemple(player) && inShaft(player.location));
+
 function closeRoom() {
-  for (const player of world.getAllPlayers()) {
-    if (inTemple(player) && inShaft(player.location)) sendToHall(player);
-  }
+  for (const player of returning()) sendToHall(player);
   resetRoom();
 }
 
@@ -840,11 +823,9 @@ function resetRoom() {
     if (inTemple(player) && inWorldBox(player.location, gateway)) sendToLock(player);
   }
   setBars(false);
-  crumbling.clear();
   icy.clear();
   moving.clear();
   live.clear();
-  crumbles.clear();
   restorePads();
   mapPads();
   removeArrows();
@@ -900,7 +881,7 @@ world.afterEvents.projectileHitEntity.subscribe((event) => {
   if (hit?.typeId === "minecraft:player" && players.has(hit.id) && v) {
     const h = Math.hypot(v.x, v.z) || 1;
     try {
-      hit.applyKnockback(v.x / h, v.z / h, 0.6, 0.25);
+      hit.applyKnockback(v.x / h, v.z / h, ARROW_KNOCKBACK, 0.15);
     } catch {
       // can't push this one
     }
@@ -957,6 +938,13 @@ function perPlayer(player) {
 }
 
 function everySecond() {
+  if (phase === "results") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    showReturnCountdown(returning(), left);
+    return;
+  }
   if (phase === "walk_in") {
     const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
     if (left === lastSecondShown) return;
@@ -1051,7 +1039,7 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
     return;
   }
   const lines = [`§6The Long Climb: ${phase}${solo && phase !== "idle" ? " (solo)" : ""}${needsReset ? " (waiting to reset)" : ""}. Test mode ${testMode() ? "on" : "off"}.`];
-  if (round) lines.push(`§7 Traps: ${crumbling.size} crumbling, ${icy.size} icy, ${moving.size} moving, ${live.size} launchers; ${round.events} timed traps so far.`);
+  if (round) lines.push(`§7 Traps: ${icy.size} icy, ${moving.size} moving, ${live.size} launchers; ${round.events} timed traps so far.`);
   for (const { entry } of participants()) lines.push(`§7 ${entry.name}: ${progressText(entry)}, ${entry.falls} falls`);
   reply(lines.join("\n"));
 });

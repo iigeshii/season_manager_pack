@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE UNSEEN PATH (Courage, the light blue gate)
@@ -364,16 +364,15 @@ function inLock() {
 }
 
 const marks = () => [Math.ceil(ROWS / 3), Math.ceil((ROWS * 2) / 3)];
-const SOLO_RULES = () =>
-  `You have ${SOLO_SECONDS / 60} minutes. Cross the finish line for ${sliverText(SOLO_FINISH)}; otherwise row ${marks()[1]} earns ${sliverText(2)} and row ${marks()[0]} earns ${sliverText(1)} (the furthest you reach).`;
-const COURSE_RULES =
-  "Only some tiles hold, and every tile looks the same. A safe tile lights up yellow and stays lit for everyone; a wrong one drops and you fall into the water: swim back and climb out by the ladders at the start. There's more than one way through, and every lit trail leads to the finish.";
+// One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
+const SOLO_LINE = () => `Cross in ${SOLO_SECONDS / 60} min for ${sliverText(SOLO_FINISH)} (rows ${marks()[0]} and ${marks()[1]} pay 1 and 2). Safe tiles light up and stay lit.`;
+const CONTEST_LINE = "Find the safe tiles: they light up and stay lit. First across wins.";
 
 async function askSolo(player) {
   asking = player.id;
   const form = new ActionFormData()
     .title("The Unseen Path: solo")
-    .body(`You're the only one here, so this is you against the path.\n\n${COURSE_RULES}\n\n${SOLO_RULES()}` + (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") + `\n\nStart?`)
+    .body(SOLO_LINE())
     .button("Start solo");
   const offerContest = testMode();
   if (offerContest) form.button("Contest (test)");
@@ -423,9 +422,7 @@ function begin(list, isSolo, isTestContest = false) {
   list.forEach((player, i) => players.set(player.id, { name: player.name, slot: i, finishedAt: undefined, best: -1, lastRow: -1, falls: 0, place: 1 }));
   round = undefined;
   setBars(true);
-  tell(`§bThe gate is open: walk onto the start landing. ${COURSE_RULES}`);
-  if (solo) tell(`§b${SOLO_RULES()}`);
-  else tell("§bNo time limit: first to the finish wins. When one player is left on the course, the whole path lights up for them.");
+  tell(`§b${solo ? SOLO_LINE() : CONTEST_LINE}`);
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -434,7 +431,7 @@ function begin(list, isSolo, isTestContest = false) {
 function checkSolo() {
   if (solo || testContest || players.size !== 1) return;
   solo = true;
-  tell(`§bYou're the only one left, so this is a solo round. ${SOLO_RULES()}`);
+  tell(`§bSolo now: ${SOLO_LINE()}`);
 }
 
 function tendWalkIn() {
@@ -650,12 +647,14 @@ function endRound(why) {
   round = undefined;
   phase = "results";
   phaseEnds = tick + RESULTS_SECONDS * 20;
+  lastSecondShown = -1;
 }
 
+// Who goes back to the hall when the results end.
+const returning = () => world.getAllPlayers().filter((player) => inTemple(player) && (inWorldBox(player.location, hall) || inWorldBox(player.location, pit)));
+
 function closeRoom() {
-  for (const player of world.getAllPlayers()) {
-    if (inTemple(player) && (inWorldBox(player.location, hall) || inWorldBox(player.location, pit))) sendToHall(player);
-  }
+  for (const player of returning()) sendToHall(player);
   resetRoom();
 }
 
@@ -750,6 +749,13 @@ function perPlayer(player) {
 }
 
 function everySecond() {
+  if (phase === "results") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    showReturnCountdown(returning(), left);
+    return;
+  }
   if (phase === "walk_in") {
     const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
     if (left === lastSecondShown) return;

@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, sliverText, giveSlivers, placeSlivers, showReturnCountdown } from "./rooms.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE WATCHING EYE (Patience, the purple gate)
@@ -279,14 +279,15 @@ function inLock() {
   return world.getAllPlayers().filter((p) => inTemple(p) && inWorldBox(p.location, lock));
 }
 
-const SOLO_RULES = `If the Eye sees you move, you go back to the start. Cross the finish line within ${SOLO_SECONDS} seconds for ${sliverText(SOLO_FINISH)}; past the halfway mark when time runs out earns ${sliverText(SOLO_HALFWAY)}.`;
-const MOVE_RULES = "Move only while the Eye is shut. Freeze when it opens: it usually narrows to a slit first, but not always.";
+// One line at the start (user, 2026-12-23: "way too much verbiage on the start. limit it to one line").
+const SOLO_LINE = `Move only while the Eye is shut. Cross in ${SOLO_SECONDS} s for ${sliverText(SOLO_FINISH)} (past halfway: ${sliverText(SOLO_HALFWAY)}).`;
+const CONTEST_LINE = "Move only while the Eye is shut; caught means back to the start. First over the line wins.";
 
 async function askSolo(player) {
   asking = player.id;
   const form = new ActionFormData()
     .title("The Watching Eye: solo")
-    .body(`You're the only one here, so this is you against the Eye.\n\n${MOVE_RULES}\n\n${SOLO_RULES}` + (testMode() ? "\n\n(Test mode: Contest (test) plays the contest rules by yourself.)" : "") + `\n\nStart?`)
+    .body(SOLO_LINE)
     .button("Start solo");
   const offerContest = testMode(); // test mode: try the contest rules alone (rounds still pay)
   if (offerContest) form.button("Contest (test)");
@@ -340,8 +341,7 @@ function begin(list, isSolo, isTestContest = false) {
   round = undefined;
   showEye("shut");
   setBars(true);
-  if (solo) tell(`§5The gate is open: walk to the start, behind the gold line. ${MOVE_RULES} ${SOLO_RULES}`);
-  else tell(`§5The gate is open: walk to the start, behind the gold line. ${MOVE_RULES} Caught means back to the start. The first over the glowing finish line wins; the rest are ranked by how close they got.`);
+  tell(`§5${solo ? SOLO_LINE : CONTEST_LINE}`);
   phase = "walk_in";
   phaseEnds = now() + WALK_IN_SECONDS * 20;
   lastSecondShown = -1;
@@ -351,7 +351,7 @@ function begin(list, isSolo, isTestContest = false) {
 function checkSolo() {
   if (solo || testContest || players.size !== 1) return;
   solo = true;
-  tell(`§5You're the only one left, so this is a solo round. ${SOLO_RULES}`);
+  tell(`§5Solo now: ${SOLO_LINE}`);
 }
 
 // Once everyone in the round is at the start (or time is up, and whoever
@@ -473,6 +473,7 @@ function stepRound() {
   for (const { player, entry } of catchMovers()) {
     player.playSound("note.bass");
     sendToStart(player);
+    player.playSound("mob.endermen.portal", { volume: 0.8 }); // the way back (user, 2026-12-23)
     entry.watchFrom = undefined;
     entry.caught = true;
     player.onScreenDisplay.setTitle("§cThe Eye saw you", { subtitle: "§7Back to the start", fadeInDuration: 0, stayDuration: 30, fadeOutDuration: 10 });
@@ -552,13 +553,14 @@ function endRound(why) {
   }
   phase = "results";
   phaseEnds = tick + E.results_seconds * 20;
+  lastSecondShown = -1;
 }
 
 // Back to the hall for everyone past the bars, then reset.
+const returning = () => world.getAllPlayers().filter((player) => inTemple(player) && inWorldBox(player.location, hall));
+
 function closeRoom() {
-  for (const player of world.getAllPlayers()) {
-    if (inTemple(player) && inWorldBox(player.location, hall)) sendToHall(player);
-  }
+  for (const player of returning()) sendToHall(player);
   resetRoom();
 }
 
@@ -637,6 +639,13 @@ function perPlayer(player) {
 }
 
 function everySecond() {
+  if (phase === "results") {
+    const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
+    if (left === lastSecondShown) return;
+    lastSecondShown = left;
+    showReturnCountdown(returning(), left);
+    return;
+  }
   if (phase === "walk_in") {
     const left = Math.max(0, Math.ceil((phaseEnds - now()) / 20));
     if (left === lastSecondShown) return;
