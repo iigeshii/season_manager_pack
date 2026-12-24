@@ -2233,9 +2233,11 @@ decided yet.
     higher with each seal (from 3 seals a portal's whoosh joins it);
   - sparks run along each set seal's runes into the portal, and a
     column of sparks rises in it, thicker with each seal;
-  - each seal going in shakes the hall with a rumble (harder nearer 5)
-    and shows a title with the count;
-  - near the portal the action bar shows a bar of the seals set.
+  - each seal going in shakes the hall with a rumble (harder nearer 5),
+    and with the 5th, lightning strikes the top of the portal (high
+    over the floor; any fire it leaves is put out);
+  - a bar of the seals set shows on the action bar for a few seconds
+    when a seal is set or lifted, and when you walk up to the portal.
 - **Seals in the temple:** you keep them inside (the Overseer doesn't
   hold them), but they can't go into the game rooms. Going through a
   game gate with a seal sends you back to the hall.

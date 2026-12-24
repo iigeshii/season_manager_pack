@@ -30,8 +30,11 @@ import { overworld, now, send } from "./rooms.js";
 //      every 2 s anywhere in the hall, louder and higher with each seal (a
 //      portal's whoosh over it from 3); sparks running along each set seal's
 //      runes into the portal and a column of them rising in it; a tremor
-//      (screen shake and rumble) and a title as each seal goes in; a
-//      progress bar on the action bar near the portal.
+//      (screen shake and rumble) as each seal goes in, and lightning on
+//      the frame's top with the 5th; a
+//      progress bar on the action bar when a seal is set or lifted, and
+//      once when a player walks up to the portal (it fades, user: "I don't
+//      want it to stay on the screen").
 //  Lifting a seal takes it all back a step.
 //
 //  State is the world itself: which pedestals hold their seal block. So it
@@ -49,8 +52,7 @@ const TICKS = 5;
 const HUM_TICKS = 40; // the hum repeats every 2 s, heard anywhere in the hall
 const WHOOSH_TICKS = 80; // from WHOOSH_FROM seals, a portal's whoosh over it
 const WHOOSH_FROM = 3;
-const BAR_TICKS = 20; // the progress bar on the action bar, near the portal
-const BAR_RADIUS = 20;
+const BAR_RADIUS = 20; // walking within this of the portal shows the progress bar once
 const PARTICLE_TICKS = 10;
 const MESSAGE_TICKS = 60;
 const USE_TICKS = 8; // one use per this many ticks (the interaction event repeats while held)
@@ -92,6 +94,9 @@ const FRAME = H.frame.map((f) => ({ at: frameBlock(f.cell), stage: f.stage, perm
 const SURFACE = H.surface.map(frameBlock);
 const GLASS = permutation(H.surface_block);
 const CENTRE = frameStand(H.centre);
+const TOP = FRAME.reduce((a, f) => (f.at.y > a.y ? f.at : a), FRAME[0].at); // the frame's highest block
+const STRIKE = { x: TOP.x + 0.5, y: TOP.y + 1, z: TOP.z + 0.5 }; // the 5th seal's lightning lands on it
+const FIRE_CLEAR_TICKS = [1, 5, 20, 40]; // lightning can leave fire; it's put out
 const trigger = frameBox(H.trigger);
 const hallSpot = frameStand(HOOKS.hall.keeper_spot);
 
@@ -233,10 +238,11 @@ function changed(who, ped, placed) {
   if (placed) {
     const extra = count === 4 ? " The portal stirs." : count === 5 ? " The portal opens." : "";
     announce(`§6${who} set the ${ped.name} on its pedestal (${of}).${extra}`, count === 5 ? "beacon.activate" : "beacon.power");
-    tremor(ped);
+    tremor();
   } else {
     announce(`§7${who} lifted the ${ped.name} from its pedestal (${of}).`, "beacon.deactivate");
   }
+  for (const player of inHall()) player.onScreenDisplay.setActionBar(progressBar());
 }
 
 function onUse(event) {
@@ -300,9 +306,9 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const inHall = () => playersInside().filter((p) => p.location.y >= ROOMS_BELOW_Y);
 const falloff = (player) => Math.max(0.3, 1 - dist(player.location, CENTRE) / 45);
 
-// A seal going in: the hall shakes (harder as the portal nears 5) and rumbles,
-// and everyone in it sees how far along it is.
-function tremor(ped) {
+// A seal going in: the hall shakes (harder as the portal nears 5) and rumbles
+// (no title: user, "not liking all the big screen prints").
+function tremor() {
   const strength = 0.08 + 0.06 * count;
   for (const player of inHall()) {
     try {
@@ -311,13 +317,35 @@ function tremor(ped) {
       // no camera shake here
     }
     player.playSound("ambient.weather.thunder", { location: player.location, volume: (0.25 + 0.08 * count) * falloff(player), pitch: 0.5 });
-    player.onScreenDisplay.setTitle(count === 5 ? "§dThe portal opens" : `§d${count} of ${PEDESTALS.length}`, {
-      subtitle: `§7The ${ped.name} is set`,
-      fadeInDuration: 5,
-      stayDuration: 50,
-      fadeOutDuration: 15,
-    });
   }
+  if (count === 5) lightning();
+}
+
+// The 5th seal: lightning strikes the top of the portal's frame (user: "a
+// lightning effect goes well with it"). It lands about 10 blocks over the
+// floor, out of reach of anyone standing there, and any fire it leaves is
+// put out.
+function lightning() {
+  try {
+    overworld().spawnEntity("minecraft:lightning_bolt", STRIKE);
+  } catch {
+    return; // not loaded
+  }
+  for (const t of FIRE_CLEAR_TICKS) system.runTimeout(putOutFire, t);
+}
+
+function putOutFire() {
+  const dim = overworld();
+  for (let dx = -2; dx <= 2; dx++)
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dz = -2; dz <= 2; dz++) {
+        try {
+          const block = dim.getBlock({ x: TOP.x + dx, y: TOP.y + 1 + dy, z: TOP.z + dz });
+          if (block?.typeId === "minecraft:fire") block.setPermutation(AIR);
+        } catch {
+          // unloaded
+        }
+      }
 }
 
 const progressBar = () =>
@@ -328,6 +356,7 @@ const progressBar = () =>
 // ── The loop ────────────────────────────────
 
 const messageAt = new Map();
+const nearPortal = new Set(); // players within BAR_RADIUS of the portal, as of the last check
 function tellOnce(player, text) {
   if (now() - (messageAt.get(player.id) ?? -MESSAGE_TICKS) < MESSAGE_TICKS) return;
   messageAt.set(player.id, now());
@@ -416,8 +445,12 @@ runTicking(() => {
       const near = falloff(player);
       if (tick % HUM_TICKS < TICKS) player.playSound("beacon.ambient", { location: player.location, volume: (0.35 + 0.15 * count) * near, pitch: 0.55 + 0.09 * count });
       if (count >= WHOOSH_FROM && tick % WHOOSH_TICKS < TICKS) player.playSound("portal.portal", { location: player.location, volume: 0.15 * (count - WHOOSH_FROM + 1) * near, pitch: 0.7 + 0.05 * count });
-      if (tick % BAR_TICKS < TICKS && dist(player.location, CENTRE) <= BAR_RADIUS) player.onScreenDisplay.setActionBar(progressBar());
     }
+    // The progress bar once as a player walks up to the portal (again after they've walked away).
+    const close = player.location.y >= ROOMS_BELOW_Y && dist(player.location, CENTRE) <= BAR_RADIUS;
+    if (close && !nearPortal.has(player.id) && count > 0) player.onScreenDisplay.setActionBar(progressBar());
+    if (close) nearPortal.add(player.id);
+    else nearPortal.delete(player.id);
     if (count >= 5 && inWorldBox(player.location, trigger)) tellOnce(player, "§5The portal is open, but the way beyond isn't ready yet.");
   }
 }, TICKS);
