@@ -1,4 +1,4 @@
-import { world, system, BlockPermutation, ItemStack } from "@minecraft/server";
+import { world, system, BlockPermutation, ItemStack, MolangVariableMap } from "@minecraft/server";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, TEMPLE_MIN, frameBlock, frameStand, frameBox, inWorldBox, isInsideTemple } from "./zone.js";
@@ -300,10 +300,14 @@ function particles() {
     }
   });
   if (count >= 4) {
+    // The portal particle needs a direction (variable.direction): each drifts in
+    // from a little way off the surface, toward it.
     for (let n = 0; n < 3; n++) {
       const c = SURFACE[Math.floor(Math.random() * SURFACE.length)];
+      const vars = new MolangVariableMap();
+      vars.setVector3("variable.direction", { x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 });
       try {
-        dimension.spawnParticle("minecraft:portal_reverse_particle", { x: c.x + Math.random(), y: c.y + Math.random(), z: c.z + Math.random() });
+        dimension.spawnParticle("minecraft:portal_reverse_particle", { x: c.x + Math.random(), y: c.y + Math.random(), z: c.z + Math.random() }, vars);
       } catch {
         // no such particle
       }
