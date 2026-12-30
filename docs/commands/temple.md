@@ -20,7 +20,7 @@
 | `/scriptevent season:path show` | During a round: lights every safe tile (every route), to check them in game. They go back at the reset. |
 | `/scriptevent season:arena` | Proving Ground status: phase (solo or contest), the wave and how many mobs are still to come, mobs in the arena, how many players the armory is stocked for, and each player's points, kills and deaths. |
 | `/scriptevent season:arena test on` | Test mode: a player alone in the armory can pick **Contest (test)** to play the contest rules by themselves. Rounds pay fragments as usual. Saved with the world. `test off` turns it off. |
-| `/scriptevent season:arena reset` | Stops any Proving Ground round at once (no fragments), sends everyone past the bars back to the hall and resets the room (mobs, items and the sidebar cleared, the armory re-rolled, bars shut). |
+| `/scriptevent season:arena reset` | Stops any Proving Ground round at once (no fragments), sends everyone past the bars back to the hall and resets the room (mobs and items cleared, the armory re-rolled, bars shut). |
 | `/scriptevent season:arena next` | During a round: ends the current wave (its mobs are removed) or the break, to get to the later waves quickly. |
 | `/scriptevent season:arena fill [players]` | Not during a round. Empties the Proving Ground's armory and fills it again with freshly rolled gear for that many players (default 4, up to 9), and re-labels the chests. |
 | `/scriptevent season:eye show open` | Sets the eye to `open` (strips lit), `half` or `shut` when no round is on, to check it in game. It shuts again at the next reset. |

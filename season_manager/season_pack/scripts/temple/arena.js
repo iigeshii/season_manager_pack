@@ -1,4 +1,4 @@
-import { world, system, ItemStack, EnchantmentTypes, BlockPermutation, EquipmentSlot, DisplaySlotId, ObjectiveSortOrder } from "@minecraft/server";
+import { world, system, ItemStack, EnchantmentTypes, BlockPermutation, EquipmentSlot } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
@@ -64,8 +64,10 @@ import { discardGravesFor } from "./graves.js";
 //  it goes to the player whose hit killed it, arrows included, or who last
 //  hit it in the 10 s before (fire, falls). A death costs 5 (scores can go
 //  below zero; a death from another player's hit costs nothing). The
-//  sidebar shows the scores (for everyone on the server: Bedrock has one
-//  sidebar); the action bar shows the wave and time.
+//  action bar shows the round's players the wave, the time and their
+//  points, and in a contest everyone's standings on a second line. (Not
+//  the sidebar: Bedrock has one for the whole world, so players nowhere
+//  near the temple saw it.)
 //
 //  Death. Each player's gear is copied every second. A player who dies
 //  respawns at the arena's centre (respawn.js onTempleRespawn) with that
@@ -87,7 +89,7 @@ import { discardGravesFor } from "./graves.js";
 //  else 1 (placeFragments). Solo: SOLO_MARKS points for 1 / 2 / 3 fragments.
 //  Results for 30 s, then everyone in the room goes to the hall (their
 //  loaner gear is taken there) and the room resets: mobs, items and the
-//  scoreboard cleared, the armory re-rolled, every bar shut. Logging out
+//  armory re-rolled, every bar shut. Logging out
 //  mid-round: out, nothing (loaners are taken on the next login).
 //
 //  Room state isn't saved: after a reload the room resets once it's
@@ -538,42 +540,17 @@ function removeItems() {
   }
 }
 
-// ── The scoreboard ──────────────────────────
+// ── The old sidebar ─────────────────────────
+// Earlier versions showed the scores in the world's sidebar (seen by
+// everyone on the server). Any such objective left in a world is removed
+// at a reset and at the start of a round.
 
 function removeBoard() {
   try {
     const board = world.scoreboard.getObjective(BOARD);
     if (board) world.scoreboard.removeObjective(board);
   } catch (e) {
-    console.warn(`[Proving Ground] scoreboard not removed: ${e}`);
-  }
-}
-
-function showBoard() {
-  removeBoard();
-  try {
-    const board = world.scoreboard.addObjective(BOARD, "§cProving Ground");
-    world.scoreboard.setObjectiveAtDisplaySlot(DisplaySlotId.Sidebar, { objective: board, sortOrder: ObjectiveSortOrder.Descending });
-    for (const { player, entry } of participants()) setScore(player, entry);
-  } catch (e) {
-    console.warn(`[Proving Ground] scoreboard not shown: ${e}`);
-  }
-}
-
-function setScore(player, entry) {
-  try {
-    world.scoreboard.getObjective(BOARD)?.setScore(player, entry.points);
-    entry.identity ??= player.scoreboardIdentity;
-  } catch {
-    // the board is cosmetic
-  }
-}
-
-function dropFromBoard(entry) {
-  try {
-    if (entry?.identity) world.scoreboard.getObjective(BOARD)?.removeParticipant(entry.identity);
-  } catch {
-    // the board is cosmetic
+    console.warn(`[Proving Ground] old scoreboard not removed: ${e}`);
   }
 }
 
@@ -795,7 +772,7 @@ function tendWalkIn() {
     tell(`§cSolo now: ${SOLO_LINE}`);
   }
   roundPlayers = players.size;
-  showBoard();
+  removeBoard();
   phase = "countdown";
   phaseEnds = now() + COUNTDOWN_SECONDS * 20;
   lastSecondShown = -1;
@@ -859,6 +836,17 @@ function standings() {
   for (const s of list) s.entry.place = 1 + list.filter((o) => o.entry.points > s.entry.points).length;
   list.sort((a, b) => a.entry.place - b.entry.place || a.entry.name.localeCompare(b.entry.name));
   return list;
+}
+
+// The contest's standings for the action bar: "1st Ann 12  2nd Bo 7".
+// Only the round's players see the action bar. Solo: nothing (the head
+// line already has the points).
+function scoreLine() {
+  if (solo) return "";
+  const list = participants().map(({ entry }) => entry);
+  if (list.length < 2 && !testContest) return "";
+  list.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+  return list.map((e) => `§e${ORDINAL(1 + list.filter((o) => o.points > e.points).length)}§f ${e.name} §6${e.points}`).join("§7  ·  ");
 }
 
 const tallyText = (entry) => `${entry.points} point${entry.points === 1 ? "" : "s"} (${entry.kills} kill${entry.kills === 1 ? "" : "s"}, ${entry.deaths} death${entry.deaths === 1 ? "" : "s"})`;
@@ -963,7 +951,6 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
       return;
     }
     entry.points -= DEATH_COST;
-    setScore(deadEntity, entry);
     tell(`§7${entry.name} fell: -${DEATH_COST}.`);
     return;
   }
@@ -982,7 +969,6 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   entry.kills++;
   const killer = playerById(killerId);
   if (killer) {
-    setScore(killer, entry);
     killer.playSound("random.orb", { pitch: tier === "hard" ? 0.8 : tier === "medium" ? 1.1 : 1.5, volume: 0.6 });
   }
 });
@@ -1078,7 +1064,6 @@ world.afterEvents.playerLeave.subscribe(({ playerId, playerName }) => {
   const entry = players.get(playerId);
   if (!entry) return;
   players.delete(playerId);
-  dropFromBoard(entry);
   if (phase !== "results") tell(`§7${playerName} left, so they're out of the round.`);
 });
 
@@ -1117,8 +1102,7 @@ function perPlayer(player) {
   }
   if (!inRoom(player) && phase !== "results") {
     players.delete(player.id);
-    dropFromBoard(entry);
-    stripLoaners(player);
+      stripLoaners(player);
     takeLoot(player);
     player.sendMessage("§eYou left the arena, so you're out of the round.");
     return;
@@ -1158,9 +1142,10 @@ function everySecond() {
     if (seconds === lastSecondShown) return;
     lastSecondShown = seconds;
     const mobs = arenaMobs().length + (phase === "wave" ? wave.queue.length : 0);
+    const table = scoreLine();
     for (const { player, entry } of participants()) {
       const head = phase === "wave" ? `§cWave ${wave.n}/${WAVES}   §f${mobs} mob${mobs === 1 ? "" : "s"} left   §7${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : `§eWave ${wave.n + 1}/${WAVES} in ${seconds}s${mobs ? `   §f${mobs} left` : ""}`;
-      player.onScreenDisplay.setActionBar(`${head}   §6${entry.points} pts`);
+      player.onScreenDisplay.setActionBar(`${head}   §6${entry.points} pts${table ? `\n${table}` : ""}`);
     }
   }
 }

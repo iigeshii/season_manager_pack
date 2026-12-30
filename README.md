@@ -2645,10 +2645,11 @@ hall with 10 chests on its side walls; then a passage and a round arena
 - **Points.** A kill scores 1 (easy), 3 (medium) or 6 (hard); vexes
   score 1. The kill goes to whoever's hit killed the mob, arrows
   included, or to whoever hit it in the 10 seconds before (fire, a
-  fall). A death costs 5 points, and scores can go below zero. The
-  scores show in the sidebar, for everyone on the server while a round
-  is on. The action bar shows the wave, the mobs left, how long the wave
-  has run and your points (in a break: the seconds to the next wave).
+  fall). A death costs 5 points, and scores can go below zero. Only
+  the round's players see the scores, in the action bar: the wave, the
+  mobs left, how long the wave has run and your points (in a break: the
+  seconds to the next wave), and in a contest a second line with
+  everyone's place and points.
 - **Dying.** You respawn in the middle of the arena with the gear you
   had a second before, and 5 seconds of Resistance. What you dropped,
   and any gravestone, is removed. A death from another player's hit
@@ -2668,7 +2669,7 @@ hall with 10 chests on its side walls; then a passage and a round arena
 
   Results show in a title and chat for 30 seconds. Then everyone in the
   arena goes back to the hall (the loaned gear is taken there), and the
-  room resets: mobs, items and the sidebar cleared, the armory re-rolled,
+  room resets: mobs and items cleared, the armory re-rolled,
   every bar shut. Logging out during a round puts you out, with no
   fragments.
 - **After a reload** the room resets once it's loaded, and anyone past

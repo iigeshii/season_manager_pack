@@ -403,3 +403,12 @@ same as before.
   you wake up on the temple's plaza.
 - **The gateway.** Five pedestals wait for the five village seals.
   What happens when they're all set is for you to find out.
+
+## Season Manager — Next release (version not set yet)
+
+- **New music disc: Flurry.** Wandering Traders can now sell it, for
+  14 emeralds.
+- **Proving Ground scores stay in the arena.** The scores no longer
+  show in the sidebar for everyone on the server. The players in the
+  round see them in the action bar instead: their own points, and in a
+  contest everyone's place and points on a second line.
