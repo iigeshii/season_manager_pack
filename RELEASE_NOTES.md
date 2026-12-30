@@ -404,33 +404,25 @@ same as before.
 - **The gateway.** Five pedestals wait for the five village seals.
   What happens when they're all set is for you to find out.
 
-## Season Manager v3.0.57 — Temple Tune-Up
+## Season Manager v3.0.60 — Temple Tune-Up
 
 - **Proving Ground scores stay in the arena.** The scores no longer
   show in the sidebar for everyone on the server. The players in the
   round see them in the action bar instead: their own points, and in a
   contest everyone's place and points on a second line.
-- **No more loot out of the Proving Ground.** A totem and emeralds
-  could get out with a player: the last mob's drops could land after
-  the round ended, and a player who was dead when the last wave ended
-  got everything back on respawning. Drops now vanish during the
-  results too, and the check for picked-up items happens as you're sent
-  back to the hall.
 - **The Proving Ground is a little easier.** Each wave brings about 15%
   fewer mobs.
-- **The Unseen Path turns less.** The hidden routes never go back any
-  more, forward stretches are 5 to 8 tiles long and sideways ones at
-  least 3: less than half as many turns to guess, so fewer drops.
-  Routes no longer cross or touch: there's always a trap tile between
-  them. Every round now has 3 routes.
-- **Each Unseen Path route has its own colour.** Safe tiles light up
-  yellow, green or purple by route, and each route's first tile is lit
-  at *Go*, so you can see where the ways start. Two random tiles of
-  each route in each third of the course are lit at *Go* too, as hints.
-- **Unseen Path markers.** Rows 15 and 30 are checkpoints: the first
-  time anyone reaches one, that row and the one before it turn into a
-  solid marker, ladders lead up to it from the water, and the next
-  row's safe tiles light up. Once one player gets there, everyone can climb out at the
-  marker instead of swimming back to the start.
+- **The Unseen Path is friendlier.** The hidden routes never go back
+  any more, and they turn less than half as often: forward stretches
+  are 5 to 8 tiles long and sideways ones at least 3. Every round has 3
+  routes, and they never cross or touch: there's always a trap tile
+  between them. Each route lights up in its own colour (yellow, green
+  or purple). At *Go*, each route's first tile is lit, and so are two
+  random tiles of each route in each third of the course, as hints.
+  Rows 15 and 30 are checkpoints: the first time anyone reaches one,
+  that row and the one before it turn into a solid marker, ladders
+  lead up to it from the water, and the next row's safe tiles light
+  up. Once one player gets there, everyone can climb out at the marker
+  instead of swimming back to the start.
 - **New music disc: Flurry.** Wandering Traders can now sell it, for
   14 emeralds.
