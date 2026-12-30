@@ -422,14 +422,15 @@ same as before.
   more, forward stretches are 5 to 8 tiles long and sideways ones at
   least 3: less than half as many turns to guess, so fewer drops.
   Routes no longer cross or touch: there's always a trap tile between
-  them.
+  them. Every round now has 3 routes.
 - **Each Unseen Path route has its own colour.** Safe tiles light up
   yellow, green or purple by route, and each route's first tile is lit
-  at *Go*, so you can see where the ways start.
+  at *Go*, so you can see where the ways start. Two random tiles of
+  each route in each third of the course are lit at *Go* too, as hints.
 - **Unseen Path markers.** Rows 15 and 30 are checkpoints: the first
-  time anyone reaches one, the whole row turns into a solid marker,
-  ladders lead up to it from the water, and the next row's safe tiles
-  light up. Once one player gets there, everyone can climb out at the
+  time anyone reaches one, that row and the one before it turn into a
+  solid marker, ladders lead up to it from the water, and the next
+  row's safe tiles light up. Once one player gets there, everyone can climb out at the
   marker instead of swimming back to the start.
 - **New music disc: Flurry.** Wandering Traders can now sell it, for
   14 emeralds.

@@ -2551,14 +2551,16 @@ hold, and every tile looks the same. It can be played solo.
   everyone is there, the bars close and a 3-2-1 count runs; nobody may
   step onto the course before *Go*. Anyone not on the landing within 30
   seconds is out of the round.
-- **The course.** Every round has new hidden routes: 2 or 3 winding
+- **The course.** Every round has new hidden routes: 3 winding
   ways through. They go forward and sideways in turn, never back;
   forward stretches are 5 to 8 tiles long (up to 12 where a route has
   no room to turn), sideways ones at least 3. Routes never cross or
   touch: there's always at least one trap tile between them, diagonals
   included. There are no dead ends: every safe tile is on a way
   through. At *Go*, each route's first tile lights up, so you can see
-  where the ways start. Each step counts by the tile under the middle
+  where the ways start, and so do 2 random tiles of each route in each
+  third of the course (before, between and after the markers): a hint,
+  if you can work out how to reach them. Each step counts by the tile under the middle
   of you:
   - **Safe:** it lights up in its route's colour (yellow, green or
     purple froglight) and stays lit for the round, for
@@ -2568,9 +2570,9 @@ hold, and every tile looks the same. It can be played solo.
     drop through it into the water. Swim back and climb out by the
     ladders at the start end, or at a marker's ladders (below).
   - **Markers:** rows 15 and 30 are checkpoints. The first time anyone
-    gets that far, the whole row turns into a solid sea lantern marker,
-    ladders appear at both its ends, and the next row's safe tiles light
-    up. From then on anyone in the water can climb up to the marker and
+    gets that far, that row and the one before it turn into a solid sea
+    lantern marker two rows deep, ladders appear at both ends, and the
+    next row's safe tiles light up. From then on anyone in the water can climb up to the marker and
     carry on from there.
 
   Nobody can be hit in the room, so nobody can be knocked onto a trap.

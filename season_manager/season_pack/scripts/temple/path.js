@@ -27,7 +27,7 @@ import { announceEntries } from "./entries.js";
 //
 //  The course. One shared course of single-block tiles, 17 across and 45
 //  rows long, every tile the same (clear glass, build 41). Each round the pack
-//  lays a new hidden network of safe tiles: 2-3 complete routes from the
+//  lays a new hidden network of safe tiles: 3 complete routes from the
 //  first row to the last, each winding (forward and sideways runs in
 //  turn, never back; forward at least 5 tiles, sideways at least 3; never
 //  crossing or touching: at least a tile apart, diagonals too);
@@ -40,8 +40,13 @@ import { announceEntries } from "./entries.js";
 //      lit for the round, for everyone, so anyone can retrace a trail;
 //    - a trap: it drops at once and stays a hole for the round, and the
 //      player falls through it into the water.
+//  Hints: at "Go" the first row's safe tiles and HINTS_PER_ROUTE random
+//  safe tiles of each route in each section (between the start and the
+//  markers) light up.
+//
 //  Checkpoints at rows 15 and 30 (CHECKPOINT_ROWS): the first time anyone
-//  gets that far, the row turns solid all across (a sea lantern marker),
+//  gets that far, that row and the one before turn solid all across (a
+//  sea lantern marker, two rows deep),
 //  ladders go up to its two ends and the next row's safe tiles light, so
 //  from then on everyone can climb out there and go on from the marker.
 //
@@ -102,7 +107,8 @@ const LAST_ONE_SECONDS = 60; // contest: the last player's time to cross once th
 const SOLO_FINISH = 3;
 
 // The hidden routes. Runs are in tiles, shortest and longest.
-const ROUTES = [2, 3]; // complete routes, fewest and most
+const ROUTES = [3, 3]; // complete routes, fewest and most (user, 2026-12-29: always 3)
+const FEWEST_ROUTES = 2; // a round whose routes can't all be fitted drops one at a time, to this many
 // Runs alternate: forward, then sideways, then forward again. No back runs,
 // and every run is at least its shortest (user, 2026-12-29: "so many
 // drop-offs", so fewer turns to guess): a forward run stops short only at
@@ -189,12 +195,18 @@ const GOOD = R.tile_good.split("[")[0];
 const ROUTE_LIGHTS = [GOOD, ...["minecraft:verdant_froglight", "minecraft:pearlescent_froglight", "minecraft:ochre_froglight"].filter((b) => b !== GOOD)];
 
 // Checkpoints (user, 2026-12-29): the rows the solo marks pay at (15 and
-// 30). The first time anyone stands past one, that whole row turns solid
-// (MARKER), ladders like the start's go up to its two ends, and the next
+// 30). The first time anyone stands past one, that row and the one before
+// it turn solid all across (MARKER: two rows deep, a good place to step),
+// ladders like the start's go up to the checkpoint row's two ends, and the next
 // row's safe tiles light up: from then on anyone in the water can climb out
 // there and carry on from the marker.
 const CHECKPOINT_ROWS = [Math.ceil(ROWS / 3) - 1, Math.ceil((ROWS * 2) / 3) - 1]; // 0-based: rows 15 and 30 as shown
 const MARKER = "minecraft:sea_lantern";
+// Hints (user, 2026-12-29): at "Go" a few random safe tiles of each route
+// in each section (start to the first marker, between the markers, the last
+// marker to the end) light up. Not in rows that light anyway (the first,
+// the markers' and the row after each marker).
+const HINTS_PER_ROUTE = 2; // per route, per section
 const waterBox = frameBox(R.water);
 // The start ladders' blocks, each with its column, so a checkpoint's
 // ladders are the same blocks moved up the course to the checkpoint row.
@@ -422,10 +434,10 @@ function walkRoute() {
 }
 
 // The round's network: every route laid, or the whole network tried again;
-// if none fits, one route fewer (never under ROUTES[0]).
+// if none fits, one route fewer (never under FEWEST_ROUTES).
 function layRoutes() {
   let count = randInt(ROUTES);
-  for (; count >= ROUTES[0]; count--) {
+  for (; count >= FEWEST_ROUTES; count--) {
     for (let attempt = 0; attempt < NETWORK_TRIES; attempt++) {
       safe = new Set();
       lightOf = new Map();
@@ -441,7 +453,7 @@ function layRoutes() {
       if (k === count) return count;
     }
   }
-  count = ROUTES[0];
+  count = FEWEST_ROUTES;
   // Should never happen: straight lines, spread out, so a round can always be won.
   console.warn("[Unseen Path] no winding network fitted; straight routes this round.");
   safe = new Set();
@@ -563,6 +575,7 @@ function beginRound() {
   checkSolo();
   const routes = layRoutes();
   lightFirstRow();
+  lightHints();
   phase = "round";
   round = { start: now(), routes };
   lastSecondShown = -1;
@@ -651,15 +664,33 @@ const lightAllSafe = () => lightSafe();
 // ways start (user, 2026-12-29).
 const lightFirstRow = () => lightSafe((row) => row === 0);
 
+// A few random safe tiles of each route in each section light up
+// (HINTS_PER_ROUTE). A route is told apart by its colour (lightOf).
+function lightHints() {
+  const skip = new Set([0, ...CHECKPOINT_ROWS.flatMap((row) => [row - 1, row, row + 1])]);
+  const bounds = [0, ...CHECKPOINT_ROWS, ROWS];
+  for (const light of new Set(lightOf.values())) {
+    for (let k = 0; k + 1 < bounds.length; k++) {
+      const pool = [...safe].filter((i) => lightOf.get(i) === light && rowOf(i) >= bounds[k] && rowOf(i) < bounds[k + 1] && !skip.has(rowOf(i)));
+      for (let n = 0; n < HINTS_PER_ROUTE && pool.length; n++) {
+        const [i] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+        if (setBlock(CELLS[i], light)) lit.add(i);
+      }
+    }
+  }
+}
+
 // A checkpoint reached (see CHECKPOINT_ROWS): the row turns into the
 // marker, ladders go up to its ends, and the next row's safe tiles light.
 function markCheckpoint(row, entry) {
-  marked.add(row);
-  for (let c = 0; c < COLS; c++) {
-    const i = row * COLS + c;
-    if (NOT_TILES.has(i)) continue;
-    markedCells.add(i);
-    setBlock(CELLS[i], MARKER);
+  for (const r of [row - 1, row]) {
+    marked.add(r);
+    for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c;
+      if (NOT_TILES.has(i)) continue;
+      markedCells.add(i);
+      setBlock(CELLS[i], MARKER);
+    }
   }
   for (const ladder of START_LADDERS) {
     try {
