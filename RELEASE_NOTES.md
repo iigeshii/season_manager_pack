@@ -412,3 +412,11 @@ same as before.
   show in the sidebar for everyone on the server. The players in the
   round see them in the action bar instead: their own points, and in a
   contest everyone's place and points on a second line.
+- **No more loot out of the Proving Ground.** A totem and emeralds
+  could get out with a player: the last mob's drops could land after
+  the round ended, and a player who was dead when the last wave ended
+  got everything back on respawning. Drops now vanish during the
+  results too, and the check for picked-up items happens as you're sent
+  back to the hall.
+- **The Proving Ground is a little easier.** Each wave brings about 15%
+  fewer mobs.

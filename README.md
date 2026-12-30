@@ -2659,8 +2659,9 @@ hall with 10 chests on its side walls; then a passage and a round arena
   Players can't hurt each other: a player's hit on a player is healed
   back.
 - **No loot.** Mob drops vanish as they land, so nothing from the arena
-  leaves it. Anything picked up anyway is taken back at the end of the
-  round: you keep only what you came in with (and your fragments). Leaving
+  leaves it, the results included. Anything picked up anyway is taken
+  back when the results end and you're sent to the hall: you keep only
+  what you came in with (and your fragments). Leaving
   mid-round, or logging out, takes it back too (on your next login).
 - **The end.** When wave 8 is cleared.
   - **Contest:** places by points (ties share). 1st earns 3 fragments,

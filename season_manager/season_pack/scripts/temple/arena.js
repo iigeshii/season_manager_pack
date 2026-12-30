@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBox, frameBlock, frameStand, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { FRAGMENT, overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
 import { announceEntries } from "./entries.js";
 import { spawnTempleMob, adoptTempleMobs } from "./mobs.js";
 import { onTempleRespawn } from "./respawn.js";
@@ -443,8 +443,9 @@ const MOBS = {
   ],
 };
 
-// Wave budget: grows with the wave and the player count.
-const budget = (wave, n) => Math.round((3 + 3 * wave) * (1 + 0.6 * (n - 1)));
+// Wave budget: grows with the wave and the player count. (Was 3 + 3 * wave:
+// "just a little bit too hard", so about 15% fewer mobs, 2026-12-29.)
+const budget = (wave, n) => Math.round((3 + 2.5 * wave) * (1 + 0.6 * (n - 1)));
 
 // The sets a wave draws from: only easy in waves 1-2; from wave 3 at least
 // one medium kind, from wave 5 at least one hard; the rest weighted.
@@ -616,9 +617,17 @@ const respawning = (entry) => entry.diedAt !== undefined && now() - entry.diedAt
 // Anything picked up in the fight is taken back at the end (user): at the
 // start each player's own (non-loaner) items are counted and saved on the
 // player (a dynamic property, so it survives a logout); when they're done
-// (the round's end, leaving it, or their next login after logging out
-// mid-round) every non-loaner item beyond that count is removed. The
-// loaners go anyway, outside the room.
+// (leaving the round, or their next login after logging out mid-round)
+// every non-loaner item beyond that count is removed. The loaners go
+// anyway, outside the room.
+//
+// At the round's end the fragments paid are added to that count, and the
+// check waits until the results are over and the player is out of the
+// arena (closeRoom, or perPlayer once they're outside the room). Checking
+// at the end of the last wave let loot through (user, 2026-12-29: a totem
+// and emeralds): the last mob's drops could land once the results had
+// begun, and a player dead at the end got their gear copy back, loot and
+// all, on respawning. A dead player is checked once they're alive.
 
 const BEFORE = "season:arena_before";
 
@@ -645,7 +654,7 @@ function markBefore(player) {
 
 function takeLoot(player) {
   const saved = player.getDynamicProperty(BEFORE);
-  if (saved === undefined) return;
+  if (saved === undefined || !isAlive(player)) return;
   player.setDynamicProperty(BEFORE, undefined);
   let left;
   try {
@@ -667,6 +676,20 @@ function takeLoot(player) {
     }
   });
   if (taken > 0) player.sendMessage("§7The Overseer takes back what you picked up in the arena.");
+}
+
+// Lets a player leave with count more of typeId (the fragments paid).
+function allowItems(player, typeId, count) {
+  if (count <= 0) return;
+  const saved = player.getDynamicProperty(BEFORE);
+  if (saved === undefined) return;
+  try {
+    const counts = JSON.parse(saved);
+    counts[typeId] = (counts[typeId] ?? 0) + count;
+    player.setDynamicProperty(BEFORE, JSON.stringify(counts));
+  } catch {
+    // a bad record: takeLoot gives up on it too
+  }
 }
 
 // ── Starting ────────────────────────────────
@@ -853,13 +876,14 @@ const tallyText = (entry) => `${entry.points} point${entry.points === 1 ? "" : "
 
 function endRound() {
   removeMobs();
-  for (const { player } of participants()) takeLoot(player); // before the fragments
+  // No loot check here: it runs once the results are over (see Loot).
   if (solo) {
     const s = participants()[0];
     if (s) {
       const { player, entry } = s;
       const earned = SOLO_MARKS.filter((m) => entry.points >= m).length;
       const fragments = giveFragments(player, earned);
+      allowItems(player, FRAGMENT, fragments);
       player.onScreenDisplay.setTitle(earned ? "§aYou held the ground!" : "§cThe Proving Ground wins", {
         subtitle: paidText(earned, fragments, `Score ${SOLO_MARKS[0]} for a fragment`),
         fadeInDuration: 5,
@@ -873,6 +897,7 @@ function endRound() {
     for (const { player, entry } of results) {
       const earned = placeFragments(entry.place);
       const fragments = giveFragments(player, earned);
+      allowItems(player, FRAGMENT, fragments);
       player.onScreenDisplay.setTitle(entry.place === 1 ? "§aYou win!" : `§c${ORDINAL(entry.place)} place`, {
         subtitle: `${entry.points} points · ${paidText(earned, fragments)}`,
         fadeInDuration: 5,
@@ -893,7 +918,10 @@ function endRound() {
 const returning = () => world.getAllPlayers().filter((player) => inTemple(player) && inGameArea(player));
 
 function closeRoom() {
-  for (const player of returning()) sendToHall(player);
+  for (const player of returning()) {
+    sendToHall(player);
+    takeLoot(player);
+  }
   resetRoom();
 }
 
@@ -976,10 +1004,12 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
 // Mob loot and deaths' drops vanish the moment they appear: nothing from
 // the arena leaves, and dead players get their gear back from the copy.
 world.afterEvents.entitySpawn.subscribe(({ entity }) => {
-  // (Not during the results: a full inventory's fragments drop at the player's feet.)
-  if (phase === "idle" || phase === "results" || entity.typeId !== "minecraft:item") return;
+  if (phase === "idle" || entity.typeId !== "minecraft:item") return;
   try {
-    if (inTemple(entity) && inWorldBox(entity.location, area)) entity.remove();
+    if (!inTemple(entity) || !inWorldBox(entity.location, area)) return;
+    // In the results, fragments stay: a full inventory's drop at the player's feet.
+    if (phase === "results" && entity.getComponent("minecraft:item")?.itemStack?.typeId === FRAGMENT) return;
+    entity.remove();
   } catch {
     // gone already
   }
@@ -1102,7 +1132,7 @@ function perPlayer(player) {
   }
   if (!inRoom(player) && phase !== "results") {
     players.delete(player.id);
-      stripLoaners(player);
+    stripLoaners(player);
     takeLoot(player);
     player.sendMessage("§eYou left the arena, so you're out of the round.");
     return;
