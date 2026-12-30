@@ -40,6 +40,11 @@ import { announceEntries } from "./entries.js";
 //      lit for the round, for everyone, so anyone can retrace a trail;
 //    - a trap: it drops at once and stays a hole for the round, and the
 //      player falls through it into the water.
+//  Checkpoints at rows 15 and 30 (CHECKPOINT_ROWS): the first time anyone
+//  gets that far, the row turns solid all across (a sea lantern marker),
+//  ladders go up to its two ends and the next row's safe tiles light, so
+//  from then on everyone can climb out there and go on from the marker.
+//
 //  The faller is put into the hole as it opens (so nobody is left hanging on
 //  the next tile's edge) and drops into the water, then swims back and
 //  climbs out by the ladders at the start end (user, build 37). The ladders'
@@ -183,6 +188,36 @@ const GOOD = R.tile_good.split("[")[0];
 // hook's tile_good, the others in the other froglights.
 const ROUTE_LIGHTS = [GOOD, ...["minecraft:verdant_froglight", "minecraft:pearlescent_froglight", "minecraft:ochre_froglight"].filter((b) => b !== GOOD)];
 
+// Checkpoints (user, 2026-12-29): the rows the solo marks pay at (15 and
+// 30). The first time anyone stands past one, that whole row turns solid
+// (MARKER), ladders like the start's go up to its two ends, and the next
+// row's safe tiles light up: from then on anyone in the water can climb out
+// there and carry on from the marker.
+const CHECKPOINT_ROWS = [Math.ceil(ROWS / 3) - 1, Math.ceil((ROWS * 2) / 3) - 1]; // 0-based: rows 15 and 30 as shown
+const MARKER = "minecraft:sea_lantern";
+const waterBox = frameBox(R.water);
+// The start ladders' blocks, each with its column, so a checkpoint's
+// ladders are the same blocks moved up the course to the checkpoint row.
+const START_LADDERS = R.ladders
+  .map(frameBlock)
+  .map((at) => ({ at, cell: CELLS.findIndex((b) => b.x === at.x && b.z === at.z) }))
+  .filter(({ cell }) => cell >= 0)
+  .map(({ at, cell }) => ({ at, col: cell % COLS }));
+const checkpointLadder = (row, { at, col }) => {
+  const cell = CELLS[row * COLS + col];
+  return { x: cell.x, y: at.y, z: cell.z };
+};
+// The ladder blocks under the tiles (the top ones are tiles of the row, put
+// back with it). A reset puts these back as water or air; they're queued
+// with the tiles, numbered after them.
+const PIT_SPOTS = CHECKPOINT_ROWS.flatMap((row) =>
+  START_LADDERS.filter(({ at }) => at.y < TILE_Y).map((l) => {
+    const at = checkpointLadder(row, l);
+    return { at, type: inWorldBox(at, waterBox) ? "minecraft:water" : "minecraft:air" };
+  })
+);
+const PIT_IDS = PIT_SPOTS.map((_, k) => CELLS.length + k);
+
 // Spots two blocks back from a line, every third block across.
 function spotsBy(line, steps) {
   const { min, max } = frameBox(line);
@@ -219,6 +254,8 @@ let safe = new Set(); // tile indices that hold, this round
 let lightOf = new Map(); // safe tile → the block it lights up as
 const lit = new Set(); // safe tiles stepped on
 const holes = new Set(); // traps stepped on
+const marked = new Set(); // checkpoint rows reached this round
+const markedCells = new Set(); // tiles turned into the marker
 let restoreQueue = []; // tile indices still to put back
 let restoreAll = true; // after a reload: every tile
 
@@ -286,7 +323,8 @@ function tendRestore() {
   const failed = [];
   for (let n = 0; n < tries; n++) {
     const i = restoreQueue.pop();
-    if (!setBlock(CELLS[i], TILE)) failed.push(i);
+    const ok = i < CELLS.length ? setBlock(CELLS[i], TILE) : setBlock(PIT_SPOTS[i - CELLS.length].at, PIT_SPOTS[i - CELLS.length].type);
+    if (!ok) failed.push(i);
   }
   restoreQueue.unshift(...failed);
   restoreStuck = failed.length === tries ? restoreStuck + 1 : 0;
@@ -545,14 +583,22 @@ function tileUnder(player) {
 }
 
 function stepOn(player, entry, i) {
+  const row = rowOf(i);
+  if (marked.has(row)) {
+    // A checkpoint's marker: solid all across.
+    entry.best = Math.max(entry.best, row);
+    entry.lastRow = row;
+    return;
+  }
   if (holes.has(i)) return; // already open: they're falling
   if (safe.has(i)) {
     if (!lit.has(i)) {
       if (setBlock(CELLS[i], lightOf.get(i) ?? GOOD)) lit.add(i);
       player.playSound("random.orb", { pitch: 1.4, volume: 0.5 });
     }
-    entry.best = Math.max(entry.best, rowOf(i));
-    entry.lastRow = rowOf(i);
+    entry.best = Math.max(entry.best, row);
+    entry.lastRow = row;
+    for (const cp of CHECKPOINT_ROWS) if (entry.best >= cp && !marked.has(cp)) markCheckpoint(cp, entry);
     return;
   }
   // A trap: it drops, and the player is put into the hole (centred, so they
@@ -568,7 +614,8 @@ function stepOn(player, entry, i) {
     // they fall anyway
   }
   player.playSound("random.glass");
-  player.onScreenDisplay.setTitle("§cWrong tile", { subtitle: "§7Swim back and climb out at the start", fadeInDuration: 0, stayDuration: 30, fadeOutDuration: 10 });
+  const out = marked.size ? "§7Climb out at the start or a marker's ladders" : "§7Swim back and climb out at the start";
+  player.onScreenDisplay.setTitle("§cWrong tile", { subtitle: out, fadeInDuration: 0, stayDuration: 30, fadeOutDuration: 10 });
 }
 
 const onCourse = (entry) => entry.finishedAt === undefined;
@@ -589,15 +636,43 @@ function jumpedShort(player, entry) {
   player.onScreenDisplay.setTitle("§cNo jumping to the end", { subtitle: "§7Step off a safe tile in the last row", fadeInDuration: 0, stayDuration: 40, fadeOutDuration: 10 });
 }
 
-// Every safe tile of the round lights up (the reset puts them back).
-function lightAllSafe() {
-  for (const i of safe) if (setBlock(CELLS[i], lightOf.get(i) ?? GOOD)) lit.add(i);
+// Lights the safe tiles in the rows that pass (never a marker's).
+function lightSafe(inRow = () => true) {
+  for (const i of safe) {
+    if (marked.has(rowOf(i)) || !inRow(rowOf(i))) continue;
+    if (setBlock(CELLS[i], lightOf.get(i) ?? GOOD)) lit.add(i);
+  }
 }
+
+// Every safe tile of the round lights up (the reset puts them back).
+const lightAllSafe = () => lightSafe();
 
 // At "Go" each route's first tile lights up, so everyone sees where the
 // ways start (user, 2026-12-29).
-function lightFirstRow() {
-  for (const i of safe) if (rowOf(i) === 0 && setBlock(CELLS[i], lightOf.get(i) ?? GOOD)) lit.add(i);
+const lightFirstRow = () => lightSafe((row) => row === 0);
+
+// A checkpoint reached (see CHECKPOINT_ROWS): the row turns into the
+// marker, ladders go up to its ends, and the next row's safe tiles light.
+function markCheckpoint(row, entry) {
+  marked.add(row);
+  for (let c = 0; c < COLS; c++) {
+    const i = row * COLS + c;
+    if (NOT_TILES.has(i)) continue;
+    markedCells.add(i);
+    setBlock(CELLS[i], MARKER);
+  }
+  for (const ladder of START_LADDERS) {
+    try {
+      const from = overworld().getBlock(ladder.at);
+      const to = overworld().getBlock(checkpointLadder(row, ladder));
+      if (from?.typeId === "minecraft:ladder" && to) to.setPermutation(from.permutation);
+    } catch (e) {
+      console.warn(`[Unseen Path] checkpoint ladder not placed: ${e}`);
+    }
+  }
+  lightSafe((r) => r === row + 1);
+  tell(`§b${entry.name} reached the row ${row + 1} marker: ladders lead up to it now, and the next step is lit.`);
+  for (const { player } of participants()) player.playSound("random.levelup", { volume: 0.6 });
 }
 
 function stepRound() {
@@ -738,11 +813,14 @@ function resetRoom() {
     if (inTemple(player) && inWorldBox(player.location, gateway)) sendToLock(player);
   }
   setBars(false);
-  const changed = restoreAll ? TILES : [...lit, ...holes];
+  // (The pit's ladder spots always: after a reload nobody knows which were placed.)
+  const changed = restoreAll ? [...TILES, ...PIT_IDS] : [...lit, ...holes, ...markedCells, ...PIT_IDS];
   restoreQueue = [...new Set([...restoreQueue, ...changed])];
   restoreAll = false;
   lit.clear();
   holes.clear();
+  marked.clear();
+  markedCells.clear();
   safe = new Set();
   lightOf = new Map();
   phase = "idle";

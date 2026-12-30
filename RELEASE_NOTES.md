@@ -426,5 +426,10 @@ same as before.
 - **Each Unseen Path route has its own colour.** Safe tiles light up
   yellow, green or purple by route, and each route's first tile is lit
   at *Go*, so you can see where the ways start.
+- **Unseen Path markers.** Rows 15 and 30 are checkpoints: the first
+  time anyone reaches one, the whole row turns into a solid marker,
+  ladders lead up to it from the water, and the next row's safe tiles
+  light up. Once one player gets there, everyone can climb out at the
+  marker instead of swimming back to the start.
 - **New music disc: Flurry.** Wandering Traders can now sell it, for
   14 emeralds.

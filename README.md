@@ -2566,7 +2566,12 @@ hold, and every tile looks the same. It can be played solo.
     to the finish.
   - **Wrong:** it drops away and stays a hole for the round, and you
     drop through it into the water. Swim back and climb out by the
-    ladders at the start end.
+    ladders at the start end, or at a marker's ladders (below).
+  - **Markers:** rows 15 and 30 are checkpoints. The first time anyone
+    gets that far, the whole row turns into a solid sea lantern marker,
+    ladders appear at both its ends, and the next row's safe tiles light
+    up. From then on anyone in the water can climb up to the marker and
+    carry on from there.
 
   Nobody can be hit in the room, so nobody can be knocked onto a trap.
   Crossing counts only from a safe tile in the last row: jump onto the
