@@ -404,10 +404,8 @@ same as before.
 - **The gateway.** Five pedestals wait for the five village seals.
   What happens when they're all set is for you to find out.
 
-## Season Manager — Next release (version not set yet)
+## Season Manager v3.0.57 — Temple Tune-Up
 
-- **New music disc: Flurry.** Wandering Traders can now sell it, for
-  14 emeralds.
 - **Proving Ground scores stay in the arena.** The scores no longer
   show in the sidebar for everyone on the server. The players in the
   round see them in the action bar instead: their own points, and in a
@@ -418,6 +416,8 @@ same as before.
   got everything back on respawning. Drops now vanish during the
   results too, and the check for picked-up items happens as you're sent
   back to the hall.
+- **The Proving Ground is a little easier.** Each wave brings about 15%
+  fewer mobs.
 - **The Unseen Path turns less.** The hidden routes never go back any
   more, forward stretches are 5 to 8 tiles long and sideways ones at
   least 3: less than half as many turns to guess, so fewer drops.
@@ -426,5 +426,5 @@ same as before.
 - **Each Unseen Path route has its own colour.** Safe tiles light up
   yellow, green or purple by route, and each route's first tile is lit
   at *Go*, so you can see where the ways start.
-- **The Proving Ground is a little easier.** Each wave brings about 15%
-  fewer mobs.
+- **New music disc: Flurry.** Wandering Traders can now sell it, for
+  14 emeralds.
