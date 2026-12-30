@@ -28,12 +28,16 @@ import { announceEntries } from "./entries.js";
 //  The course. One shared course of single-block tiles, 17 across and 45
 //  rows long, every tile the same (clear glass, build 41). Each round the pack
 //  lays a new hidden network of safe tiles: 2-3 complete routes from the
-//  first row to the last, each winding (runs sideways and, now and then,
-//  back); every other tile is a trap. No dead ends (user): every safe tile
+//  first row to the last, each winding (forward and sideways runs in
+//  turn, never back; forward at least 5 tiles, sideways at least 3; never
+//  crossing or touching: at least a tile apart, diagonals too);
+//  every other tile is a trap. No dead ends (user): every safe tile
 //  is on a way through, so every lit trail leads to the finish. Steps
-//  are judged by the tile under a player's centre:
-//    - safe: it turns yellow (ochre froglight) and stays lit for the round, for everyone,
-//      so anyone can retrace a trail;
+//  are judged by the tile under a player's centre (the first row's safe
+//  tiles are lit at "Go": lightFirstRow):
+//    - safe: it lights up in its route's colour (ochre, verdant or
+//      pearlescent froglight) and stays
+//      lit for the round, for everyone, so anyone can retrace a trail;
 //    - a trap: it drops at once and stays a hole for the round, and the
 //      player falls through it into the water.
 //  The faller is put into the hole as it opens (so nobody is left hanging on
@@ -92,15 +96,18 @@ const SOLO_SECONDS = 180; // script-todo.md: about 3 minutes
 const LAST_ONE_SECONDS = 60; // contest: the last player's time to cross once the whole path is lit
 const SOLO_FINISH = 3;
 
-// The hidden routes. Runs are in tiles; weights pick the next run.
+// The hidden routes. Runs are in tiles, shortest and longest.
 const ROUTES = [2, 3]; // complete routes, fewest and most
-// Runs alternate: after going forward a route always turns sideways; after
-// a sideways run it goes forward or, now and then, back (a hook).
-const FORWARD_RUN = [1, 4];
-const SIDEWAYS_RUN = [2, 6];
-const BACK_RUN = [1, 3];
-const RUN_WEIGHTS = { forward: 4, back: 1 };
-const KEEP_APART = 0.85; // how often a route refuses to run alongside another (it may still cross)
+// Runs alternate: forward, then sideways, then forward again. No back runs,
+// and every run is at least its shortest (user, 2026-12-29: "so many
+// drop-offs", so fewer turns to guess): a forward run stops short only at
+// the last row. Past its shortest a run may end early, at a wall or where
+// it would come too near another route. Routes never cross or touch: at
+// least one tile apart, diagonals too (user, 2026-12-29).
+const FORWARD_RUN = [5, 8]; // user: longer forward runs (was 3-6)
+const SIDEWAYS_RUN = [3, 6];
+const LONGEST_FORWARD = 12; // a route with no room to turn may run on forward, to this many tiles in a row
+const NETWORK_TRIES = 200; // whole networks tried before the straight-line fallback
 
 // ── Places (world) ──────────────────────────
 
@@ -172,6 +179,9 @@ for (const i of NOT_TILES) CELL_AT.delete(`${CELLS[i].x},${CELLS[i].z}`);
 const TILES = CELLS.map((_, i) => i).filter((i) => !NOT_TILES.has(i));
 const TILE = R.tile_block.split("[")[0];
 const GOOD = R.tile_good.split("[")[0];
+// Each route lights in its own colour (user, 2026-12-29): the first in the
+// hook's tile_good, the others in the other froglights.
+const ROUTE_LIGHTS = [GOOD, ...["minecraft:verdant_froglight", "minecraft:pearlescent_froglight", "minecraft:ochre_froglight"].filter((b) => b !== GOOD)];
 
 // Spots two blocks back from a line, every third block across.
 function spotsBy(line, steps) {
@@ -206,6 +216,7 @@ let needsReset = true;
 const gateMessageAt = new Map();
 
 let safe = new Set(); // tile indices that hold, this round
+let lightOf = new Map(); // safe tile → the block it lights up as
 const lit = new Set(); // safe tiles stepped on
 const holes = new Set(); // traps stepped on
 let restoreQueue = []; // tile indices still to put back
@@ -288,73 +299,123 @@ const randInt = ([lo, hi]) => lo + Math.floor(Math.random() * (hi - lo + 1));
 const id = (r, c) => r * COLS + c;
 const STEPS = { forward: [1, 0], back: [-1, 0], left: [0, -1], right: [0, 1] };
 
-function pickRun(last) {
-  if (last === "forward" || last === "back") return Math.random() < 0.5 ? "left" : "right";
-  return Math.random() * (RUN_WEIGHTS.forward + RUN_WEIGHTS.back) < RUN_WEIGHTS.back ? "back" : "forward";
-}
+const runLength = (dir) => randInt(dir === "forward" ? FORWARD_RUN : SIDEWAYS_RUN);
 
-const runLength = (dir) => randInt(dir === "forward" ? FORWARD_RUN : dir === "back" ? BACK_RUN : SIDEWAYS_RUN);
+// No tile of another route within one tile, diagonals included.
+const NEAR = [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => [dr, dc]));
+const clearOfOthers = (r, c) =>
+  NEAR.every(([dr, dc]) => {
+    const tr = r + dr;
+    const tc = c + dc;
+    return tr < 0 || tr >= ROWS || tc < 0 || tc >= COLS || !safe.has(id(tr, tc));
+  });
 
-// One winding route from row 0 to the last row. It never touches itself
-// except step to step, so it can't shortcut its own bends, and it mostly
-// keeps a tile away from the routes already laid (KEEP_APART).
+// One winding route from row 0 to the last row: forward and sideways runs
+// in turn, each at least its shortest, at least a tile from the routes
+// already laid. It never touches itself except step to step, so it can't
+// shortcut its own bends. Undefined if it can't be laid.
 function walkRoute() {
-  for (let attempt = 0; attempt < 50; attempt++) {
+  const starts = [];
+  for (let c = 0; c < COLS; c++) if (!NOT_TILES.has(id(0, c)) && clearOfOthers(0, c)) starts.push(c);
+  if (!starts.length) return undefined;
+  for (let attempt = 0; attempt < 20; attempt++) {
     let r = 0;
-    let c = Math.floor(Math.random() * COLS);
-    while (NOT_TILES.has(id(0, c))) c = Math.floor(Math.random() * COLS);
+    let c = starts[Math.floor(Math.random() * starts.length)];
     const own = new Set([id(r, c)]);
     const cells = [id(r, c)];
-    let dir = "forward";
-    let left = runLength(dir);
-    let stuck = false;
-    const fits = (nr, nc, apart) => {
+    const fits = (nr, nc) => {
       if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || own.has(id(nr, nc)) || NOT_TILES.has(id(nr, nc))) return false;
+      if (!clearOfOthers(nr, nc)) return false;
       let touching = 0;
       for (const [dr, dc] of Object.values(STEPS)) {
         const tr = nr + dr;
         const tc = nc + dc;
-        if (tr < 0 || tr >= ROWS || tc < 0 || tc >= COLS) continue;
-        if (own.has(id(tr, tc))) touching++;
-        else if (apart && safe.has(id(tr, tc))) return false; // alongside another route
+        if (tr >= 0 && tr < ROWS && tc >= 0 && tc < COLS && own.has(id(tr, tc))) touching++;
       }
-      return touching === 1 && !(apart && safe.has(id(nr, nc))); // only the tile it steps from
+      return touching === 1; // only the tile it steps from
     };
-    while (r < ROWS - 1 && !stuck) {
-      if (left <= 0) {
-        dir = pickRun(dir);
-        left = runLength(dir);
+    // Whether n steps in d fit from here, one after another.
+    const runFits = (d, n) => {
+      const [dr, dc] = STEPS[d];
+      const added = [];
+      let ok = true;
+      for (let k = 1; k <= n && ok; k++) {
+        ok = fits(r + dr * k, c + dc * k);
+        if (ok) {
+          own.add(id(r + dr * k, c + dc * k));
+          added.push(id(r + dr * k, c + dc * k));
+        }
       }
-      const order = [dir, "forward", "left", "right"].filter((d, k, all) => all.indexOf(d) === k);
-      const apart = Math.random() < KEEP_APART;
-      stuck = true;
-      for (const d of [...order.map((d) => [d, apart]), ...order.map((d) => [d, false])]) {
-        const [dr, dc] = STEPS[d[0]];
-        if (!fits(r + dr, c + dc, d[1])) continue;
+      for (const i of added) own.delete(i);
+      return ok;
+    };
+    const shortest = (d) => (d === "forward" ? Math.min(FORWARD_RUN[0], ROWS - 1 - r) : SIDEWAYS_RUN[0]);
+    let dir = "forward";
+    let left = runLength(dir);
+    let straight = 0; // tiles forward in a row
+    let stuck = !runFits(dir, shortest(dir));
+    while (r < ROWS - 1 && !stuck) {
+      const [dr, dc] = STEPS[dir];
+      // (Within a run's shortest the next step always fits: runFits checked it.)
+      if (left > 0 && fits(r + dr, c + dc)) {
         r += dr;
         c += dc;
         own.add(id(r, c));
         cells.push(id(r, c));
-        if (d[0] !== dir) {
-          dir = d[0];
-          left = runLength(dir);
-        }
         left--;
-        stuck = false;
-        break;
+        straight = dir === "forward" ? straight + 1 : 0;
+        continue;
       }
+      // The run ends: after forward, left or right (whichever fits its
+      // shortest, picked at random if both do; with no room for either, on
+      // forward, up to LONGEST_FORWARD in a row); after sideways, forward.
+      const sideways = Math.random() < 0.5 ? ["left", "right"] : ["right", "left"];
+      const d = dir === "forward" ? sideways.find((n) => runFits(n, shortest(n))) : runFits("forward", shortest("forward")) ? "forward" : undefined;
+      if (d) {
+        dir = d;
+        left = runLength(d);
+      } else if (dir === "forward" && straight < LONGEST_FORWARD && runFits("forward", 1)) {
+        left = Math.min(runLength("forward"), LONGEST_FORWARD - straight);
+      } else stuck = true;
     }
     if (!stuck) return cells;
   }
-  // Should never happen: a straight line, so a round can always be won.
-  const c = Math.floor(COLS / 2);
-  return Array.from({ length: ROWS }, (_, r) => id(r, c));
+  return undefined;
 }
 
+// The round's network: every route laid, or the whole network tried again;
+// if none fits, one route fewer (never under ROUTES[0]).
 function layRoutes() {
+  let count = randInt(ROUTES);
+  for (; count >= ROUTES[0]; count--) {
+    for (let attempt = 0; attempt < NETWORK_TRIES; attempt++) {
+      safe = new Set();
+      lightOf = new Map();
+      let k = 0;
+      for (; k < count; k++) {
+        const cells = walkRoute();
+        if (!cells) break;
+        for (const i of cells) {
+          safe.add(i);
+          lightOf.set(i, ROUTE_LIGHTS[k % ROUTE_LIGHTS.length]);
+        }
+      }
+      if (k === count) return count;
+    }
+  }
+  count = ROUTES[0];
+  // Should never happen: straight lines, spread out, so a round can always be won.
+  console.warn("[Unseen Path] no winding network fitted; straight routes this round.");
   safe = new Set();
-  const count = randInt(ROUTES);
-  for (let k = 0; k < count; k++) for (const i of walkRoute()) safe.add(i);
+  lightOf = new Map();
+  for (let k = 0; k < count; k++) {
+    let c = Math.round(((k + 1) * COLS) / (count + 1)) - 1;
+    while (NOT_TILES.has(id(0, c))) c++;
+    for (let r = 0; r < ROWS; r++) {
+      safe.add(id(r, c));
+      lightOf.set(id(r, c), ROUTE_LIGHTS[k % ROUTE_LIGHTS.length]);
+    }
+  }
   return count;
 }
 
@@ -463,6 +524,7 @@ function tendWalkIn() {
 function beginRound() {
   checkSolo();
   const routes = layRoutes();
+  lightFirstRow();
   phase = "round";
   round = { start: now(), routes };
   lastSecondShown = -1;
@@ -486,7 +548,7 @@ function stepOn(player, entry, i) {
   if (holes.has(i)) return; // already open: they're falling
   if (safe.has(i)) {
     if (!lit.has(i)) {
-      if (setBlock(CELLS[i], GOOD)) lit.add(i);
+      if (setBlock(CELLS[i], lightOf.get(i) ?? GOOD)) lit.add(i);
       player.playSound("random.orb", { pitch: 1.4, volume: 0.5 });
     }
     entry.best = Math.max(entry.best, rowOf(i));
@@ -529,7 +591,13 @@ function jumpedShort(player, entry) {
 
 // Every safe tile of the round lights up (the reset puts them back).
 function lightAllSafe() {
-  for (const i of safe) if (setBlock(CELLS[i], GOOD)) lit.add(i);
+  for (const i of safe) if (setBlock(CELLS[i], lightOf.get(i) ?? GOOD)) lit.add(i);
+}
+
+// At "Go" each route's first tile lights up, so everyone sees where the
+// ways start (user, 2026-12-29).
+function lightFirstRow() {
+  for (const i of safe) if (rowOf(i) === 0 && setBlock(CELLS[i], lightOf.get(i) ?? GOOD)) lit.add(i);
 }
 
 function stepRound() {
@@ -645,7 +713,7 @@ function endRound(why) {
   }
   // Show the whole answer while the results are up: every safe tile lit.
   lightAllSafe();
-  tell("§7Every safe tile is lit now: the yellow is the whole network of ways through.");
+  tell("§7Every safe tile is lit now: every colour is a way through.");
   round = undefined;
   phase = "results";
   phaseEnds = tick + RESULTS_SECONDS * 20;
@@ -676,6 +744,7 @@ function resetRoom() {
   lit.clear();
   holes.clear();
   safe = new Set();
+  lightOf = new Map();
   phase = "idle";
   needsReset = false;
 }

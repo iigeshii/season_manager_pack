@@ -2551,10 +2551,16 @@ hold, and every tile looks the same. It can be played solo.
   step onto the course before *Go*. Anyone not on the landing within 30
   seconds is out of the round.
 - **The course.** Every round has new hidden routes: 2 or 3 winding
-  ways through (they turn sideways and sometimes back, and can cross).
-  There are no dead ends: every safe tile is on a way through. Each
-  step counts by the tile under the middle of you:
-  - **Safe:** it lights up yellow and stays lit for the round, for
+  ways through. They go forward and sideways in turn, never back;
+  forward stretches are 5 to 8 tiles long (up to 12 where a route has
+  no room to turn), sideways ones at least 3. Routes never cross or
+  touch: there's always at least one trap tile between them, diagonals
+  included. There are no dead ends: every safe tile is on a way
+  through. At *Go*, each route's first tile lights up, so you can see
+  where the ways start. Each step counts by the tile under the middle
+  of you:
+  - **Safe:** it lights up in its route's colour (yellow, green or
+    purple froglight) and stays lit for the round, for
     everyone, so anyone can retrace a trail, and every lit trail leads
     to the finish.
   - **Wrong:** it drops away and stays a hole for the round, and you
@@ -2576,7 +2582,7 @@ hold, and every tile looks the same. It can be played solo.
     earns 2 and row 15 earns 1 (the furthest you reach).
 
   The action bar shows your furthest row, how many have crossed and the
-  time (solo: the time left). When the round ends, every safe tile lights up yellow, so everyone
+  time (solo: the time left). When the round ends, every safe tile lights up, so everyone
   sees all the ways through. Results show in a title and chat for 30
   seconds, then everyone past the bars goes back to the hall and every
   tile goes back to clear glass. Logging out or dying during a round puts
