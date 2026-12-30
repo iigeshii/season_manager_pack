@@ -16,7 +16,8 @@ under the [MIT License](LICENSE).
   required for any custom item/block added from v2.0.0 onward to render
   at all (see [Two-pack structure](#two-pack-structure) below)
 - `scripts/build.sh` — packages both packs into one `.mcaddon`
-- `dist/` — build output; the `.mcaddon` files get committed for
+- `dist/` — build output, one folder per major version (`1.x/`,
+  `2.x/`, `3.x/`, ...); the `.mcaddon` files get committed for
   release, everything else in here is git-ignored
 - `docs/` — standalone reference images (e.g. `armor_bonus_tiers.svg`,
   linked from this README and the release notes)
@@ -51,8 +52,8 @@ removing one prompts removal of the other.
 ./scripts/build.sh
 ```
 
-Produces `dist/season_manager-<version>.mcaddon` (e.g.
-`dist/season_manager-2.0.34.mcaddon`) — a renamed `.zip` with both pack
+Produces `dist/<major>.x/season_manager-<version>.mcaddon` (e.g.
+`dist/2.x/season_manager-2.0.34.mcaddon`) — a renamed `.zip` with both pack
 folders at its root, so one import installs both packs at once.
 Versioned so each build gets its own file instead of overwriting the
 last one. Double-click it (with Minecraft installed) or copy it into

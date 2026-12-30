@@ -1,11 +1,14 @@
 # Build output — mcpack/mcaddon releases get committed, everything else
 # (the transient _stage/ dir, stray zips, dirty builds) stays ignored. A
 # dirty build isn't tied to a clean commit, so it's not a real release.
+# Releases sit in one folder per major version (dist/1.x/, dist/2.x/, ...).
 /dist/*
-!/dist/*.mcpack
-!/dist/*.mcaddon
-/dist/*-dirty.mcpack
-/dist/*-dirty.mcaddon
+!/dist/*.x/
+/dist/*.x/*
+!/dist/*.x/*.mcpack
+!/dist/*.x/*.mcaddon
+/dist/*.x/*-dirty.mcpack
+/dist/*.x/*-dirty.mcaddon
 
 # OS cruft
 Thumbs.db

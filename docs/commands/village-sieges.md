@@ -24,7 +24,7 @@ Every command is a function, so it tab-completes. Functions can't take arguments
 1. **Set up.** Make a copy of the realm world (or a new world) with cheats
    on. Delete older Season Manager packs from Minecraft first: a dirty
    build has the same version number as the last clean one, so Minecraft
-   may load the cached pack. Open the `.mcaddon` from `dist/` and turn on
+   may load the cached pack. Open the `.mcaddon` from `dist/<major>.x/` and turn on
    both packs (behaviour and resource) for the test world.
 2. **Go to a village of the right kind.** Bedrock's `/locate` only knows
    `village` (any type), so find the biome first, then a village from

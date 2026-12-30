@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packages season_pack/ (behavior pack) and season_resource_pack/ (resource
-# pack) into dist/season_manager-<version>.mcaddon — a renamed .zip with
+# pack) into dist/<major>.x/season_manager-<version>.mcaddon — a renamed .zip with
 # both pack folders at its root. They're not built as separate standalone
 # .mcpack files: the two packs have a hard two-way dependency on each
 # other's UUID (see both manifests' "dependencies"), so importing either
@@ -83,9 +83,12 @@ BUILD_VERSION="${MAJOR_MINOR}.${COMMIT_COUNT}"
 # committed for release rather than just produced and thrown away.
 # Dirty builds (uncommitted changes) get -dirty tacked on so they're never
 # mistaken for the real, reproducible build of that commit count.
-ADDON_PATH="$DIST_DIR/${PACK_NAME}-${BUILD_VERSION}${DIRTY_SUFFIX}.mcaddon"
+# Each major version's releases get their own folder (dist/1.x/, dist/2.x/, ...).
+MAJOR="${MAJOR_MINOR%%.*}"
+RELEASE_DIR="$DIST_DIR/${MAJOR}.x"
+ADDON_PATH="$RELEASE_DIR/${PACK_NAME}-${BUILD_VERSION}${DIRTY_SUFFIX}.mcaddon"
 
-mkdir -p "$DIST_DIR"
+mkdir -p "$DIST_DIR" "$RELEASE_DIR"
 rm -rf "$STAGE_DIR"
 rm -f "$ADDON_PATH"
 mkdir -p "$BP_STAGE_DIR" "$RP_STAGE_DIR"
