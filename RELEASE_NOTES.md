@@ -434,8 +434,6 @@ same as before.
 - **Back to the hall faster.** Every trial now shows its results for 15
   seconds instead of 30 before sending you back to the Hall of Gates.
 - **Copper melts down.** Cut Copper and Chiseled Copper, any weathering
-  or wax, smelt into 1 Copper Ingot in a furnace or blast furnace. It's
-  less than went into them: tearing down a trial chamber only gives
-  back some of its copper.
+  or wax, smelt into 1 Copper Ingot in a furnace or blast furnace.
 - **New recipe: Clay → 4 Clay Balls**, the reverse of the existing Clay
   Balls → Clay recipe.
