@@ -568,6 +568,24 @@ reverse; these fill that gap.
   `season:melon_from_melon_block`. Same no-duplication-exploit reasoning
   as the Rabbit Hide recipe above — 9 slices in either direction, no net
   gain.
+- **`clay_ball_from_clay.json`** — vanilla has 4 Clay Ball → 1 Clay
+  block, but nothing going back. This is the mirror: 1 Clay → 4 Clay
+  Ball. Shapeless, under `season:clay_ball_from_clay`, and it shows in
+  the recipe book once you hold a Clay block. 4 balls in either
+  direction, so no net gain.
+- **`furnace_copper_ingot_from_<cut|chiseled>_copper.json`** (16 files)
+  — vanilla has no way back from Cut Copper or Chiseled Copper. These
+  melt one down, in a furnace or blast furnace, into 1 Copper Ingot,
+  whatever its weathering stage or wax: one file for each of the 8
+  variants of each, under `season:furnace_copper_ingot_from_<input>`,
+  for example `season:furnace_copper_ingot_from_waxed_exposed_cut_copper`.
+  It's a loss on purpose (user, 2027-01-01): a Cut or Chiseled Copper
+  costs a quarter of a Copper block (9 ingots) at the stonecutter, about
+  2¼ ingots, so melting it down returns less than half. Crafting back
+  can come out even (clay, above; gold); smelting crafted blocks down
+  costs something, so tearing down a trial chamber gives only a fraction
+  of its copper back. Each shows in the recipe book once you hold the
+  Cut or Chiseled Copper it uses.
 - **`chainmail_helmet.json`**, **`chainmail_chestplate.json`**,
   **`chainmail_leggings.json`**, **`chainmail_boots.json`** — Chainmail
   armor has no real crafting-table recipe in vanilla at all (only a
@@ -2178,6 +2196,39 @@ and XP." coming out.
   player's feet if the inventory is full.
 - Operators (`season:operator`) are left alone: no gear taken, any game
   mode. Remove the tag to test it.
+- **Nothing is lost**, in three layers:
+  1. Gear never goes back to a player who is dead, or who died on the
+     grounds and hasn't been placed yet (plaza or room). For that moment
+     they're at the world spawn, outside the building, and a game room
+     may be about to put its own kit on them.
+  2. Game rooms only take or overwrite items while the player's own gear
+     is in the vault, so anything a room removes is the room's own. The
+     Proving Ground's kit goes back into empty slots only, and its loot
+     check runs before any gear comes back.
+  3. **Backups.** Every time the temple takes gear, a copy of what it
+     took is saved too (another hidden entity beside the vaults). An
+     empty inventory makes none. A new backup only replaces an older one
+     it holds everything of (the same items, names, lore and
+     enchantments, as many or more; durability aside), so going in and
+     out over and over can't push a good copy out: the same gear again
+     just replaces itself, and a backup of less (say, gear lost, then in
+     and out with a few fragments) sits beside the good one. At most 10
+     per player, the oldest going past that. They're
+     never handed out automatically: an operator looks and restores one
+     by hand:
+
+     ```
+     /scriptevent season:temple_gear
+     /scriptevent season:temple_gear show Steve
+     /scriptevent season:temple_gear restore Steve 1
+     ```
+
+     The first lists who has backups. `show` lists a player's backups,
+     newest first (1), with their items. `restore` gives that backup to
+     the player (armor back on if the slot is free, the rest into the
+     inventory, anything that doesn't fit at their feet) and removes it,
+     so it can't be handed out twice. The player must be online, alive
+     and out of the building. Works from chat only (no `/function`).
 - Non-operators can't break blocks on the grounds, as a second line
   behind adventure mode.
 
@@ -2374,7 +2425,7 @@ played solo.
     is written to the content log as `[Gallery] solo score`).
 
   The standings show on the signs, in a title and in chat
-  for 30 seconds, then everyone goes back to the hall and the room
+  for 15 seconds, then everyone goes back to the hall and the room
   resets. Logging out or dying during a round puts you out, with no
   fragments.
 - **Loaner items.** The bows and arrows carry the lore line *Loaned by
@@ -2448,7 +2499,7 @@ standing wins. It's the one room that can also be played solo.
 
   A contest down to one player before the floor starts fading (the
   others didn't get on, or left) is played as a solo round. Results show
-  in a title and chat for 30 seconds, then everyone past the bars (pool,
+  in a title and chat for 15 seconds, then everyone past the bars (pool,
   viewing gallery, floor) goes back to the hall and the room resets:
   every tile back, the bridge back, the bars shut, the clocks at 00.
   Logging out or dying during a round puts you out, with no fragments.
@@ -2509,7 +2560,7 @@ shut, freeze while it's open. Like the Fading Floor, it can be played solo.
     sandstone line) earns 1; before it, nothing.
 
   A contest down to one player before the count ends is played as a
-  solo round. Results show in a title and chat for 30 seconds, then
+  solo round. Results show in a title and chat for 15 seconds, then
   everyone past the bars goes back to the hall and the room resets: the
   eye shut, the strips dark, the bars shut. Logging
   out or dying during a round puts you out, with no fragments.
@@ -2591,7 +2642,7 @@ hold, and every tile looks the same. It can be played solo.
 
   The action bar shows your furthest row, how many have crossed and the
   time (solo: the time left). When the round ends, every safe tile lights up, so everyone
-  sees all the ways through. Results show in a title and chat for 30
+  sees all the ways through. Results show in a title and chat for 15
   seconds, then everyone past the bars goes back to the hall and every
   tile goes back to clear glass. Logging out or dying during a round puts
   you out, with no fragments.
@@ -2682,7 +2733,7 @@ hall with 10 chests on its side walls; then a passage and a round arena
     2nd 2, and everyone else 1, however many play.
   - **Solo:** 20 points earn 1 fragment, 40 earn 2, 60 earn 3.
 
-  Results show in a title and chat for 30 seconds. Then everyone in the
+  Results show in a title and chat for 15 seconds. Then everyone in the
   arena goes back to the hall (the loaned gear is taken there), and the
   room resets: mobs and items cleared, the armory re-rolled,
   every bar shut. Logging out during a round puts you out, with no
@@ -2749,7 +2800,7 @@ high over a pool. It can be played solo.
   - **Solo:** 3 minutes. The summit earns 3 fragments, the north balcony
     2, the south balcony 1.
 
-  The action bar shows your section and the time. Results show for 30
+  The action bar shows your section and the time. Results show for 15
   seconds, then everyone in the shaft goes back to the hall and every
   pad is put back as built.
 - **After a reload** every pad is put back before the button works, and
@@ -2809,7 +2860,7 @@ game waits for another gate. It can be played solo.
     for 1 (first guesses, to set from play).
 
   The action bar shows laps done (0/3 at the start; you're home the
-  moment it reads 3/3), place and time. Results show for 30
+  moment it reads 3/3), place and time. Results show for 15
   seconds, then everyone past the bars goes back to the hall; boats and
   boat items are cleared.
 - **After a reload** the room is reset before the button works, and
@@ -3106,7 +3157,25 @@ up; `status` shows where it is, and `end` finishes the siege.
 - **Players can't pick the seal up during the siege.** Outside
   creative, nobody can break the seal while the siege runs, or its
   pedestal ever. During the siege nobody can place blocks within 2
-  blocks of the seal, so it can't be walled in.
+  blocks of the seal, so it can't be walled in. Nor moated: nobody
+  outside creative can empty a bucket (water, lava, powder snow or a
+  fish bucket) within 10 blocks of the seal, and once a second any water
+  or lava within 10 blocks of the pedestal that wasn't there when the
+  siege started is cleared (a dispenser's, say, or water flowing in from
+  further off). The village's own water (wells, farms) is noted at the
+  start and left alone. The first time it clears any, chat says so.
+- **Seekers break through walls.** Every block a player (outside
+  creative) places in the village during a siege is noted. A seeker
+  that hasn't got a block closer to the seal for 3 seconds breaks the
+  nearest of those within 2½ blocks of it, at its feet or head height
+  (never the ground under it), nearest the seal first, one a second. The
+  block drops as an item. Only blocks placed during the siege: the
+  village's own houses and fences are never touched.
+- **And gets through anything else.** A seeker stuck for 3 seconds
+  with nothing it may break (a dug trench, walls built before the
+  siege, terrain) is moved next to the seal, and chat says "A
+  Seal-seeker finds a way through to the seal!". Not while a player is
+  fighting it: a hit in the last 5 seconds holds it back.
 - **A saved seal can be collected afterwards**, for the temple: once the
   siege is over, anyone can mine it off its pedestal and it drops as an
   item. Chat tells everyone who collected it, and the village's record
@@ -3175,6 +3244,11 @@ per choice (`_desert`, `_snowy`, `_taiga`, `_savanna`; waves `_1` to `_10`).
   village's prize chest (if a defender never comes back for theirs,
   say). The result stays. `<village>` is one of `desert`, `snowy`,
   `taiga` or `savanna`.
+- `/function season/siege_placechest_<village>` (`/scriptevent season:siege placechest <village>`): put
+  that village's prize chest where you stand, for when the siege ended
+  with no room for it next to the pedestal (water, say). Stand on dry,
+  solid ground. Prizes already taken stay taken. `<village>` is one of
+  `desert`, `snowy`, `taiga` or `savanna`.
 - `/function season/siege_clear_<village>` (`/scriptevent season:siege clear <village>`): forget that village's
   result (and who has taken a prize) and remove its pedestal, seal and
   prize chest, and lock its dishes again, to run it again (for testing).

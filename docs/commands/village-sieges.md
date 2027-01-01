@@ -17,6 +17,7 @@ Every command is a function, so it tab-completes. Functions can't take arguments
 | `/function season/siege_end` | Finishes the running siege now. Stragglers removed; the seal is saved unless already lost. |
 | `/function season/siege_cancel` | Stops the running siege and removes its mobs, pedestal and seal. Nothing recorded. |
 | `/function season/siege_closechest_<village>` | Removes just a village's prize chest (e.g. a defender never came back for theirs). The result stays. `<village>`: `desert`, `snowy`, `taiga` or `savanna`. |
+| `/function season/siege_placechest_<village>` | Puts a village's prize chest where you stand, for when the siege ended with no room for it by the pedestal (water, say). Stand on dry, solid ground. Prizes already taken stay taken. `<village>`: `desert`, `snowy`, `taiga` or `savanna`. |
 | `/function season/siege_clear_<village>` | Forgets a village's result (and who has taken a prize) and removes its pedestal, seal and prize chest, so it can run again (testing). `<village>`: `desert`, `snowy`, `taiga` or `savanna`. |
 
 ## Testing in a test world
@@ -54,6 +55,13 @@ Every command is a function, so it tab-completes. Functions can't take arguments
    - the seal dropping when the thief dies, and seekers grabbing it again;
    - touching the dropped seal sends it home and leaves no seal item on
      the ground or in your inventory;
+   - pouring water or lava near the seal refused, and any that gets
+     there anyway (a dispenser) cleared within a second;
+   - a wall or fence you build in a seeker's way: once it's stuck for
+     3 seconds it breaks through, a block a second (the blocks drop);
+     the village's own buildings are never broken;
+   - a seeker stuck with nothing to break (a trench you dug) moved next
+     to the seal after 3 seconds, unless you keep hitting it;
    - breaking the seal or pedestal, and placing blocks next to the seal,
      both refused;
    - at the end, an Overseer's Favor for you and a prize chest by the

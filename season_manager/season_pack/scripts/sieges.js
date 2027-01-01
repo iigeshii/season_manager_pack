@@ -28,7 +28,24 @@ import { commandPlayer } from "./command_source.js";
 //    for it there and can take it again (PICKUP_TICKS).
 //  - Players can never pick the seal up. The pedestal and the seal can't
 //    be broken by anyone outside creative, and during a siege nobody can
-//    place blocks right next to the seal, so it can't be walled in.
+//    place blocks right next to the seal, so it can't be walled in. Nor
+//    moated (user, 2027-01-01: players poured water round it and the
+//    seekers couldn't get through): no emptying a bucket within
+//    FLUID_RADIUS of the seal, and any water or lava that wasn't there
+//    at the start (a dispenser, or flowing in from further off) is
+//    cleared from round the pedestal once a second. The village's own
+//    water (wells, farms) is noted at the start and left alone.
+//  - Nor fenced off (user, 2027-01-01: "walls, fences, enclosing in glass..
+//    the seeker just destroys or removes it"). Every block a player
+//    (outside creative) places in the village during a siege is noted. A
+//    seeker that hasn't got a block closer to the seal for STALL_TICKS
+//    breaks the nearest such block within BREAK_REACH, the one nearest the
+//    seal first, one every BREAK_GAP_TICKS; it drops as an item. Only
+//    blocks placed during the siege: the village's own houses and fences
+//    are never touched. A seeker stuck for WARP_TICKS with nothing it may
+//    break (a dug trench, walls built before the siege, terrain) finds a
+//    way through: it's moved next to the seal. Not while a player is
+//    fighting it (hit in the last HIT_GRACE_TICKS).
 //  - When the last wave is beaten, a seal that didn't escape goes back on
 //    its pedestal: saved.
 //
@@ -54,6 +71,7 @@ import { commandPlayer } from "./command_source.js";
 //    /scriptevent season:siege end               finish now: stragglers removed, saved unless already lost
 //    /scriptevent season:siege cancel            stop, remove mobs, pedestal and seal; nothing recorded
 //    /scriptevent season:siege closechest <village>  remove just its prize chest
+//    /scriptevent season:siege placechest <village>  put its prize chest where you stand (if it had no room)
 //    /scriptevent season:siege clear <village>   forget its result, remove its pedestal, seal and chest (testing)
 //
 //  If the world reloads during a siege, the siege doesn't resume: its
@@ -118,6 +136,14 @@ const STRAGGLERS_EVERY_LOOPS = 120; // ...has its last few's positions told ever
 const MAX_PLAYERS_SCALED = 8;
 const EFFECT_TICKS = 36000; // 30 min: lasts the whole siege
 const LOOP_TICKS = 5;
+const STALL_TICKS = 60; // 3 s without getting a block closer to the seal: stuck
+const BREAK_GAP_TICKS = 20; // a stuck seeker breaks one placed block a second
+const BREAK_REACH = 2.5; // horizontal blocks from a seeker to a block it breaks
+const WARP_TICKS = 60; // 3 s stuck with nothing to break: it gets through (user, 2027-01-01: was 15 s)
+const HIT_GRACE_TICKS = 100; // no getting through while a player hit it in the last 5 s
+const FLUID_RADIUS = 10; // no pouring this close to the seal; new fluid cleared this close to the pedestal
+const FLUID_BELOW = 3; // the cleared box: this far below the seal...
+const FLUID_ABOVE = 4; // ...and this far above
 const PENDING_WARN_TICKS = 600; // tell operators if mobs wait 30 s for a spot
 
 // Wave contents: base + perPlayer × (players near the pedestal), rounded
@@ -739,6 +765,11 @@ function begin(player, village, dimension, pedestal) {
     barHealth: undefined, // the health last set on it
     pendingSince: 0,
     pendingWarned: false,
+    fluidsAtStart: fluidsAround(dimension, sealPos), // the village's own water and lava, kept
+    fluidsWarned: false,
+    placed: new Set(), // "x,y,z" of blocks players placed in the village during the siege
+    seekerTrack: new Map(), // seeker id → { best, since, lastBreak } (see tickStuckSeekers)
+    seekerHitAt: new Map(), // seeker id → when a player last hit it
   };
   placeAnchor(dimension, sealPos);
   setKeepInventory(true);
@@ -1691,6 +1722,8 @@ system.runInterval(() => {
     return;
   }
   if (siege.pending.length && loops % 4 === 0) placePending(dimension);
+  if (loops % 4 === 2) clearNewFluids(dimension);
+  tickStuckSeekers(dimension);
 
   const total = siege.config.waves.length;
   const mobs = siegeMobs(dimension);
@@ -1779,6 +1812,181 @@ world.beforeEvents.playerPlaceBlock?.subscribe((event) => {
   event.cancel = true;
   const player = event.player;
   system.run(() => player.sendMessage("§cYou can't build right next to the seal during the siege."));
+});
+
+// No moat: no emptying a bucket near the seal, and new water or lava round
+// the pedestal cleared (see the header). Empty buckets (to scoop it up) and
+// milk are fine.
+const isFluid = (block) => /water|lava/.test(block?.typeId ?? "");
+const POURS = /^minecraft:(water|lava|powder_snow|cod|salmon|pufferfish|tropical_fish|axolotl|tadpole)_bucket$/;
+
+// Every fluid block (or waterlogged block) in the box round the seal, as "x,y,z".
+function fluidsAround(dimension, sealPos, visit) {
+  const found = new Set();
+  for (let dx = -FLUID_RADIUS; dx <= FLUID_RADIUS; dx++) {
+    for (let dz = -FLUID_RADIUS; dz <= FLUID_RADIUS; dz++) {
+      for (let dy = -FLUID_BELOW; dy <= FLUID_ABOVE; dy++) {
+        const pos = { x: sealPos.x + dx, y: sealPos.y + dy, z: sealPos.z + dz };
+        const block = getBlock(dimension, pos);
+        if (!block) continue;
+        let wet = isFluid(block);
+        if (!wet) {
+          try {
+            wet = block.isWaterlogged;
+          } catch {
+            // can't tell
+          }
+        }
+        if (!wet) continue;
+        const key = `${pos.x},${pos.y},${pos.z}`;
+        found.add(key);
+        visit?.(block, key);
+      }
+    }
+  }
+  return found;
+}
+
+function clearNewFluids(dimension) {
+  const home = { x: siege.pedestal.x, y: siege.pedestal.y + 1, z: siege.pedestal.z };
+  let cleared = 0;
+  fluidsAround(dimension, home, (block, key) => {
+    if (siege.fluidsAtStart.has(key)) return;
+    try {
+      if (isFluid(block)) block.setType("minecraft:air");
+      else block.setWaterlogged(false);
+      cleared++;
+    } catch {
+      // not loaded
+    }
+  });
+  if (cleared && !siege.fluidsWarned) {
+    siege.fluidsWarned = true;
+    tell("§7The Overseer dries the ground round the seal: no moats.");
+    tellOperators(`Cleared ${cleared} new water/lava blocks round the ${siege.config.name} seal.`);
+  }
+}
+
+// No fencing the seal off (see the header): blocks placed during the siege
+// are noted, and stuck seekers break them, or get through anyway.
+const posKey = (p) => `${p.x},${p.y},${p.z}`;
+const keyPos = (key) => {
+  const [x, y, z] = key.split(",").map(Number);
+  return { x, y, z };
+};
+
+world.afterEvents.playerPlaceBlock.subscribe(({ player, block }) => {
+  if (!siege || isCreative(player)) return;
+  if (flat(block.location, centre(siege.pedestal)) > VILLAGE_RADIUS + 8) return;
+  siege.placed.add(posKey(block.location));
+});
+
+world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => {
+  if (!siege || damageSource.damagingEntity?.typeId !== "minecraft:player") return;
+  try {
+    if (hurtEntity.hasTag(SEEKER_TAG)) siege.seekerHitAt.set(hurtEntity.id, now());
+  } catch {
+    // gone
+  }
+});
+
+// The placed block nearest the seal within reach of the seeker, if any.
+function placedBlockNear(dimension, at, seal) {
+  let best;
+  let bestDistance = Infinity;
+  for (const key of siege.placed) {
+    const pos = keyPos(key);
+    // Its feet and head height only: never the ground under it.
+    if (flat(centre(pos), at) > BREAK_REACH || pos.y < Math.floor(at.y) || pos.y > Math.floor(at.y) + 1) continue;
+    const block = getBlock(dimension, pos);
+    if (!block) continue;
+    if (isOpen(block) || isFluid(block)) {
+      siege.placed.delete(key); // broken or gone already
+      continue;
+    }
+    const d = flat(centre(pos), seal);
+    if (d < bestDistance) {
+      best = pos;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+function breakPlaced(dimension, pos) {
+  siege.placed.delete(posKey(pos));
+  try {
+    dimension.runCommand(`setblock ${pos.x} ${pos.y} ${pos.z} air destroy`); // drops it, with the breaking sound
+  } catch {
+    setBlock(dimension, pos, "minecraft:air");
+  }
+  particle(dimension, "minecraft:villager_angry", centre(pos, 0.5));
+}
+
+// A spot to stand within reach of the seal: ground under it, room for a mob.
+function spotBySeal(dimension) {
+  const s = siege.sealPos;
+  const spots = [];
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      if (!dx && !dz) continue;
+      for (let y = s.y + 1; y >= s.y - 2; y--) {
+        const pos = { x: s.x + dx, y, z: s.z + dz };
+        if (flat(centre(pos), centre(s)) > REACH) continue;
+        if (isGround(getBlock(dimension, { ...pos, y: y - 1 })) && isOpen(getBlock(dimension, pos)) && isOpen(getBlock(dimension, { ...pos, y: y + 1 }))) {
+          spots.push(pos);
+          break;
+        }
+      }
+    }
+  }
+  return spots[Math.floor(Math.random() * spots.length)];
+}
+
+function tickStuckSeekers(dimension) {
+  if (siege.sealState !== "home" && siege.sealState !== "dropped") return;
+  const seal = centre(siege.sealPos);
+  const seen = new Set();
+  for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
+    if (!alive(seeker)) continue;
+    seen.add(seeker.id);
+    const d = flat(seeker.location, seal);
+    const t = siege.seekerTrack.get(seeker.id);
+    if (!t || d <= REACH || d < t.best - 1) {
+      siege.seekerTrack.set(seeker.id, { best: d, since: now(), lastBreak: t?.lastBreak ?? -Infinity });
+      continue;
+    }
+    if (now() - t.since < STALL_TICKS) continue;
+    if (now() - t.lastBreak >= BREAK_GAP_TICKS) {
+      const pos = placedBlockNear(dimension, seeker.location, seal);
+      if (pos) {
+        breakPlaced(dimension, pos);
+        t.lastBreak = now();
+        continue;
+      }
+    }
+    const fought = now() - (siege.seekerHitAt.get(seeker.id) ?? -Infinity) < HIT_GRACE_TICKS;
+    if (now() - t.since < WARP_TICKS || now() - t.lastBreak < WARP_TICKS || fought) continue;
+    const spot = spotBySeal(dimension);
+    if (!spot) continue;
+    particle(dimension, "minecraft:large_explosion", seeker.location);
+    seeker.teleport(centre(spot), { facingLocation: seal });
+    sound(dimension, "mob.endermen.portal", centre(spot));
+    siege.seekerTrack.set(seeker.id, { best: 0, since: now(), lastBreak: -Infinity });
+    tell("§6A Seal-seeker finds a way through to the seal!");
+  }
+  for (const id of siege.seekerTrack.keys()) if (!seen.has(id)) siege.seekerTrack.delete(id);
+  for (const id of siege.seekerHitAt.keys()) if (!seen.has(id)) siege.seekerHitAt.delete(id);
+}
+
+world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
+  if (!siege || !POURS.test(event.itemStack?.typeId ?? "") || isCreative(event.player)) return;
+  const b = event.block.location;
+  const near = (p) => p && Math.abs(b.x - p.x) <= FLUID_RADIUS + 1 && Math.abs(b.z - p.z) <= FLUID_RADIUS + 1 && Math.abs(b.y - p.y) <= FLUID_RADIUS;
+  if (!near(siege.pedestal) && !(siege.sealState !== "carried" && near(siege.sealPos))) return;
+  event.cancel = true;
+  const player = event.player;
+  system.run(() => player.sendMessage("§cNo pouring near the seal during the siege: the seekers must be able to reach it."));
 });
 
 // ── After a reload ──────────────────────────
@@ -1902,6 +2110,31 @@ function closeChest(village) {
   return `§aRemoved the ${config.name} prize chest (${taken} of ${r.players.length} prizes had been taken).`;
 }
 
+// Puts a finished siege's prize chest where the player stands, for when
+// there was no room for it by the pedestal (water, say).
+function placeChest(player, village) {
+  const config = VILLAGES[village];
+  if (!config) return `§cNo siege for "${village}".`;
+  if (!player) return "§cRun this as a player, standing where the chest should go.";
+  const all = records();
+  const r = all[village];
+  if (!r?.players?.length) return `§7The ${config.name} village has no finished siege with defenders.`;
+  if (r.chest) return `§7The ${config.name} prize chest is already at ${posText(r.chest)}.`;
+  const taken = r.taken ?? [];
+  if (r.players.every((name) => taken.includes(name))) return `§7Every ${config.name} defender has taken a prize already.`;
+  const dimension = player.dimension;
+  if (dimension.id !== overworld().id) return "§cStand in the Overworld.";
+  const l = player.location;
+  const spot = { x: Math.floor(l.x), y: Math.floor(l.y), z: Math.floor(l.z) };
+  if (!isOpen(getBlock(dimension, spot)) || !isGround(getBlock(dimension, { ...spot, y: spot.y - 1 })))
+    return "§cStand on dry, solid ground, out of water, with nothing in the block you're standing in.";
+  if (!setBlock(dimension, spot, "minecraft:chest")) return "§cCouldn't place the chest there.";
+  r.chest = spot;
+  r.taken = taken;
+  writeJson(RECORDS_PROPERTY, all);
+  return `§aPlaced the ${config.name} prize chest at ${posText(spot)} (${taken.length} of ${r.players.length} prizes taken).`;
+}
+
 function clear(village) {
   const config = VILLAGES[village];
   if (!config) return `§cNo siege for "${village}".`;
@@ -1950,9 +2183,10 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   }
   if (command === "clear") return reply(clear(arg));
   if (command === "closechest") return reply(closeChest(arg));
+  if (command === "placechest") return reply(placeChest(source, arg));
   if (command === "wave") {
     if (!siege) return reply("§7No siege is running.");
     return reply(jumpToWave(Number(arg)));
   }
-  reply("§7Usage: /scriptevent season:siege start <village> | status | wave <n> | end | cancel | closechest <village> | clear <village>");
+  reply("§7Usage: /scriptevent season:siege start <village> | status | wave <n> | end | cancel | closechest <village> | placechest <village> | clear <village>");
 });
