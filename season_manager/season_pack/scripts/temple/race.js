@@ -3,8 +3,10 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown, RESULTS_SECONDS } from "./rooms.js";
 import { announceEntries } from "./entries.js";
+import { isStored } from "./gear.js";
+import { isOperator } from "../dungeon/nether_rules.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: THE IRIS RUN (Speed, the orange gate)
@@ -70,7 +72,7 @@ import { announceEntries } from "./entries.js";
 //  The round ends at the finish or after the slowest mark.
 //
 //  Lap, place and time are on the action bar. Results show in a title and
-//  chat for 30 s (counted down on the action bar), then everyone in the room
+//  chat for 15 s (rooms.js RESULTS_SECONDS; counted down on the action bar), then everyone in the room
 //  past the bars goes back to the hall and the room resets: boats and boat
 //  items cleared, the bars shut. A player who logs out during the round is
 //  out and earns nothing.
@@ -91,7 +93,6 @@ const HALL_GATE = HOOKS.hall.gates.race;
 const TICKS = 1; // every tick: boats are fast
 const COUNTDOWN_SECONDS = 3;
 const WALK_IN_SECONDS = 30;
-const RESULTS_SECONDS = R.results_seconds ?? 30;
 const GATE_MESSAGE_TICKS = 60;
 const TEST_MODE = "season:race_test";
 const AIR = "minecraft:air";
@@ -310,8 +311,10 @@ function clearBoats(keepRidden = false) {
   }
 }
 
-// Boat items picked up in the room don't leave it.
+// Boat items picked up in the room don't leave it. Only while the player's
+// own gear is in the vault (gear.js), so none of theirs goes (user, 2027-01-01).
 function stripBoatItems(player) {
+  if (!isStored(player) && !isOperator(player)) return;
   const container = player.getComponent("minecraft:inventory")?.container;
   if (!container) return;
   for (let slot = 0; slot < container.size; slot++) {

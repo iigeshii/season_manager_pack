@@ -36,6 +36,12 @@ export const fragmentText = (n) => `${n} fragment${n === 1 ? "" : "s"}`;
 
 // A contest's payout by place (user, 2026-12-23): 1st 3 fragments, 2nd 2,
 // everyone else 1, however many play. (N down to 1 before.)
+// How long every room shows its results before sending everyone back to the
+// hall (user, 2027-01-01: 15 s, was 30). Set here rather than from the hooks'
+// results_seconds (still 30 there), which hooks.js copies in from the
+// fabricator each build.
+export const RESULTS_SECONDS = 15;
+
 export const placeFragments = (place) => Math.max(1, 4 - place);
 
 // The results' countdown (user, 2026-12-23): everyone the room will send

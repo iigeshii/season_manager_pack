@@ -4,7 +4,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, makeClocks, showReturnCountdown, RESULTS_SECONDS } from "./rooms.js";
 import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
@@ -52,7 +52,7 @@ import { announceEntries } from "./entries.js";
 //  reaching SOLO_MARKS[0] points, 2 for the second mark, 3 for the third
 //  (the most); the action bar shows the next mark. The marks are a first
 //  guess, to be set from test-mode runs (each solo score is logged). Standings on the signs, in a title and in chat for
-//  30 s, then everyone goes back to the hall and the room resets. A player
+//  15 s (rooms.js RESULTS_SECONDS), then everyone goes back to the hall and the room resets. A player
 //  who logs out or dies during the round is out and earns nothing.
 //
 //  Loaner items. The bows and arrows carry a lore line (LOANER_LORE);
@@ -669,7 +669,7 @@ function endRound() {
     endSolo(results[0]);
     writeSigns(results, "Final");
     phase = "results";
-    phaseEnds = now() + G.results_seconds * 20;
+    phaseEnds = now() + RESULTS_SECONDS * 20;
     lastSecondShown = -1;
     return;
   }
@@ -687,7 +687,7 @@ function endRound() {
   const lines = results.map((s) => `§e${ORDINAL(s.place)}§f ${s.name}: ${points(s.score)}, ${fragmentText(placeFragments(s.place))}`);
   tell(`§6The Gallery, final standings:\n${lines.join("\n")}`);
   phase = "results";
-  phaseEnds = now() + G.results_seconds * 20;
+  phaseEnds = now() + RESULTS_SECONDS * 20;
   lastSecondShown = -1;
 }
 

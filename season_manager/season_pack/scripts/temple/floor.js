@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, makeClocks, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, makeClocks, showReturnCountdown, RESULTS_SECONDS } from "./rooms.js";
 import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
@@ -43,7 +43,7 @@ import { announceEntries } from "./entries.js";
 //    share the better place. 1st earns 3 fragments, 2nd 2, everyone else 1
 //    (placeFragments).
 //  A contest that is down to one player before the floor starts fading is
-//  played as a solo round. Results in a title and chat for 30 s, then
+//  played as a solo round. Results in a title and chat for 15 s (rooms.js RESULTS_SECONDS), then
 //  everyone in the room past the bars goes back to the hall and the room
 //  resets (tiles, bridge, bars, clocks at 00). A player who logs out or
 //  dies during the round is out and earns nothing.
@@ -489,7 +489,7 @@ function endRound() {
     tell(`§6The Fading Floor, final standings:\n${lines.join("\n")}`);
   }
   phase = "results";
-  phaseEnds = tick + F.results_seconds * 20;
+  phaseEnds = tick + RESULTS_SECONDS * 20;
   lastSecondShown = -1;
 }
 

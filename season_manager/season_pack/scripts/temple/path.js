@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown, RESULTS_SECONDS } from "./rooms.js";
 import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
@@ -73,7 +73,7 @@ import { announceEntries } from "./entries.js";
 //
 //  Time is on the action bar (the room has no clocks). At the end every
 //  safe tile lights up, so everyone sees all the ways through (user).
-//  Results show in a title and chat for 30 s, then everyone past the bars goes back to the
+//  Results show in a title and chat for 15 s (rooms.js RESULTS_SECONDS), then everyone past the bars goes back to the
 //  hall and the room resets: every tile back to clear glass (holes
 //  filled, lit tiles back), the bars shut. A player who logs out or dies
 //  during the round is out and earns nothing.
@@ -95,7 +95,6 @@ const HALL_GATE = HOOKS.hall.gates.path;
 const TICKS = 1; // every tick: a sprinting player crosses a tile in about 4
 const COUNTDOWN_SECONDS = 3;
 const WALK_IN_SECONDS = 30;
-const RESULTS_SECONDS = R.results_seconds ?? 30; // a hook from build 37
 const GATE_MESSAGE_TICKS = 60;
 const TEST_MODE = "season:path_test";
 const AIR = "minecraft:air";

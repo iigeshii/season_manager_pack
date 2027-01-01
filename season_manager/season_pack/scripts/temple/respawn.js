@@ -27,6 +27,12 @@ const RESPAWN_HERE = "season:temple_respawn";
 const PLAZA = { x: 600.5, y: 29, z: 521.5 };
 const FACING = { x: 572.5, y: 30, z: 521.5 }; // the hall's front door
 
+// True from a temple death until the player has been placed (plaza or
+// room). gear.js gives nothing back meanwhile: for that moment the player
+// is at the world spawn, outside the building, but not really out
+// (user, 2027-01-01: gear handed back there was then overwritten).
+export const awaitingRespawn = (player) => player.getDynamicProperty(RESPAWN_HERE) === true;
+
 const handlers = [];
 export function onTempleRespawn(handler) {
   handlers.push(handler);
@@ -52,9 +58,14 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
 // screen respawns when they log back in.
 world.afterEvents.playerSpawn.subscribe(({ player }) => {
   if (player.getDynamicProperty(RESPAWN_HERE) !== true) return;
-  player.setDynamicProperty(RESPAWN_HERE, undefined);
   system.run(() => {
-    if (!player.isValid() || placedByRoom(player)) return;
-    player.teleport(PLAZA, { dimension: world.getDimension(TEMPLE_DIMENSION), facingLocation: FACING });
+    if (!player.isValid()) return;
+    // Cleared only once they're placed, so gear.js holds their gear till then.
+    try {
+      if (!placedByRoom(player)) player.teleport(PLAZA, { dimension: world.getDimension(TEMPLE_DIMENSION), facingLocation: FACING });
+    } catch (e) {
+      console.warn(`[Temple] couldn't move ${player.name} to the plaza: ${e}`);
+    }
+    player.setDynamicProperty(RESPAWN_HERE, undefined);
   });
 });

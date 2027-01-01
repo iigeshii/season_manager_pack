@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown, RESULTS_SECONDS } from "./rooms.js";
 import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
@@ -58,7 +58,7 @@ import { announceEntries } from "./entries.js";
 //  summit 3.
 //
 //  Time and section are on the action bar. Results show in a title and chat
-//  for 30 s (counted down on the action bar), then everyone in the shaft
+//  for 15 s (rooms.js RESULTS_SECONDS; counted down on the action bar), then everyone in the shaft
 //  goes back to the hall and the room resets: every pad back as built, the
 //  bars shut. A player who logs out
 //  during the round is out and earns nothing.
@@ -79,7 +79,6 @@ const HALL_GATE = HOOKS.hall.gates.climb;
 const TICKS = 1; // every tick: a fall is caught within 3 blocks
 const COUNTDOWN_SECONDS = 3;
 const WALK_IN_SECONDS = 30;
-const RESULTS_SECONDS = R.results_seconds ?? 30;
 const GATE_MESSAGE_TICKS = 60;
 const TEST_MODE = "season:climb_test";
 const AIR = "minecraft:air";

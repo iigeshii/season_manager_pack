@@ -3,11 +3,12 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBox, frameBlock, frameStand, inWorldBox } from "./zone.js";
-import { FRAGMENT, overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { FRAGMENT, overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown, RESULTS_SECONDS } from "./rooms.js";
 import { announceEntries } from "./entries.js";
 import { spawnTempleMob, adoptTempleMobs } from "./mobs.js";
 import { onTempleRespawn } from "./respawn.js";
-import { holdGearWhile, noFeedingWhile } from "./gear.js";
+import { holdGearWhile, noFeedingWhile, isStored } from "./gear.js";
+import { isOperator } from "../dungeon/nether_rules.js";
 import { discardGravesFor } from "./graves.js";
 
 // ─────────────────────────────────────────────
@@ -87,7 +88,7 @@ import { discardGravesFor } from "./graves.js";
 //  End. When wave 8 is cleared.
 //  Contest: places by points (ties share), 1st 3 fragments, 2nd 2, everyone
 //  else 1 (placeFragments). Solo: SOLO_MARKS points for 1 / 2 / 3 fragments.
-//  Results for 30 s, then everyone in the room goes to the hall (their
+//  Results for 15 s (rooms.js RESULTS_SECONDS), then everyone in the room goes to the hall (their
 //  loaner gear is taken there) and the room resets: mobs, items and the
 //  armory re-rolled, every bar shut. Logging out
 //  mid-round: out, nothing (loaners are taken on the next login).
@@ -111,7 +112,6 @@ const WALK_IN_SECONDS = 30;
 const COUNTDOWN_SECONDS = 3;
 const WAVES = 8;
 const BREAK_SECONDS = 15; // between waves (user: "give some time between")
-const RESULTS_SECONDS = 30;
 const MAX_ALIVE = 30;
 const SPAWN_GAP_TICKS = 6; // one mob every 6 ticks while a wave is coming in
 const DEATH_COST = 5;
@@ -611,7 +611,12 @@ const setMobBars = (open) => setBars(mobGates.flatMap((g) => g.bars), open);
 
 const healthOf = (player) => player.getComponent("minecraft:health");
 const isAlive = (player) => (healthOf(player)?.currentValue ?? 0) > 0;
-const respawning = (entry) => entry.diedAt !== undefined && now() - entry.diedAt < 200;
+// From death until onTempleRespawn has put them back in the arena, however
+// long they sit on the death screen. (It was capped at 10 s: a player who
+// waited longer came back at the world spawn with nothing holding their
+// stored gear, gear.js handed it back there, and restoreGear then wrote the
+// arena copy over it, so the gear was lost. User, 2027-01-01.)
+const respawning = (entry) => entry?.diedAt !== undefined;
 
 // ── Loot ────────────────────────────────────
 // Anything picked up in the fight is taken back at the end (user): at the
@@ -656,6 +661,12 @@ function takeLoot(player) {
   const saved = player.getDynamicProperty(BEFORE);
   if (saved === undefined || !isAlive(player)) return;
   player.setDynamicProperty(BEFORE, undefined);
+  // Only while their own gear is in the vault (gear.js), so nothing taken
+  // here can be theirs (user, 2027-01-01). Operators keep theirs on them.
+  if (!isStored(player)) {
+    if (!isOperator(player)) console.warn(`[Proving Ground] ${player.name}'s gear wasn't in the vault; loot not taken, to be safe.`);
+    return;
+  }
   let left;
   try {
     left = JSON.parse(saved);
@@ -970,9 +981,10 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   if (phase === "idle") return;
   if (isPlayer(deadEntity)) {
     const entry = players.get(deadEntity.id);
-    if (!entry || phase === "results") return;
-    entry.diedAt = now();
+    if (!entry) return;
+    entry.diedAt = now(); // in the results too: they're put back here all the same
     entry.health = undefined;
+    if (phase === "results") return;
     entry.deaths++;
     if (isPlayer(damageSource.damagingEntity)) {
       tell(`§7${entry.name} fell to another player's hit: no points lost.`);
@@ -1016,17 +1028,42 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
 });
 
 const inRound = (player) => phase !== "idle" && players.has(player.id);
-discardGravesFor((player) => inRound(player) && inWorldBox(player.location, area));
+// A grave is only thrown away when the gear in it is the arena's copy: the
+// player's own gear is in the vault (or they're an operator, whose copy is
+// their own gear).
+discardGravesFor((player) => inRound(player) && (isStored(player) || isOperator(player)) && inWorldBox(player.location, area));
 holdGearWhile((player) => inRound(player) && (respawning(players.get(player.id)) || !isAlive(player)));
+// Nor until the loot check is done (takeLoot), so it only ever sees what
+// they carried here: a player dead when the round closed respawns on the
+// plaza, and their own gear came back before the check counted it as loot.
+holdGearWhile((player) => player.getDynamicProperty(BEFORE) !== undefined);
 noFeedingWhile((player) => inRound(player) && inRoom(player));
 
 // Back in the middle of the arena, with the gear they had a second ago.
+// Into empty slots only: nothing the player holds is ever written over
+// (user, 2027-01-01). A slot already holding the same kind of item is left
+// as it is (keepInventory: it's the same item); one holding something else
+// keeps it, and the copy goes in any free slot.
 function restoreGear(player, gear) {
   if (!gear) return;
   const inventory = player.getComponent("minecraft:inventory")?.container;
   const equipment = player.getComponent("minecraft:equippable");
-  if (inventory) for (let i = 0; i < inventory.size; i++) inventory.setItem(i, gear.items[i]);
-  if (equipment) EQUIPMENT.forEach((slot, k) => equipment.setEquipment(slot, gear.worn[k]));
+  const elsewhere = [];
+  if (inventory) for (let i = 0; i < inventory.size; i++) {
+    const want = gear.items[i];
+    if (!want) continue;
+    const have = inventory.getItem(i);
+    if (!have) inventory.setItem(i, want);
+    else if (have.typeId !== want.typeId) elsewhere.push(want);
+  }
+  if (equipment) EQUIPMENT.forEach((slot, k) => {
+    const want = gear.worn[k];
+    if (!want) return;
+    const have = equipment.getEquipment(slot);
+    if (!have) equipment.setEquipment(slot, want);
+    else if (have.typeId !== want.typeId) elsewhere.push(want);
+  });
+  for (const item of elsewhere) inventory?.addItem(item);
 }
 
 function copyGear(player, entry) {
@@ -1188,7 +1225,10 @@ runTicking(() => {
     if (!player.isValid()) continue;
     try {
       if (player.dimension.id !== TEMPLE_DIMENSION) {
-        if (!players.has(player.id) && now() % STRIP_TICKS < TICKS) stripLoaners(player);
+        if (!players.has(player.id) && now() % STRIP_TICKS < TICKS) {
+          stripLoaners(player);
+          takeLoot(player); // so the loot check never waits on them (gear.js holds their gear till it's done)
+        }
         continue;
       }
       gates(player);

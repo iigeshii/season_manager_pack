@@ -3,6 +3,7 @@ import { runTicking } from "../ticking.js";
 import { isOperator, enforceGameMode } from "../dungeon/nether_rules.js";
 import { isOnTempleGrounds, isInsideTemple, TEMPLE_DIMENSION, TEMPLE_MIN, TEMPLE_MAX } from "./zone.js";
 import { entriesText } from "./entries.js";
+import { awaitingRespawn } from "./respawn.js";
 
 // ─────────────────────────────────────────────
 //  TEMPLE OF THE OVERSEER: GEAR CHECK
@@ -46,6 +47,27 @@ import { entriesText } from "./entries.js";
 //  The village seals (newhaven:seal_*) are never taken: players carry them
 //  in to set them on the seal portal's pedestals (seals.js).
 //
+//  Never lost (user, 2027-01-01: "a 100% failsafe way to not lose anyone's
+//  gear", after a Proving Ground death at the end of a round cost a player
+//  their diamond gear). Three layers:
+//   1. Nothing goes back to a player who is dead or hasn't been placed
+//      after a temple death yet (respawn.js awaitingRespawn): for that
+//      moment they stand at the world spawn, outside the building, and a
+//      room is about to put its own kit on them.
+//   2. Rooms only take or overwrite a player's items while isStored(player)
+//      says their own gear is in the vault (arena.js, race.js), so anything
+//      a room removes is the room's own.
+//   3. Every store also copies what was stored into a backup (the same
+//      entity type, tagged as a backup, parked with the vaults). An empty
+//      store makes none, and a new backup only replaces an older one that
+//      it holds everything of (same items, names, lore, enchantments, as
+//      many or more; durability aside), so going in and out over and over
+//      (user: "a person in a panic") can't push a good copy out: the same
+//      gear again just replaces itself. At most BACKUPS_MAX per player,
+//      the oldest going past that. Backups are never
+//      given automatically: an operator looks and restores one by hand
+//      (/scriptevent season:temple_gear), which removes it.
+//
 //  Rooms can change this for their players: holdGearWhile(rule) leaves a
 //  player's stored gear and XP where they are while the rule holds (the
 //  Proving Ground, for the moment a dead player is at the world spawn
@@ -75,7 +97,10 @@ const EQUIPMENT = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, 
 
 const overworld = () => world.getDimension(TEMPLE_DIMENSION);
 const vaultTag = (player) => `season:vault_${player.id}`;
-const isStored = (player) => player.getDynamicProperty(STORED) === true;
+// True while the player's own gear is in the vault (rooms check this before
+// taking or overwriting anything: see the header).
+export const isStored = (player) => player.getDynamicProperty(STORED) === true;
+const isAlive = (player) => (player.getComponent("minecraft:health")?.currentValue ?? 0) > 0;
 
 // ── Ticking area ────────────────────────────
 
@@ -170,7 +195,75 @@ function store(player) {
   });
 
   player.setDynamicProperty(STORED, true);
+  try {
+    backUp(player, vault);
+  } catch (e) {
+    console.warn(`[Temple] couldn't back up ${player.name}'s gear: ${e}`);
+  }
   return true;
+}
+
+// ── Backups ─────────────────────────────────
+
+const BACKUP_TAG = "season:gear_backup";
+const BACKUP_AT = "season:backup_at"; // Date.now() when it was taken
+const BACKUPS_MAX = 10; // per player: only reached by that many different sets of gear
+const backupTag = (id) => `season:backup_${id}`;
+
+const backupTime = (backup) => backup.getDynamicProperty(BACKUP_AT) ?? 0;
+function allBackups() {
+  return overworld().getEntities({ type: VAULT_TYPE, tags: [BACKUP_TAG] }).sort((a, b) => backupTime(b) - backupTime(a));
+}
+const backupsOf = (id) => allBackups().filter((b) => b.hasTag(backupTag(id)));
+
+// What makes two items the same for a backup (durability aside).
+function itemKey(item) {
+  let enchantments = "";
+  try {
+    enchantments = (item.getComponent("minecraft:enchantable")?.getEnchantments() ?? [])
+      .map((e) => `${e.type.id}${e.level}`)
+      .sort()
+      .join(",");
+  } catch {
+    // not enchantable
+  }
+  return [item.typeId, item.nameTag ?? "", item.getLore().join("|"), enchantments].join("#");
+}
+
+function contents(container) {
+  const counts = new Map();
+  for (let i = 0; i < container.size; i++) {
+    const item = container.getItem(i);
+    if (item) counts.set(itemKey(item), (counts.get(itemKey(item)) ?? 0) + item.amount);
+  }
+  return counts;
+}
+
+// Does `newer` hold everything `older` does?
+const covers = (newer, older) => [...older].every(([key, n]) => (newer.get(key) ?? 0) >= n);
+
+// A copy of the vault as it is now, the newest of the player's backups.
+// Older backups it covers go; the rest stay (see the header).
+function backUp(player, vault) {
+  if (itemCount(vault) === 0) return;
+  const older = backupsOf(player.id);
+  const backup = overworld().spawnEntity(VAULT_TYPE, VAULT_LOCATION);
+  backup.addTag(BACKUP_TAG);
+  backup.addTag(backupTag(player.id));
+  backup.setDynamicProperty(VAULT_OWNER, player.name);
+  backup.setDynamicProperty(BACKUP_AT, Date.now());
+  const copy = containerOf(backup);
+  for (let i = 0; i < vault.size; i++) {
+    const item = vault.getItem(i);
+    if (item) copy.setItem(i, item);
+  }
+  const fresh = contents(copy);
+  const kept = older.filter((old) => {
+    if (!covers(fresh, contents(containerOf(old)))) return true;
+    old.remove();
+    return false;
+  });
+  for (const old of kept.slice(BACKUPS_MAX - 1)) old.remove(); // newest first
 }
 
 function giveBack(player) {
@@ -253,7 +346,8 @@ runTicking(() => {
   for (const player of world.getAllPlayers()) {
     if (!player.isValid()) continue;
     try {
-      if (anyRule(holdRules, player)) continue;
+      // Dead, or not yet placed after a temple death: nothing moves (see the header).
+      if (!isAlive(player) || awaitingRespawn(player) || anyRule(holdRules, player)) continue;
       const inside = isInsideTemple(player);
       // One message each way (user, 2026-12-23), whichever of gear and XP moved this sweep.
       let held = false;
@@ -301,4 +395,100 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
   lines.push(xp === undefined ? "§7No experience stored." : `§7Experience stored for you: ${xp} XP.`);
   lines.push(`§7You have ${entriesText(player)}.`);
   player.sendMessage(lines.join("\n"));
+});
+
+// ── Backup commands (operators) ─────────────
+//   /scriptevent season:temple_gear                  who has backups
+//   /scriptevent season:temple_gear show <name>      a player's backups, newest first, with their items
+//   /scriptevent season:temple_gear restore <name> <n>  gives backup n (from show) to that player, and removes it
+
+const when = (backup) => {
+  const t = backupTime(backup);
+  return t ? new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "unknown time";
+};
+const shortId = (typeId) => typeId.replace(/^minecraft:/, "");
+function itemsText(backup) {
+  const container = containerOf(backup);
+  const parts = [];
+  for (let i = 0; i < container.size; i++) {
+    const item = container.getItem(i);
+    if (!item) continue;
+    const name = item.nameTag ? `"${item.nameTag}" ` : "";
+    parts.push(`${name}${shortId(item.typeId)}${item.amount > 1 ? ` x${item.amount}` : ""}`);
+  }
+  return parts.join(", ") || "empty";
+}
+
+// Backups are found by the owner's name as saved on them (they may be offline).
+const backupsNamed = (name) => allBackups().filter((b) => String(b.getDynamicProperty(VAULT_OWNER) ?? "").toLowerCase() === name.toLowerCase());
+
+function restoreBackup(backup, player) {
+  const container = containerOf(backup);
+  const inventory = containerOf(player);
+  const equipment = equipmentOf(player);
+  let given = 0;
+  let dropped = 0;
+  for (let i = 0; i < container.size; i++) {
+    const item = container.getItem(i);
+    if (!item) continue;
+    const slot = i >= INVENTORY_SLOTS ? EQUIPMENT[i - INVENTORY_SLOTS] : undefined;
+    if (slot && !equipment.getEquipment(slot)) equipment.setEquipment(slot, item);
+    else {
+      const left = inventory.addItem(item);
+      if (left) {
+        player.dimension.spawnItem(left, player.location);
+        dropped++;
+      }
+    }
+    container.setItem(i, undefined);
+    given++;
+  }
+  backup.remove();
+  return { given, dropped };
+}
+
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id !== "season:temple_gear") return;
+  const source = event.sourceEntity;
+  const reply = (text) => (source?.typeId === "minecraft:player" ? source.sendMessage(text) : console.warn(text.replace(/§./g, "")));
+  if (!vaultLoaded()) return reply("§cThe gear vault's chunk isn't loaded (ticking area missing?).");
+  const [word = "", ...rest] = event.message.trim().split(/\s+/).filter(Boolean);
+  const command = word.toLowerCase();
+
+  if (!command) {
+    const byName = new Map();
+    for (const b of allBackups()) {
+      const name = String(b.getDynamicProperty(VAULT_OWNER) ?? "?");
+      if (!byName.has(name)) byName.set(name, []);
+      byName.get(name).push(b);
+    }
+    const lines = [...byName].map(([name, list]) => `§f${name}§7: ${list.length} backup${list.length === 1 ? "" : "s"}, newest ${when(list[0])}`);
+    return reply(`§6Temple gear backups (one each time the temple takes gear; the same gear again replaces its own; up to ${BACKUPS_MAX} per player):\n${lines.join("\n") || "§7none"}`);
+  }
+
+  if (command === "show" && rest.length) {
+    const name = rest.join(" ");
+    const list = backupsNamed(name);
+    if (!list.length) return reply(`§7No gear backups for ${name}.`);
+    const lines = list.map((b, k) => `§e${k + 1}§7 (${when(b)}, ${itemCount(containerOf(b))} stacks): §f${itemsText(b)}`);
+    return reply(`§6${name}'s gear backups, newest first:\n${lines.join("\n")}\n§7Restore one: /scriptevent season:temple_gear restore ${name} <n>`);
+  }
+
+  if (command === "restore" && rest.length >= 2 && /^\d+$/.test(rest[rest.length - 1])) {
+    const n = Number(rest[rest.length - 1]);
+    const name = rest.slice(0, -1).join(" ");
+    const list = backupsNamed(name);
+    const backup = list[n - 1];
+    if (!backup) return reply(`§c${name} has no backup ${n} (${list.length} kept). See /scriptevent season:temple_gear show ${name}.`);
+    const player = world.getAllPlayers().find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (!player) return reply(`§c${name} isn't online.`);
+    if (isInsideTemple(player)) return reply(`§c${name} is inside the temple: restore it once they're out.`);
+    if (!isAlive(player)) return reply(`§c${name} is dead: restore it once they've respawned.`);
+    const { given, dropped } = restoreBackup(backup, player);
+    player.sendMessage("§5The Overseer returns gear it kept a copy of.");
+    console.warn(`[Temple] restored backup ${n} (${given} stacks) to ${player.name}.`);
+    return reply(`§aGave ${player.name} backup ${n}: ${given} stack${given === 1 ? "" : "s"}${dropped ? `, ${dropped} dropped at their feet (inventory full)` : ""}. That backup is removed.`);
+  }
+
+  reply("§7Usage: /scriptevent season:temple_gear | show <name> | restore <name> <n>");
 });

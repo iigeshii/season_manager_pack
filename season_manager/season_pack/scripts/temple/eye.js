@@ -3,7 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { runTicking } from "../ticking.js";
 import { HOOKS } from "./hooks.js";
 import { TEMPLE_DIMENSION, frameBlock, frameStand, frameBox, frameDirection, inWorldBox } from "./zone.js";
-import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown } from "./rooms.js";
+import { overworld, now, playerById, send, ORDINAL, fragmentText, giveFragments, paidText, placeFragments, showReturnCountdown, RESULTS_SECONDS } from "./rooms.js";
 import { announceEntries } from "./entries.js";
 
 // ─────────────────────────────────────────────
@@ -58,7 +58,7 @@ import { announceEntries } from "./entries.js";
 //  A contest that is down to one player before the count ends is played
 //  solo.
 //
-//  Results show in a title and chat for 30 s, then everyone past the bars
+//  Results show in a title and chat for 15 s (rooms.js RESULTS_SECONDS), then everyone past the bars
 //  goes back to the hall and the room resets (eye shut, strips dark, bars
 //  shut). A player who logs out or dies during the round
 //  is out and earns nothing.
@@ -554,7 +554,7 @@ function endRound(why) {
     tell(`§6The Watching Eye: ${head}. Final standings:\n${lines.join("\n")}`);
   }
   phase = "results";
-  phaseEnds = tick + E.results_seconds * 20;
+  phaseEnds = tick + RESULTS_SECONDS * 20;
   lastSecondShown = -1;
 }
 
