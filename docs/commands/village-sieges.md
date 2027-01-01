@@ -62,6 +62,8 @@ Every command is a function, so it tab-completes. Functions can't take arguments
      the village's own buildings are never broken;
    - a seeker stuck with nothing to break (a trench you dug) moved next
      to the seal after 3 seconds, unless you keep hitting it;
+   - a thief fenced in with the seal breaking out (placed blocks), or
+     scrambling a few blocks past the fence, after 3 seconds;
    - breaking the seal or pedestal, and placing blocks next to the seal,
      both refused;
    - at the end, an Overseer's Favor for you and a prize chest by the

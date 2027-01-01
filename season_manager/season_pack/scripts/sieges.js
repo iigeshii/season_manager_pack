@@ -45,7 +45,10 @@ import { commandPlayer } from "./command_source.js";
 //    are never touched. A seeker stuck for WARP_TICKS with nothing it may
 //    break (a dug trench, walls built before the siege, terrain) finds a
 //    way through: it's moved next to the seal. Not while a player is
-//    fighting it (hit in the last HIT_GRACE_TICKS).
+//    fighting it (hit in the last HIT_GRACE_TICKS). The thief does the
+//    same on its way out, toward its exit: it breaks placed blocks in
+//    its way, or scrambles 3-8 blocks on past what holds it (not all the
+//    way out, so it can still be run down).
 //  - When the last wave is beaten, a seal that didn't escape goes back on
 //    its pedestal: saved.
 //
@@ -1884,7 +1887,7 @@ world.afterEvents.playerPlaceBlock.subscribe(({ player, block }) => {
 world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => {
   if (!siege || damageSource.damagingEntity?.typeId !== "minecraft:player") return;
   try {
-    if (hurtEntity.hasTag(SEEKER_TAG)) siege.seekerHitAt.set(hurtEntity.id, now());
+    if (hurtEntity.hasTag(SEEKER_TAG) || hurtEntity.id === siege.carrierId) siege.seekerHitAt.set(hurtEntity.id, now());
   } catch {
     // gone
   }
@@ -1943,37 +1946,84 @@ function spotBySeal(dimension) {
   return spots[Math.floor(Math.random() * spots.length)];
 }
 
+// A spot to stand a few blocks on from `from` toward `to`: past whatever
+// is in the way, but not far, so a thief can still be run down.
+function spotToward(dimension, from, to) {
+  const d = flat(from, to);
+  if (d < 1) return undefined;
+  const dx = (to.x - from.x) / d;
+  const dz = (to.z - from.z) / d;
+  for (let step = 3; step <= Math.min(8, d); step++) {
+    const x = Math.floor(from.x + dx * step);
+    const z = Math.floor(from.z + dz * step);
+    const y0 = Math.floor(from.y);
+    for (let y = y0 + 3; y >= y0 - 3; y--) {
+      const pos = { x, y, z };
+      if (siege.placed.has(posKey(pos))) continue;
+      if (isGround(getBlock(dimension, { x, y: y - 1, z })) && isOpen(getBlock(dimension, pos)) && isOpen(getBlock(dimension, { x, y: y + 1, z }))) return pos;
+    }
+  }
+  return undefined;
+}
+
+// One mob trying to get to `target` (a seeker to the seal, the thief to its
+// exit). Stuck for STALL_TICKS: it breaks a block placed during the siege
+// in its way; with nothing to break for WARP_TICKS, and nobody fighting
+// it, `getThrough` moves it on. Returns nothing; keeps its own record.
+function tickRunner(dimension, mob, target, arrived, getThrough) {
+  const d = flat(mob.location, target);
+  const t = siege.seekerTrack.get(mob.id);
+  if (!t || d <= arrived || d < t.best - 1) {
+    siege.seekerTrack.set(mob.id, { best: d, since: now(), lastBreak: t?.lastBreak ?? -Infinity });
+    return;
+  }
+  if (now() - t.since < STALL_TICKS) return;
+  if (now() - t.lastBreak >= BREAK_GAP_TICKS) {
+    const pos = placedBlockNear(dimension, mob.location, target);
+    if (pos) {
+      breakPlaced(dimension, pos);
+      t.lastBreak = now();
+      return;
+    }
+  }
+  const fought = now() - (siege.seekerHitAt.get(mob.id) ?? -Infinity) < HIT_GRACE_TICKS;
+  if (now() - t.since < WARP_TICKS || now() - t.lastBreak < WARP_TICKS || fought) return;
+  if (getThrough()) siege.seekerTrack.delete(mob.id); // a fresh record from where it lands
+}
+
 function tickStuckSeekers(dimension) {
-  if (siege.sealState !== "home" && siege.sealState !== "dropped") return;
-  const seal = centre(siege.sealPos);
   const seen = new Set();
-  for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
-    if (!alive(seeker)) continue;
-    seen.add(seeker.id);
-    const d = flat(seeker.location, seal);
-    const t = siege.seekerTrack.get(seeker.id);
-    if (!t || d <= REACH || d < t.best - 1) {
-      siege.seekerTrack.set(seeker.id, { best: d, since: now(), lastBreak: t?.lastBreak ?? -Infinity });
-      continue;
+  if (siege.sealState === "home" || siege.sealState === "dropped") {
+    const seal = centre(siege.sealPos);
+    for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
+      if (!alive(seeker)) continue;
+      seen.add(seeker.id);
+      tickRunner(dimension, seeker, seal, REACH, () => {
+        const spot = spotBySeal(dimension);
+        if (!spot) return false;
+        particle(dimension, "minecraft:large_explosion", seeker.location);
+        seeker.teleport(centre(spot), { facingLocation: seal });
+        sound(dimension, "mob.endermen.portal", centre(spot));
+        tell("§6A Seal-seeker finds a way through to the seal!");
+        return true;
+      });
     }
-    if (now() - t.since < STALL_TICKS) continue;
-    if (now() - t.lastBreak >= BREAK_GAP_TICKS) {
-      const pos = placedBlockNear(dimension, seeker.location, seal);
-      if (pos) {
-        breakPlaced(dimension, pos);
-        t.lastBreak = now();
-        continue;
-      }
+  } else if (siege.sealState === "carried") {
+    // The thief, on its way out (user, 2027-01-01: fenced in with the seal, it couldn't get out).
+    const thief = entityById(siege.carrierId);
+    const exit = entityById(siege.exitId);
+    if (alive(thief) && exit?.isValid()) {
+      seen.add(thief.id);
+      tickRunner(dimension, thief, exit.location, 2, () => {
+        const spot = spotToward(dimension, thief.location, exit.location);
+        if (!spot) return false;
+        particle(dimension, "minecraft:large_explosion", thief.location);
+        thief.teleport(centre(spot), { facingLocation: exit.location });
+        sound(dimension, "mob.endermen.portal", centre(spot));
+        tell("§cThe seal thief scrambles past! After it!");
+        return true;
+      });
     }
-    const fought = now() - (siege.seekerHitAt.get(seeker.id) ?? -Infinity) < HIT_GRACE_TICKS;
-    if (now() - t.since < WARP_TICKS || now() - t.lastBreak < WARP_TICKS || fought) continue;
-    const spot = spotBySeal(dimension);
-    if (!spot) continue;
-    particle(dimension, "minecraft:large_explosion", seeker.location);
-    seeker.teleport(centre(spot), { facingLocation: seal });
-    sound(dimension, "mob.endermen.portal", centre(spot));
-    siege.seekerTrack.set(seeker.id, { best: 0, since: now(), lastBreak: -Infinity });
-    tell("§6A Seal-seeker finds a way through to the seal!");
   }
   for (const id of siege.seekerTrack.keys()) if (!seen.has(id)) siege.seekerTrack.delete(id);
   for (const id of siege.seekerHitAt.keys()) if (!seen.has(id)) siege.seekerHitAt.delete(id);

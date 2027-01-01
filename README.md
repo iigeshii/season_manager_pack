@@ -3176,6 +3176,12 @@ up; `status` shows where it is, and `end` finishes the siege.
   siege, terrain) is moved next to the seal, and chat says "A
   Seal-seeker finds a way through to the seal!". Not while a player is
   fighting it: a hit in the last 5 seconds holds it back.
+- **The thief gets out the same way.** On its way to the village edge
+  with the seal, a thief that gets no closer for 3 seconds breaks
+  blocks placed during the siege in its way. With nothing it may break,
+  it scrambles 3–8 blocks on toward the edge, past what held it (not all
+  the way out, so it can still be run down), and chat says "The seal
+  thief scrambles past! After it!". Not while a player is hitting it.
 - **A saved seal can be collected afterwards**, for the temple: once the
   siege is over, anyone can mine it off its pedestal and it drops as an
   item. Chat tells everyone who collected it, and the village's record
