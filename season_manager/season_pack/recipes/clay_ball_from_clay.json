@@ -1,0 +1,23 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "season:clay_ball_from_clay"
+    },
+    "tags": [ "crafting_table" ],
+    "ingredients": [
+      {
+        "item": "minecraft:clay"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "minecraft:clay"
+      }
+    ],
+    "result": {
+      "item": "minecraft:clay_ball",
+      "count": 4
+    }
+  }
+}

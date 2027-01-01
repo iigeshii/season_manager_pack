@@ -1,0 +1,21 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_furnace": {
+    "description": {
+      "identifier": "season:furnace_copper_ingot_from_waxed_exposed_cut_copper"
+    },
+    "tags": [
+      "furnace",
+      "blast_furnace"
+    ],
+    "unlock": [
+      {
+        "item": "minecraft:waxed_exposed_cut_copper"
+      }
+    ],
+    "input": {
+      "item": "minecraft:waxed_exposed_cut_copper"
+    },
+    "output": "minecraft:copper_ingot"
+  }
+}
