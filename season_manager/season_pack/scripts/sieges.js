@@ -30,11 +30,9 @@ import { commandPlayer } from "./command_source.js";
 //    be broken by anyone outside creative, and during a siege nobody can
 //    place blocks right next to the seal, so it can't be walled in. Nor
 //    moated (user, 2027-01-01: players poured water round it and the
-//    seekers couldn't get through): no emptying a bucket within
-//    FLUID_RADIUS of the seal, and any water or lava that wasn't there
-//    at the start (a dispenser, or flowing in from further off) is
-//    cleared from round the pedestal once a second. The village's own
-//    water (wells, farms) is noted at the start and left alone.
+//    seekers couldn't get through): any water or lava a seeker or the
+//    thief touches (within TOUCH_FLUID blocks of it) disappears, so a
+//    moat gives way as they walk in, and out. Waterlogged blocks dry too.
 //  - Nor fenced off (user, 2027-01-01: "walls, fences, enclosing in glass..
 //    the seeker just destroys or removes it"). Every block a player
 //    (outside creative) places in the village during a siege is noted. A
@@ -144,9 +142,7 @@ const BREAK_GAP_TICKS = 20; // a stuck seeker breaks one placed block a second
 const BREAK_REACH = 2.5; // horizontal blocks from a seeker to a block it breaks
 const WARP_TICKS = 60; // 3 s stuck with nothing to break: it gets through (user, 2027-01-01: was 15 s)
 const HIT_GRACE_TICKS = 100; // no getting through while a player hit it in the last 5 s
-const FLUID_RADIUS = 10; // no pouring this close to the seal; new fluid cleared this close to the pedestal
-const FLUID_BELOW = 3; // the cleared box: this far below the seal...
-const FLUID_ABOVE = 4; // ...and this far above
+const TOUCH_FLUID = 2; // water or lava this close to a seeker or the thief (blocks, each way) disappears
 const PENDING_WARN_TICKS = 600; // tell operators if mobs wait 30 s for a spot
 
 // Wave contents: base + perPlayer × (players near the pedestal), rounded
@@ -768,8 +764,6 @@ function begin(player, village, dimension, pedestal) {
     barHealth: undefined, // the health last set on it
     pendingSince: 0,
     pendingWarned: false,
-    fluidsAtStart: fluidsAround(dimension, sealPos), // the village's own water and lava, kept
-    fluidsWarned: false,
     placed: new Set(), // "x,y,z" of blocks players placed in the village during the siege
     seekerTrack: new Map(), // seeker id → { best, since, lastBreak } (see tickStuckSeekers)
     seekerHitAt: new Map(), // seeker id → when a player last hit it
@@ -1725,7 +1719,6 @@ system.runInterval(() => {
     return;
   }
   if (siege.pending.length && loops % 4 === 0) placePending(dimension);
-  if (loops % 4 === 2) clearNewFluids(dimension);
   tickStuckSeekers(dimension);
 
   const total = siege.config.waves.length;
@@ -1817,57 +1810,34 @@ world.beforeEvents.playerPlaceBlock?.subscribe((event) => {
   system.run(() => player.sendMessage("§cYou can't build right next to the seal during the siege."));
 });
 
-// No moat: no emptying a bucket near the seal, and new water or lava round
-// the pedestal cleared (see the header). Empty buckets (to scoop it up) and
-// milk are fine.
+// No moat (see the header): water or lava a seeker or the thief touches
+// disappears. Round its feet and head, TOUCH_FLUID blocks each way, and the
+// block under it.
 const isFluid = (block) => /water|lava/.test(block?.typeId ?? "");
-const POURS = /^minecraft:(water|lava|powder_snow|cod|salmon|pufferfish|tropical_fish|axolotl|tadpole)_bucket$/;
 
-// Every fluid block (or waterlogged block) in the box round the seal, as "x,y,z".
-function fluidsAround(dimension, sealPos, visit) {
-  const found = new Set();
-  for (let dx = -FLUID_RADIUS; dx <= FLUID_RADIUS; dx++) {
-    for (let dz = -FLUID_RADIUS; dz <= FLUID_RADIUS; dz++) {
-      for (let dy = -FLUID_BELOW; dy <= FLUID_ABOVE; dy++) {
-        const pos = { x: sealPos.x + dx, y: sealPos.y + dy, z: sealPos.z + dz };
-        const block = getBlock(dimension, pos);
+function dryAround(dimension, mob) {
+  const { x, y, z } = floorPos(mob.location);
+  let dried = false;
+  for (let dx = -TOUCH_FLUID; dx <= TOUCH_FLUID; dx++) {
+    for (let dz = -TOUCH_FLUID; dz <= TOUCH_FLUID; dz++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const block = getBlock(dimension, { x: x + dx, y: y + dy, z: z + dz });
         if (!block) continue;
-        let wet = isFluid(block);
-        if (!wet) {
-          try {
-            wet = block.isWaterlogged;
-          } catch {
-            // can't tell
+        try {
+          if (isFluid(block)) {
+            block.setType("minecraft:air");
+            dried = true;
+          } else if (block.isWaterlogged) {
+            block.setWaterlogged(false);
+            dried = true;
           }
+        } catch {
+          // not loaded
         }
-        if (!wet) continue;
-        const key = `${pos.x},${pos.y},${pos.z}`;
-        found.add(key);
-        visit?.(block, key);
       }
     }
   }
-  return found;
-}
-
-function clearNewFluids(dimension) {
-  const home = { x: siege.pedestal.x, y: siege.pedestal.y + 1, z: siege.pedestal.z };
-  let cleared = 0;
-  fluidsAround(dimension, home, (block, key) => {
-    if (siege.fluidsAtStart.has(key)) return;
-    try {
-      if (isFluid(block)) block.setType("minecraft:air");
-      else block.setWaterlogged(false);
-      cleared++;
-    } catch {
-      // not loaded
-    }
-  });
-  if (cleared && !siege.fluidsWarned) {
-    siege.fluidsWarned = true;
-    tell("§7The Overseer dries the ground round the seal: no moats.");
-    tellOperators(`Cleared ${cleared} new water/lava blocks round the ${siege.config.name} seal.`);
-  }
+  if (dried) sound(dimension, "random.fizz", mob.location);
 }
 
 // No fencing the seal off (see the header): blocks placed during the siege
@@ -1998,6 +1968,7 @@ function tickStuckSeekers(dimension) {
     for (const seeker of dimension.getEntities({ tags: [SEEKER_TAG] })) {
       if (!alive(seeker)) continue;
       seen.add(seeker.id);
+      dryAround(dimension, seeker);
       tickRunner(dimension, seeker, seal, REACH, () => {
         const spot = spotBySeal(dimension);
         if (!spot) return false;
@@ -2012,6 +1983,7 @@ function tickStuckSeekers(dimension) {
     // The thief, on its way out (user, 2027-01-01: fenced in with the seal, it couldn't get out).
     const thief = entityById(siege.carrierId);
     const exit = entityById(siege.exitId);
+    if (alive(thief)) dryAround(dimension, thief);
     if (alive(thief) && exit?.isValid()) {
       seen.add(thief.id);
       tickRunner(dimension, thief, exit.location, 2, () => {
@@ -2028,16 +2000,6 @@ function tickStuckSeekers(dimension) {
   for (const id of siege.seekerTrack.keys()) if (!seen.has(id)) siege.seekerTrack.delete(id);
   for (const id of siege.seekerHitAt.keys()) if (!seen.has(id)) siege.seekerHitAt.delete(id);
 }
-
-world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
-  if (!siege || !POURS.test(event.itemStack?.typeId ?? "") || isCreative(event.player)) return;
-  const b = event.block.location;
-  const near = (p) => p && Math.abs(b.x - p.x) <= FLUID_RADIUS + 1 && Math.abs(b.z - p.z) <= FLUID_RADIUS + 1 && Math.abs(b.y - p.y) <= FLUID_RADIUS;
-  if (!near(siege.pedestal) && !(siege.sealState !== "carried" && near(siege.sealPos))) return;
-  event.cancel = true;
-  const player = event.player;
-  system.run(() => player.sendMessage("§cNo pouring near the seal during the siege: the seekers must be able to reach it."));
-});
 
 // ── After a reload ──────────────────────────
 

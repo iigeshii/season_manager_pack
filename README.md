@@ -3157,13 +3157,12 @@ up; `status` shows where it is, and `end` finishes the siege.
 - **Players can't pick the seal up during the siege.** Outside
   creative, nobody can break the seal while the siege runs, or its
   pedestal ever. During the siege nobody can place blocks within 2
-  blocks of the seal, so it can't be walled in. Nor moated: nobody
-  outside creative can empty a bucket (water, lava, powder snow or a
-  fish bucket) within 10 blocks of the seal, and once a second any water
-  or lava within 10 blocks of the pedestal that wasn't there when the
-  siege started is cleared (a dispenser's, say, or water flowing in from
-  further off). The village's own water (wells, farms) is noted at the
-  start and left alone. The first time it clears any, chat says so.
+  blocks of the seal, so it can't be walled in. Nor moated: any water
+  or lava a Seal-seeker or the thief touches (within 2 blocks of it, at
+  its feet, head or underfoot) disappears with a fizz, so a moat gives
+  way as they walk in, and out again. Waterlogged blocks dry too. That
+  goes for the village's own water as well (a farm channel a seeker
+  walks past).
 - **Seekers break through walls.** Every block a player (outside
   creative) places in the village during a siege is noted. A seeker
   that hasn't got a block closer to the seal for 3 seconds breaks the

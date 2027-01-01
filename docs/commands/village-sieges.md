@@ -55,8 +55,8 @@ Every command is a function, so it tab-completes. Functions can't take arguments
    - the seal dropping when the thief dies, and seekers grabbing it again;
    - touching the dropped seal sends it home and leaves no seal item on
      the ground or in your inventory;
-   - pouring water or lava near the seal refused, and any that gets
-     there anyway (a dispenser) cleared within a second;
+   - water or lava round the seal (a moat) disappearing where a seeker
+     or the thief touches it, with a fizz;
    - a wall or fence you build in a seeker's way: once it's stuck for
      3 seconds it breaks through, a block a second (the blocks drop);
      the village's own buildings are never broken;
