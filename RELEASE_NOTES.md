@@ -426,3 +426,16 @@ same as before.
   instead of swimming back to the start.
 - **New music disc: Flurry.** Wandering Traders can now sell it, for
   14 emeralds.
+
+## Season Manager v3.0.66 — Breaking Down, Breaking Through
+
+- **Seal-seekers don't take no for an answer.** Walls, fences or glass
+  only slow them down for a moment: they find a way through to the seal.
+- **Back to the hall faster.** Every trial now shows its results for 15
+  seconds instead of 30 before sending you back to the Hall of Gates.
+- **Copper melts down.** Cut Copper and Chiseled Copper, any weathering
+  or wax, smelt into 1 Copper Ingot in a furnace or blast furnace. It's
+  less than went into them: tearing down a trial chamber only gives
+  back some of its copper.
+- **New recipe: Clay → 4 Clay Balls**, the reverse of the existing Clay
+  Balls → Clay recipe.
